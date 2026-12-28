@@ -308,6 +308,37 @@ describe('derrotar um inimigo', () => {
     })
   })
 
+  it.each([
+    ['copas curam a taverna', H(5), { healed: 2, drawn: 0, damage: 5 }],
+    ['ouros compram cartas', D(5), { healed: 0, drawn: 3, damage: 5 }],
+    ['paus dobram o dano', C(5), { healed: 0, drawn: 0, damage: 10 }],
+  ])('a carta que derrota ainda ativa o poder: %s', (_case, blow, expected) => {
+    const { events } = run(
+      table({
+        hands: [[blow, S(9)]],
+        enemy: S(J),
+        damage: 15,
+        discard: [C(2), C(3)],
+        tavern: [C(6), C(7), C(8)],
+      }),
+      play(blow),
+    )
+    expect(events.some((e) => e.type === 'enemy-defeated')).toBe(true)
+    const [healed] = events.filter((e) => e.type === 'tavern-healed')
+    const [drawn] = events.filter((e) => e.type === 'cards-drawn')
+    const [damaged] = events.filter((e) => e.type === 'enemy-damaged')
+    expect({
+      healed: healed?.cards.length ?? 0,
+      drawn: drawn?.draws.flatMap(({ cards }) => cards).length ?? 0,
+      damage: damaged?.damage,
+    }).toEqual(expected)
+  })
+
+  it('o escudo de espadas não passa para o próximo inimigo', () => {
+    const { state } = run(table({ hands: [[S(5), H(9)]], damage: 15 }), play(S(5)))
+    expect(attackOf(state.enemy)).toBe(15)
+  })
+
   it('derrotar o último rei vence a partida', () => {
     const start = table({ hands: [[H(6)], []], enemy: C(K), damage: 35, castle: [] })
     const { state, events } = run(start, play(H(6)))

@@ -15,9 +15,12 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 | `src/regicide/request.ts` | a entrada dos pedidos que chegam pela rede | regra do jogo, tela |
 | `src/<jogo>/view.ts` | o que a tela mostra, calculado dos eventos e do estado | tela, rede |
 | `src/components` | peças Rocket que servem a qualquer jogo: carta, barra de vida, monte, marcas do turno | regra ou texto de um jogo |
-| `src/effects` | som, faíscas, sequências de animação e troca de tela | um jogo específico |
+| `src/components/card-mat.ts` | as cartas sobre qualquer mesa: lugar, viagem, golpe e tremor | regra ou view de um jogo |
+| `src/components/game-screen.ts` | o que há em volta da mesa: menu, som, tela cheia e fim | regra ou texto de um jogo |
+| `src/effects` | som, faíscas, arraste, sequências de animação e troca de tela | um jogo específico |
 | `src/scoundrel/dungeon-table.ts` | a mesa do Scoundrel, igual para quem joga e para quem assiste | o motor, a rede |
-| `src/scoundrel/stage.ts` | as cartas em cima da mesa: o lugar de cada uma e o gesto de cada fato | decidir qualquer coisa |
+| `src/regicide/castle-table.ts` | a mesa do Regicide, igual no solo e entre amigos | o motor, a rede |
+| `src/<jogo>/stage.ts` | o lugar de cada carta do jogo e o gesto de cada fato | decidir qualquer coisa |
 | `src/<jogo>/*-game.ts` | componente do Rocket: liga a partida à tela | regra do jogo |
 | `src/journal.ts` | diário da partida, comum aos jogos | um jogo específico |
 | `src/regicide/table.ts` | a mesa: quem está sentado, a partida e o que cada um recebe | tela, rede |
@@ -68,7 +71,8 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 **Tela**
 - A conta fica em função pura com teste, em `view.ts`; o componente só desenha e envia comandos.
 - A prévia de uma jogada vem do próprio motor e só existe no solo: ela precisa da partida completa.
-- A view não tem `null`: nos signals do Datastar, ele remove a chave.
+- A view não tem `null`: nos signals do Datastar, ele remove a chave. Vale para os fatos em `moves`: a
+  carta do motor vira a da tela, porque o Coringa tem naipe `null`.
 - Signal usa `snake_case`: o HTML passa nome de atributo para minúsculas, e `camelCase` ligaria outro
   signal sem avisar. Os campos dentro de `$$view` são tipos do TypeScript e seguem em `camelCase`.
 - Botão que perde a função fica no lugar, desativado. Se sumisse, outro iria para baixo do cursor.
@@ -79,6 +83,9 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
   evento e não conhece regra.
 - A ação de um componente não pode ter o nome de um evento que ele emite: `@avoid` ouvido no elemento
   chamaria a ação dele mesmo, em laço.
+- `observeProps` roda dentro do efeito de quem passou a propriedade. O que ele lê precisa ficar entre
+  `startPeeking` e `stopPeeking`, ou o efeito pode se repetir sem fim.
+- Carta parada não tem perspectiva e fica em pixel inteiro: senão aparece uma emenda nela.
 - Não ponha componente dentro de `data-if`: ele para de receber atualizações.
 - Só se anima `transform`, `opacity`, `translate`, `scale` e `rotate`. O resto refaz layout ou pintura a cada quadro.
 - A posição das coisas é medida com a mesa parada, e nunca no meio de uma animação.

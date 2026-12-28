@@ -22,10 +22,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fontsource-variable/familjen-grotesk": "^6.0.1",
     "@fontsource-variable/schibsted-grotesk": "^6.0.1",
     "@fontsource/big-shoulders-display": "^6.0.1",
-    "@fontsource/jacquard-24": "^6.0.0",
     "trystero": "^0.27.0"
   }
 }

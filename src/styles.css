@@ -5,14 +5,9 @@
     --stone-deep: #34444a;
     --stone-line: #7b8f95;
     --chalk: #edf0ea;
-    --chalk-dim: #d3dbda;
     --ink: #1d2427;
     --brass: #e3b34c;
-    --blood: #b93a32;
-    --bone: #e8ebe4;
-    --display: "Jacquard 24", serif;
-    --card-width: 11rem;
-    font-family: "Familjen Grotesk Variable", system-ui, sans-serif;
+    font-family: "Schibsted Grotesk Variable", system-ui, sans-serif;
     color: var(--chalk);
     background: var(--stone);
   }
@@ -21,27 +16,6 @@
   ::before {
     box-sizing: border-box;
     margin: 0;
-  }
-
-  .table {
-    display: grid;
-    gap: 1.5rem;
-    width: min(100%, 50rem);
-    margin-inline: auto;
-    padding: 1.25rem 1.25rem 3rem;
-  }
-
-  .masthead {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1.5rem;
-  }
-
-  .masthead-actions {
-    display: flex;
-    gap: 0.5rem;
   }
 
   .sharing {
@@ -54,8 +28,7 @@
     background: var(--stone-deep);
   }
 
-  .sharing label,
-  .entry label {
+  .sharing label {
     display: grid;
     gap: 0.25rem;
   }
@@ -74,15 +47,6 @@
     grid-column: 1 / -1;
   }
 
-  .board {
-    display: grid;
-    gap: 1.5rem;
-  }
-
-  h1 {
-    font: 400 3.25rem / 1 var(--display);
-  }
-
   .sr-only {
     position: absolute;
     top: 0;
@@ -90,56 +54,6 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-
-  .message {
-    min-height: 1.5em;
-    font-size: 1.125rem;
-  }
-
-  playing-card {
-    position: relative;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    width: min(100%, var(--card-width));
-    aspect-ratio: 5 / 7;
-    border-radius: 0.625rem;
-    color: var(--bone);
-    background: var(--ink);
-  }
-
-  playing-card[suit="diamonds"] {
-    color: var(--ink);
-    background: var(--brass);
-  }
-
-  playing-card[suit="hearts"] {
-    color: var(--blood);
-    background: var(--bone);
-  }
-
-  .card-corner {
-    position: absolute;
-    top: 0.5rem;
-    left: 0.625rem;
-    display: flex;
-    gap: 0.2rem;
-    font-weight: 700;
-    line-height: 1;
-  }
-
-  .card-corner i {
-    font-style: normal;
-  }
-
-  .card-value {
-    font: 400 4.5rem / 0.9 var(--display);
-  }
-
-  .card-suit {
-    font-size: 1.75rem;
-    line-height: 1;
   }
 
   button,
@@ -162,18 +76,6 @@
 
   .primary {
     background: var(--brass);
-  }
-
-  .ending {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .ending strong {
-    margin-left: 0.25rem;
-    font-size: 1.75rem;
   }
 
   .history summary {

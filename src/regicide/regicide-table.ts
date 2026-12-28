@@ -1,4 +1,5 @@
 import './regicide.css'
+import { linkCopier } from '../copy-link'
 import { inspectReceived } from '../inspection'
 import { canConnect } from '../net/host-room'
 import { linkTo } from '../net/room-link'
@@ -42,6 +43,11 @@ rocket('regicide-table', {
     $$.link = ''
     $$.status = ''
     $$.notice = ''
+    $$.copy_notice = ''
+
+    const copy = linkCopier((notice) => {
+      $$.copy_notice = notice
+    })
 
     const show = () => {
       if (!match) return
@@ -106,14 +112,7 @@ rocket('regicide-table', {
       forgetTable()
       location.reload()
     })
-    action('copyLink', async () => {
-      try {
-        await navigator.clipboard.writeText($$.link)
-        $$.notice = 'Link copiado.'
-      } catch {
-        $$.notice = 'Não deu para copiar. Selecione o link e copie à mão.'
-      }
-    })
+    action('copyLink', () => copy($$.link))
     action('toggle', (_context, cardId: string) => {
       if (!match) return
       selected = toggleCard(match.state, selected, cardId)
@@ -182,6 +181,7 @@ rocket('regicide-table', {
           <input readonly data-attr:value="$$link" />
         </label>
         <button type="button" class="primary" data-on:click="@copyLink()">Copiar link</button>
+        <p role="status" data-show="$$copy_notice" data-text="$$copy_notice"></p>
       </section>
 
       <p role="status" data-show="$$notice" data-text="$$notice"></p>

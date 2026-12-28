@@ -3,7 +3,7 @@ import { savedMatches } from '../saved-match'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { board } from './board'
 import { type Command, type FightMode, rules } from './engine'
-import { setupSharing, sharingPanel } from './sharing'
+import { setupSharing, sharingPanel } from './sharing-panel'
 import { toBroadcast, toView } from './view'
 
 rocket('scoundrel-game', {

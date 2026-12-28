@@ -18,6 +18,7 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 | `src/components/card-mat.ts` | as cartas sobre qualquer mesa: lugar, viagem, golpe e tremor | regra ou view de um jogo |
 | `src/components/game-screen.ts` | o que há em volta da mesa: menu, som, tela cheia e fim | regra ou texto de um jogo |
 | `src/<jogo>/card-help.ts` | o que cada carta faz agora, a partir da view | dado que o jogador não vê |
+| `src/<jogo>/how-to-play.ts` | as regras em texto, com os números do motor | dado da partida |
 | `src/effects` | som, faíscas, arraste, explicação das cartas, sequências de animação e troca de tela | um jogo específico |
 | `src/scoundrel/dungeon-table.ts` | a mesa do Scoundrel, igual para quem joga e para quem assiste | o motor, a rede |
 | `src/regicide/castle-table.ts` | a mesa do Regicide, igual no solo e entre amigos | o motor, a rede |

@@ -29,7 +29,7 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 | `src/regicide/table-session.ts` | liga a mesa à rede, para quem a conduz e para os convidados | regra do jogo, tela |
 | `src/scoundrel/sharing.ts` | a transmissão: abrir, reabrir e encerrar a sala | tela |
 | `src/saved-match.ts` | a partida guardada no navegador de quem a conduz | um jogo específico, tela |
-| `src/hub` | a escolha do jogo e a partida que dá para continuar | regra do jogo |
+| `src/hub` | a escolha do jogo, a partida que dá para continuar e a página de regras de cada jogo | regra do jogo |
 | `src/net` | conexão entre navegadores | regra do jogo |
 | `src/vendor` | Datastar 1.0.5 com Rocket beta, cópia oficial | não edite |
 

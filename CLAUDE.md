@@ -17,7 +17,8 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 | `src/components` | peças Rocket que servem a qualquer jogo: carta, barra de vida, monte, marcas do turno | regra ou texto de um jogo |
 | `src/components/card-mat.ts` | as cartas sobre qualquer mesa: lugar, viagem, golpe e tremor | regra ou view de um jogo |
 | `src/components/game-screen.ts` | o que há em volta da mesa: menu, som, tela cheia e fim | regra ou texto de um jogo |
-| `src/effects` | som, faíscas, arraste, sequências de animação e troca de tela | um jogo específico |
+| `src/<jogo>/card-help.ts` | o que cada carta faz agora, a partir da view | dado que o jogador não vê |
+| `src/effects` | som, faíscas, arraste, explicação das cartas, sequências de animação e troca de tela | um jogo específico |
 | `src/scoundrel/dungeon-table.ts` | a mesa do Scoundrel, igual para quem joga e para quem assiste | o motor, a rede |
 | `src/regicide/castle-table.ts` | a mesa do Regicide, igual no solo e entre amigos | o motor, a rede |
 | `src/<jogo>/stage.ts` | o lugar de cada carta do jogo e o gesto de cada fato | decidir qualquer coisa |
@@ -76,6 +77,7 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 - Signal usa `snake_case`: o HTML passa nome de atributo para minúsculas, e `camelCase` ligaria outro
   signal sem avisar. Os campos dentro de `$$view` são tipos do TypeScript e seguem em `camelCase`.
 - Botão que perde a função fica no lugar, desativado. Se sumisse, outro iria para baixo do cursor.
+- A explicação de uma carta usa os números do motor ou da view. Regra copiada em texto fica diferente dela.
 - O que falhou aparece ao lado de quem pediu, em português e dizendo o que fazer.
 
 **Componentes e animação**

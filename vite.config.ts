@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 // `pnpm dev:tailscale` publica esta porta em HTTPS na rede Tailscale. O WebRTC do
 // Trystero exige HTTPS fora do localhost.
@@ -11,4 +11,6 @@ export default defineConfig({
     strictPort: true,
     allowedHosts: ['.ts.net'],
   },
+  // As partidas aleatórias levam um segundo, mas passam de cinco com a máquina ocupada.
+  test: { testTimeout: 30_000 },
 })

@@ -5,6 +5,7 @@ import {
   endingScreen,
   helpHint,
   setupGameScreen,
+  unsavedNotice,
 } from '../components/game-screen'
 import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { linkCopier } from '../copy-link'
@@ -50,7 +51,7 @@ rocket('regicide-table', {
   mode: 'light',
   props: ({ string }) => ({ room: string }),
   setup: ({ $$, props, action, cleanup, host: element }) => {
-    const screen = setupGameScreen({ $$, action, host: element })
+    const screen = setupGameScreen({ $$, action, cleanup, host: element })
     const hosting = props.room === ''
     let session: TableSession | null = null
     let match: SeatMatch | null = null
@@ -283,6 +284,7 @@ rocket('regicide-table', {
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
+      ${unsavedNotice(html)}
       ${rulesSheet(html, howToPlay('friends'))}
     </main>
   `,

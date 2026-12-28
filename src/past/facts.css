@@ -1,0 +1,15 @@
+.facts {
+  display: flex;
+  gap: 1.6rem;
+  margin: 0;
+}
+
+.facts dt {
+  font-size: 0.875rem;
+  color: #a39c98;
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+}

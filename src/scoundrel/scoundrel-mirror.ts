@@ -34,7 +34,7 @@ rocket('scoundrel-mirror', {
     $$.live = false
     $$.status = STATUS_TEXT.searching
 
-    const screen = setupGameScreen({ $$, action, host })
+    const screen = setupGameScreen({ $$, action, cleanup, host })
 
     const show = (view: GameView) => {
       $$.view = view

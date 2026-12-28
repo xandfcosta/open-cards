@@ -143,7 +143,7 @@ type Names = readonly string[]
 const nameAt = (names: Names, player: number): string =>
   names[player] ?? `Jogador ${player + 1}`
 
-const cardView = (c: PlayingCard): CardView => ({
+export const cardView = (c: PlayingCard): CardView => ({
   id: c.id,
   suit: c.suit ?? 'jester',
   rank: c.suit === null ? '' : rankOf(c),

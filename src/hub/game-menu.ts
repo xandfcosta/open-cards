@@ -1,6 +1,10 @@
 import '@fontsource/big-shoulders-display/900.css'
 import '@fontsource-variable/schibsted-grotesk'
 import './hub.css'
+import type { PastMatch } from '../match-archive'
+import { factSheet } from '../past/facts'
+import { loadMatches } from '../past/load'
+import { recordOf } from '../past/view'
 import { soloMatches } from '../regicide/solo-matches'
 import { loadTable } from '../regicide/table-session'
 import { scoundrelMatches } from '../scoundrel/matches'
@@ -23,10 +27,17 @@ rocket('game-menu', {
       table: loadTable() !== null,
     })
 
+    let matches: readonly PastMatch[] = []
+
+    const showFacts = () => {
+      $$.facts = recordOf($$.game.id, matches, new Date()).facts
+    }
+
     const choose = (game: GameEntry | undefined) => {
       if (!game) return
       rememberGame(game.id)
       $$.game = game
+      showFacts()
     }
 
     action('choose', (_context, id: GameEntry['id']) =>
@@ -38,6 +49,12 @@ rocket('game-menu', {
       if (game.links[index]?.restarts) restartMatch[game.id]()
     })
     choose(firstChoice(games, lastGame()))
+    loadMatches()
+      .then((loaded) => {
+        matches = loaded
+        showFacts()
+      })
+      .catch((error) => console.error('Falha ao ler as partidas', error))
   },
   render: ({ html }) => html`
     <main class="marquee" data-attr:data-game="$$game.id">
@@ -78,7 +95,11 @@ rocket('game-menu', {
             data-on:click="@follow(1)"
           ></a>
         </div>
-        <a class="rules-link" data-attr:href="$$game.rules">Como jogar</a>
+        ${factSheet(html)}
+        <nav class="more-links" aria-label="Mais">
+          <a data-attr:href="$$game.rules">Como jogar</a>
+          <a data-attr:href="$$game.matches">Suas partidas</a>
+        </nav>
       </section>
     </main>
   `,

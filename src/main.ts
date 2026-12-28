@@ -1,12 +1,16 @@
 import './styles.css'
 import './hub/game-menu'
 import './hub/rules-page'
+import './past/past-match'
+import './past/past-matches'
 import './regicide/regicide-game'
 import './regicide/regicide-table'
 import './scoundrel/scoundrel-game'
 import './scoundrel/scoundrel-mirror'
 import { changeScreen, type SharedPiece } from './effects/screen-change'
 import { roomIn } from './net/room-link'
+import { matchesIn, matchIn } from './past/link'
+import { GAME_NAMES } from './past/view'
 
 const open = (tag: string, title: string): HTMLElement => {
   document.title = title
@@ -31,6 +35,18 @@ const screenFor = (hash: string): HTMLElement => {
     const mirror = open('scoundrel-mirror', 'Scoundrel ao vivo')
     mirror.setAttribute('room', room)
     return mirror
+  }
+  const match = matchIn(hash)
+  if (match) {
+    const past = open('past-match', 'Rever a partida')
+    past.setAttribute('match', match)
+    return past
+  }
+  const history = matchesIn(hash)
+  if (history) {
+    const past = open('past-matches', `Suas partidas de ${GAME_NAMES[history]}`)
+    past.setAttribute('game', history)
+    return past
   }
   switch (hash) {
     case '#scoundrel':
@@ -68,11 +84,13 @@ interface Change {
 }
 
 const isHub = (hash: string) => hash === '' || hash === '#'
-const isRules = (hash: string) => hash.endsWith('-rules')
+/** As telas que não abrem sala nem partida. */
+const isReading = (hash: string) =>
+  hash.endsWith('-rules') || matchesIn(hash) !== null || matchIn(hash) !== null
+const isCalm = (hash: string) => isHub(hash) || isReading(hash)
 
 const changeBetween = (from: string, to: string): Change | null => {
-  if ((isHub(from) && isRules(to)) || (isRules(from) && isHub(to)))
-    return { kind: 'read' }
+  if (isCalm(from) && isCalm(to)) return { kind: 'read' }
   const entered = EMBLEMS[to]
   if (entered && isHub(from))
     return { kind: 'enter', piece: { from: entered.cover, to: entered.pile } }
@@ -82,8 +100,8 @@ const changeBetween = (from: string, to: string): Change | null => {
   return null
 }
 
-// Trocar de tela só muda o hash. Entre o hub e um jogo a troca é animada; as outras telas abrem
-// salas, então recomeçam do zero.
+// Trocar de tela só muda o hash. Entre o hub, um jogo e as telas de leitura a troca é
+// animada; as outras abrem salas, então recomeçam do zero.
 addEventListener('hashchange', ({ oldURL }) => {
   const change = changeBetween(new URL(oldURL).hash, location.hash)
   if (!change) {

@@ -1,5 +1,5 @@
 import { type Random, shuffle } from '../cards'
-import type { Match, Reply } from '../journal'
+import type { Journal, Match, Reply } from '../journal'
 import type { SavedMatches } from '../saved-match'
 import {
   type GameEvent,
@@ -35,6 +35,8 @@ export type TableUpdate =
       readonly stage: 'playing'
       readonly players: readonly TablePlayer[]
       readonly match: SeatMatch
+      /** Só depois do fim, quando não há mais segredo: é o que deixa cada um rever a partida. */
+      readonly journal?: Journal<GameEvent>
     }
   /** A partida começou sem esta pessoa. */
   | { readonly stage: 'closed' }
@@ -76,6 +78,8 @@ export interface Table {
   readonly started: boolean
   /** Quem está conectado agora, sentado ou não. */
   readonly online: ReadonlySet<string>
+  /** A partida inteira, com os segredos. Fica no navegador de quem conduz a mesa. */
+  readonly journal: Journal<GameEvent> | null
   connect(userId: string): void
   disconnect(userId: string): void
   receive(userId: string, message: unknown): Reply<TableRejection>
@@ -160,6 +164,9 @@ export const createTable = (setup: TableSetup): Table => {
       return match !== null
     },
     online,
+    get journal() {
+      return match?.journal ?? null
+    },
     connect: (userId) => {
       online.add(userId)
       setup.onChange()
@@ -177,10 +184,12 @@ export const createTable = (setup: TableSetup): Table => {
       const seat = seatOf(userId)
       if (!match) return { stage: 'lobby', seat, players: players() }
       if (seat === -1) return { stage: 'closed' }
+      const { state } = match.moment
       return {
         stage: 'playing',
         players: players(),
-        match: seenFrom(seat, match.moment.state, match.journal),
+        match: seenFrom(seat, state, match.journal),
+        ...(state.status === 'playing' ? {} : { journal: match.journal }),
       }
     },
   }

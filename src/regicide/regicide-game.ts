@@ -5,10 +5,12 @@ import {
   endingScreen,
   helpHint,
   setupGameScreen,
+  unsavedNotice,
 } from '../components/game-screen'
 import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { historyPanel } from '../history'
 import { inspectMatch } from '../inspection'
+import { linkToMatch } from '../past/link'
 import { rocket } from '../vendor/datastar-rocket.js'
 import type { Command } from './engine'
 import { howToPlay } from './how-to-play'
@@ -23,11 +25,11 @@ const SEAT = 0
 
 rocket('regicide-game', {
   mode: 'light',
-  setup: ({ $$, action, host }) => {
+  setup: ({ $$, action, cleanup, host }) => {
     const matches = soloMatches()
     let match = matches.open()
     let selected: readonly string[] = []
-    const screen = setupGameScreen({ $$, action, host })
+    const screen = setupGameScreen({ $$, action, cleanup, host })
 
     const seen = () => seenFrom(SEAT, match.moment.state, match.journal)
 
@@ -39,6 +41,7 @@ rocket('regicide-game', {
 
     const begin = () => {
       inspectMatch(match)
+      $$.past_link = linkToMatch(match.journal.id)
       selected = []
       show()
     }
@@ -85,6 +88,7 @@ rocket('regicide-game', {
         html,
         html`<div class="actions">
           <button type="button" class="primary" data-on:click="@restart()">Jogar de novo</button>
+          <a class="button-link quiet" data-attr:href="$$past_link">Rever</a>
           <a class="button-link quiet" href="#">Outros jogos</a>
         </div>`,
       )}
@@ -99,6 +103,7 @@ rocket('regicide-game', {
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
+      ${unsavedNotice(html)}
       ${rulesSheet(html, howToPlay('solo'))}
     </main>
   `,

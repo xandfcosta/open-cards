@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { type Random, seededRandom } from '../cards'
 import { savedMatches } from '../saved-match'
 import { type GameState, rulesFor } from './engine'
+import { isRevealed } from './revealed'
 import { createTable, type TableUpdate } from './table'
 
 const ANA = { userId: 'id-ana', name: 'Ana' }
@@ -215,9 +216,13 @@ it('partidas inteiras chegam ao fim só com o que cada jogador recebe', () => {
     enter(table, 'Bia', 'Caio', 'Davi')
     table.receive(ANA.userId, { type: 'start' })
     const roll = seededRandom(seed)
-    const stateFor = (userId: string) => playing(table.updateFor(userId)).match.state
+    const updateFor = (userId: string) => playing(table.updateFor(userId))
+    const stateFor = (userId: string) => updateFor(userId).match.state
     let status: GameState['status'] = 'playing'
     while (status === 'playing') {
+      // O diário completo tem as mãos e o baralho: só pode sair daqui depois do fim.
+      for (const { userId } of table.seats)
+        expect(updateFor(userId)).not.toHaveProperty('journal')
       const { current } = stateFor(ANA.userId)
       const userId = table.seats[current]?.userId ?? ''
       const cardIds = stateFor(userId).hand.map((c) => c.id)
@@ -233,6 +238,12 @@ it('partidas inteiras chegam ao fim só com o que cada jogador recebe', () => {
       )
       if (!accepted) throw new Error('nenhum pedido foi aceito')
       status = stateFor(ANA.userId).status
+    }
+    for (const { userId } of table.seats) {
+      const { journal, match } = updateFor(userId)
+      const received = JSON.parse(JSON.stringify({ journal, match }))
+      expect(received.journal).toEqual(table.journal)
+      expect(isRevealed(received.journal, received.match)).toBe(true)
     }
   }
 })

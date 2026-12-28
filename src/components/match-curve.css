@@ -1,0 +1,23 @@
+match-curve {
+  display: block;
+}
+
+match-curve svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+match-curve .area {
+  fill: var(--glow);
+  opacity: 0.22;
+}
+
+match-curve .line {
+  fill: none;
+  stroke: var(--glow);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}

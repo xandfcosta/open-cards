@@ -1,3 +1,4 @@
+import { linkToMatches } from '../past/link'
 import type { GameState as Regicide } from '../regicide/engine'
 import type { GameState as Scoundrel } from '../scoundrel/engine'
 
@@ -25,6 +26,8 @@ export interface GameEntry {
   readonly links: readonly GameLink[]
   /** O endereço das regras. */
   readonly rules: string
+  /** O endereço do histórico. */
+  readonly matches: string
 }
 
 const link = (label: string, href: string, restarts = false): GameLink => ({
@@ -46,6 +49,7 @@ const scoundrelEntry = (saved: Scoundrel | null): GameEntry => {
       ? `Você parou com ${playing.health} de vida, e ${left === 1 ? 'falta 1 carta' : `faltam ${left} cartas`}.`
       : '',
     rules: '#scoundrel-rules',
+    matches: linkToMatches('scoundrel'),
     links: playing
       ? [link('Continuar', '#scoundrel'), link('Nova partida', '#scoundrel', true)]
       : [link('Jogar', '#scoundrel', true)],
@@ -65,6 +69,7 @@ const regicideEntry = (saved: Regicide | null, table: boolean): GameEntry => {
       ? `Sua partida sozinho parou no nobre ${NOBLES - playing.castle.length} de ${NOBLES}.`
       : '',
     rules: '#regicide-rules',
+    matches: linkToMatches('regicide'),
     links: [
       link(table ? 'Voltar à mesa' : 'Chamar amigos', '#regicide-table'),
       link(playing ? 'Continuar sozinho' : 'Jogar sozinho', '#regicide', !playing),

@@ -3,6 +3,7 @@ import '@fontsource-variable/schibsted-grotesk'
 import './game-screen.css'
 import { changeScreen } from '../effects/screen-change'
 import { isMuted, toggleMuted } from '../effects/sound'
+import { onUnsaved } from '../unsaved'
 import type {
   InferProps,
   PropDefs,
@@ -11,7 +12,10 @@ import type {
 } from '../vendor/datastar-rocket.js'
 import type { Artwork } from './artwork'
 
-type ScreenContext = Pick<SetupContext<InferProps<PropDefs>>, '$$' | 'action' | 'host'>
+type ScreenContext = Pick<
+  SetupContext<InferProps<PropDefs>>,
+  '$$' | 'action' | 'cleanup' | 'host'
+>
 
 export interface GameScreen {
   closeMenu(): void
@@ -38,7 +42,12 @@ export const findPart = <T extends HTMLElement>(
 }
 
 /** O que toda tela de jogo tem em volta da mesa: o menu, o som, a tela cheia e o fim. */
-export const setupGameScreen = ({ $$, action, host }: ScreenContext): GameScreen => {
+export const setupGameScreen = ({
+  $$,
+  action,
+  cleanup,
+  host,
+}: ScreenContext): GameScreen => {
   const menu = () => host.querySelector<HTMLDialogElement>('dialog.menu')
   const rules = () => host.querySelector<HTMLDialogElement>('dialog.rules')
   const closeMenu = () => menu()?.close()
@@ -47,6 +56,12 @@ export const setupGameScreen = ({ $$, action, host }: ScreenContext): GameScreen
   $$.paused = false
   $$.muted = isMuted()
   $$.can_fill_screen = document.fullscreenEnabled === true
+  $$.unsaved = false
+  cleanup(
+    onUnsaved(() => {
+      $$.unsaved = true
+    }),
+  )
 
   action('openMenu', () => {
     $$.paused = true
@@ -106,6 +121,14 @@ export const deviceControls = (html: TaggedLiteral) => html`
 /** Quem não sabe que as cartas se explicam não descobriria sozinho. */
 export const helpHint = (html: TaggedLiteral) => html`
   <p class="help-hint">Para saber o que uma carta faz, segure o dedo ou pare o mouse nela.</p>
+`
+
+/** O jogo continua mesmo sem poder ser guardado, mas quem joga precisa saber. */
+export const unsavedNotice = (html: TaggedLiteral) => html`
+  <div class="unsaved" role="alert" data-attr:hidden="!$$unsaved">
+    <p>O navegador não deixou guardar a partida. Dá para continuar, mas ela pode se perder se você fechar a página.</p>
+    <button type="button" class="primary" data-on:click="$$unsaved = false">Entendi</button>
+  </div>
 `
 
 /** O fim da partida, por cima da mesa. Lê `$$view.status` e `$$view.ending` de quem o desenha. */

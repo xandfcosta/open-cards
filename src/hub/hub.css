@@ -186,8 +186,12 @@
   background: var(--bone);
 }
 
-.rules-link {
-  justify-self: start;
+.more-links {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.more-links > * {
   padding-block: 0.7rem;
   font-weight: 700;
   color: var(--bone);
@@ -239,6 +243,28 @@
 @media (max-height: 500px) {
   .chosen {
     gap: 0.4rem;
+  }
+
+  .titles {
+    margin-bottom: 0.25rem;
+  }
+
+  .marquee .titles button {
+    font-size: min(3.4rem, 13vh);
+  }
+
+  .chosen-links a {
+    min-height: 2.75rem;
+  }
+
+  .marquee .facts div {
+    display: flex;
+    gap: 0.4rem;
+    align-items: baseline;
+  }
+
+  .marquee .more-links > * {
+    padding-block: 0.3rem;
   }
 }
 

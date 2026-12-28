@@ -7,9 +7,10 @@ import {
   resumeMatch,
   startMatch,
 } from './journal'
+import { reportUnsaved } from './unsaved'
 
 /** Aumente quando um evento mudar de formato: partidas guardadas no anterior são ignoradas. */
-const FORMAT = 1
+export const FORMAT = 1
 
 interface Saved<Event> {
   readonly format: number
@@ -23,6 +24,8 @@ export interface SavedMatches<State, Command, Event, Reason extends string> {
   open(): Match<State, Command, Event, Reason>
   /** Começa outra partida no lugar da guardada. */
   restart(): Match<State, Command, Event, Reason>
+  /** Põe a partida guardada, se houver, entre as passadas. */
+  keep(): Promise<void>
 }
 
 /** Uma sorte nova a cada chamada. */
@@ -37,6 +40,8 @@ export const savedMatches = <State, Command, Event, Reason extends string>(
   key: string,
   rules: Rules<State, Command, Event, Reason>,
   storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage,
+  /** Recebe o diário a cada jogada, para que a partida continue existindo depois de outra. */
+  archive: (journal: Journal<Event>) => Promise<void> = async () => {},
 ): SavedMatches<State, Command, Event, Reason> => {
   type Playing = Match<State, Command, Event, Reason>
 
@@ -47,7 +52,9 @@ export const savedMatches = <State, Command, Event, Reason extends string>(
     } catch (error) {
       // Sem espaço ou sem permissão, a partida segue; só não sobrevive a recarregar.
       console.error('Falha ao guardar a partida', error)
+      reportUnsaved()
     }
+    void archive(journal)
   }
 
   const saving = (match: Playing): Playing => ({
@@ -88,5 +95,9 @@ export const savedMatches = <State, Command, Event, Reason extends string>(
       return match ? saving(match) : restart()
     },
     restart,
+    keep: async () => {
+      const match = load()
+      if (match) await archive(match.journal)
+    },
   }
 }

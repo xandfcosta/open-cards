@@ -1,5 +1,6 @@
 import { inspectMatch } from '../inspection'
-import type { Reply } from '../journal'
+import type { Journal, Reply } from '../journal'
+import { keepMatch } from '../match-archive'
 import {
   type GuestStatus,
   type HostedRoom,
@@ -7,7 +8,8 @@ import {
   openTableRoom,
 } from '../net/table-room'
 import { freshRandom, savedMatches } from '../saved-match'
-import { type Command, rulesFor } from './engine'
+import { type Command, type GameEvent, rulesFor } from './engine'
+import { isRevealed } from './revealed'
 import {
   createTable,
   type Seat,
@@ -70,6 +72,17 @@ export const claimTable = (): Promise<boolean> =>
     })
   })
 
+/** Põe a partida da mesa entre as passadas, do lugar de quem joga neste navegador. */
+const keep = (update: TableUpdate, journal: Journal<GameEvent>) => {
+  if (update.stage !== 'playing') return
+  void keepMatch({
+    game: 'regicide',
+    players: update.players.map(({ name }) => name),
+    seat: update.match.state.seat,
+    journal,
+  })
+}
+
 /** Conduz a mesa neste navegador: continua a guardada ou abre outra com `name` sentado. */
 export const hostTable = async (
   name: string,
@@ -91,6 +104,7 @@ export const hostTable = async (
   const publish = () => {
     if (!table) return
     saveTable({ roomName, seats: table.seats, started: table.started })
+    if (table.journal) keep(table.updateFor(hostId), table.journal)
     for (const userId of table.online) {
       const update = table.updateFor(userId)
       if (userId === hostId) onUpdate(update)
@@ -133,7 +147,12 @@ export const joinTable = (
 ): TableSession => {
   const room = joinTableRoom(roomId, {
     // Só chega aqui o que veio de quem conduz a mesa.
-    onUpdate: (update) => onUpdate(update as TableUpdate),
+    onUpdate: (received) => {
+      const update = received as TableUpdate
+      if (update.stage === 'playing' && isRevealed(update.journal, update.match))
+        keep(update, update.journal)
+      onUpdate(update)
+    },
     onStatus,
   })
   return {

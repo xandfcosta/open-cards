@@ -64,6 +64,22 @@ describe('partida guardada', () => {
     expect(matches.saved()).toEqual(match.moment)
   })
 
+  it('entrega o diário ao arquivo a cada jogada aceita, e a partida antiga quando pedem', async () => {
+    const kept: number[] = []
+    const matches = savedMatches(KEY, scoundrel.rules, memory(), async (journal) => {
+      kept.push(journal.entries.length)
+    })
+    await matches.keep()
+    expect(kept).toEqual([])
+    const match = matches.open()
+    match.send({ type: 'take', cardId: 'inexistente' })
+    const cardId = scoundrel.cardsInRoom(match.moment.state)[0]?.id ?? ''
+    match.send({ type: 'take', cardId })
+    expect(kept).toEqual([1, 2])
+    await matches.keep()
+    expect(kept).toEqual([1, 2, 2])
+  })
+
   it.each([
     ['texto quebrado', '{'],
     ['outro formato', JSON.stringify({ format: 0, journal: { id: 'x', entries: [] } })],

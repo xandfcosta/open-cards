@@ -5,10 +5,12 @@ import {
   endingScreen,
   helpHint,
   setupGameScreen,
+  unsavedNotice,
 } from '../components/game-screen'
 import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { historyPanel } from '../history'
 import { inspectMatch } from '../inspection'
+import { linkToMatch } from '../past/link'
 import { rocket } from '../vendor/datastar-rocket.js'
 import type { Command, FightMode } from './engine'
 import { howToPlay } from './how-to-play'
@@ -23,7 +25,7 @@ rocket('scoundrel-game', {
     let match = matches.open()
     const sharing = setupSharing({ $$, action, cleanup })
 
-    const screen = setupGameScreen({ $$, action, host })
+    const screen = setupGameScreen({ $$, action, cleanup, host })
 
     const show = () => {
       const view = toView(match.moment, match.journal)
@@ -33,6 +35,7 @@ rocket('scoundrel-game', {
 
     const begin = () => {
       inspectMatch(match)
+      $$.past_link = linkToMatch(match.journal.id)
       show()
     }
 
@@ -72,6 +75,7 @@ rocket('scoundrel-game', {
         html,
         html`<div class="actions">
           <button type="button" class="primary" data-on:click="@restart()">Jogar de novo</button>
+          <a class="button-link quiet" data-attr:href="$$past_link">Rever</a>
           <a class="button-link quiet" href="#">Outros jogos</a>
         </div>`,
       )}
@@ -93,6 +97,7 @@ rocket('scoundrel-game', {
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
+      ${unsavedNotice(html)}
       ${rulesSheet(html, howToPlay)}
     </main>
   `,

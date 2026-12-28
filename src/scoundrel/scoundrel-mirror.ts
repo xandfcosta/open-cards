@@ -15,7 +15,7 @@ rocket('scoundrel-mirror', {
   mode: 'light',
   props: ({ string }) => ({ room: string }),
   setup: ({ $$, props, cleanup }) => {
-    $$.hasView = false
+    $$.has_view = false
     $$.live = false
     $$.status = STATUS_TEXT.searching
 
@@ -28,7 +28,7 @@ rocket('scoundrel-mirror', {
         onView: (view) => {
           inspectReceived(view)
           $$.view = view
-          $$.hasView = true
+          $$.has_view = true
         },
         onStatus: (status) => {
           $$.live = status === 'live'
@@ -47,7 +47,7 @@ rocket('scoundrel-mirror', {
         <h1>Scoundrel</h1>
         <p class="watch-status" role="status" data-class:live="$$live" data-text="$$status"></p>
       </header>
-      <template data-if="$$hasView">
+      <template data-if="$$has_view">
         <div class="board">${board(html, 'viewer')}</div>
       </template>
     </main>

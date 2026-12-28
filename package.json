@@ -10,7 +10,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check ."
+    "lint": "biome check .",
+    "check": "biome check --error-on-warnings . && tsc --noEmit",
+    "fix": "biome check --write .",
+    "verify": "pnpm check && pnpm test && pnpm build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

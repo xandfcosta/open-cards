@@ -11,6 +11,6 @@ it('o link leva o espectador à mesma sala, sem expô-la na requisição', () =>
 
 it('sem sala no endereço, não há o que assistir', () => {
   expect(roomToWatch('')).toBeNull()
-  expect(roomToWatch('#assistir=')).toBeNull()
+  expect(roomToWatch('#watch=')).toBeNull()
   expect(roomToWatch('#outra=coisa')).toBeNull()
 })

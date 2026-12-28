@@ -1,4 +1,4 @@
-const PARAM = 'assistir'
+const PARAM = 'watch'
 
 /** A sala vai depois do `#`, então o navegador nunca a envia ao servidor do site. */
 export const watchLink = (page: string, roomId: string): string => {

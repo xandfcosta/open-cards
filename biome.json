@@ -1,6 +1,6 @@
 {
   "files": {
-    "includes": ["**", "!src/vendor", "!dist"]
+    "includes": ["**", "!src/vendor", "!dist", "!**/*.md"]
   },
   "formatter": {
     "indentStyle": "space",

@@ -8,7 +8,7 @@ import type {
 } from '../vendor/datastar-rocket.js'
 import type { BroadcastView } from './view'
 
-const ROOM_KEY = 'scoundrel:sala'
+const ROOM_KEY = 'scoundrel:room'
 
 type SharingContext = Pick<
   SetupContext<InferProps<PropDefs>>,
@@ -31,12 +31,12 @@ export const setupSharing = ({ $$, action, cleanup }: SharingContext): Sharing =
     $$.sharing = false
     $$.link = ''
     $$.viewers = 0
-    $$.shareNotice = ''
+    $$.share_notice = ''
   }
 
   const share = async (roomName: string) => {
     if (!canConnect()) {
-      $$.shareNotice = 'Para transmitir, abra o jogo por HTTPS ou localhost.'
+      $$.share_notice = 'Para transmitir, abra o jogo por HTTPS ou localhost.'
       return
     }
     const started = startBroadcast(roomName, {
@@ -44,7 +44,7 @@ export const setupSharing = ({ $$, action, cleanup }: SharingContext): Sharing =
         $$.viewers = count
       },
       onUnreachable: () => {
-        $$.shareNotice = 'Sem acesso aos servidores de encontro. Verifique a internet.'
+        $$.share_notice = 'Sem acesso aos servidores de encontro. Verifique a internet.'
       },
     })
     broadcast = started
@@ -69,7 +69,7 @@ export const setupSharing = ({ $$, action, cleanup }: SharingContext): Sharing =
   action('unshare', unshare)
   action('copyLink', async () => {
     await navigator.clipboard.writeText($$.link)
-    $$.shareNotice = 'Link copiado.'
+    $$.share_notice = 'Link copiado.'
   })
   cleanup(() => broadcast?.stop())
 
@@ -100,5 +100,5 @@ export const sharingPanel = (html: TaggedLiteral) => html`
     <button type="button" class="quiet" data-on:click="@unshare()">Parar</button>
     <p>Assistindo agora: <strong data-text="$$viewers"></strong></p>
   </section>
-  <p role="status" data-show="$$shareNotice" data-text="$$shareNotice"></p>
+  <p role="status" data-show="$$share_notice" data-text="$$share_notice"></p>
 `

@@ -1,0 +1,94 @@
+# web-game-multiplayer-base
+
+Jogos de cartas no navegador, jogados entre aparelhos **sem servidor nosso**. Os navegadores se
+conectam direto por WebRTC, com o Trystero; servidores públicos servem só para eles se encontrarem.
+
+**Estado atual:** Scoundrel para 1 jogador, com transmissão ao vivo por link. Regicide com as regras
+para 1 a 4 jogadores, mas tela só para jogar sozinho. A sala do Regicide ainda não existe.
+
+## Organização
+
+| Lugar | Contém | Não pode usar |
+|---|---|---|
+| `src/<jogo>/engine.ts` | regras do jogo: comando → estado novo e eventos | tela, rede, relógio, sorteio próprio |
+| `src/regicide/seat.ts` | o que cada jogador pode saber da partida | texto, tela, rede |
+| `src/<jogo>/view.ts` | o que a tela mostra, calculado dos eventos e do estado | tela, rede |
+| `src/<jogo>/*-game.ts` | componente do Rocket: liga a partida à tela | regra do jogo |
+| `src/journal.ts` | diário da partida, comum aos jogos | um jogo específico |
+| `src/net` | conexão entre navegadores | regra do jogo |
+| `src/vendor` | Datastar 1.0.5 com Rocket beta, cópia oficial | não edite |
+
+## Regras
+
+**Motor**
+- É função pura: a sorte entra por `random`, e o estado nunca é alterado no lugar.
+- Comando inválido é recusado com o motivo, e não lança erro. O motor confere tudo, inclusive de quem
+  é a vez: a tela e a rede não são confiáveis.
+- O tipo do evento diz o que aconteceu, no particípio: `enemy-defeated`, não `defeat-enemy`.
+- Regra ambígua no manual vira comentário com a interpretação escolhida. Não está clara no código nem
+  no manual: pergunte.
+
+**Escrita e leitura** (CQRS)
+- Escrita: o motor recebe um comando e responde com eventos ou recusa. Acontece num navegador só.
+- Leitura: tela, espectador e histórico saem dos eventos, cada um com o que pode ver. Leitura não decide nada.
+- Fica nisso: sem fila, barramento ou banco separado.
+
+**Eventos**
+- O estado é a soma dos eventos. Só `evolve` o muda, e ele não decide nada: sem regra, sorteio ou relógio.
+- O evento é o fato completo: diz quais cartas foram compradas, e não só quantas. `replay` refaz a
+  partida sem as regras, então mudar uma regra não altera partidas antigas.
+- O diário guarda eventos, e nunca o estado nem o comando. Evento gravado não muda.
+- O evento completo revela o baralho e as mãos. O diário não sai do navegador de quem conduz a partida.
+
+**O que cada um pode ver**
+- Pela rede só passa o que quem recebe pode ver. Esconder na tela não basta: ordem do baralho, mão
+  alheia e semente não são enviadas.
+- Evento completo não é enviado a ninguém. No Regicide, só o resultado de `seenFrom` pode ir a um jogador:
+  quem não comprou sabe quantas cartas saíram, e não quais.
+- Evento novo que revele segredo entra no filtro de `seat.ts` e no teste de sigilo.
+- O que chega pela rede é entrada não confiável: valide antes de usar, e nunca o ponha dentro de uma
+  expressão do Datastar.
+
+**Tela**
+- A conta fica em função pura com teste, em `view.ts`; o componente só desenha e envia comandos.
+- A prévia de uma jogada vem do próprio motor e só existe no solo: ela precisa da partida completa.
+- A view não tem `null`: nos signals do Datastar, ele remove a chave.
+- Signal usa `snake_case`: o HTML passa nome de atributo para minúsculas, e `camelCase` ligaria outro
+  signal sem avisar. Os campos dentro de `$$view` são tipos do TypeScript e seguem em `camelCase`.
+- Botão que perde a função fica no lugar, desativado. Se sumisse, outro iria para baixo do cursor.
+- O que falhou aparece ao lado de quem pediu, em português e dizendo o que fazer.
+
+**Rede**
+- O WebRTC do Trystero exige HTTPS ou localhost. Para outro aparelho, use `pnpm dev:tailscale`.
+- Só o dono da sala escreve o estado dela.
+- Recarregar a página não pode invalidar um link já enviado.
+
+## Idioma
+
+**Identificador em inglês, texto que uma pessoa lê em português.**
+
+- **Inglês:** variável, função, tipo, campo, arquivo, tipo de evento, chave gravada, rota, id, classe
+  CSS e signal.
+- **Português:** tela, mensagem de erro, comentário, descrição de teste, documentação e commit.
+
+Comentário explica o porquê, e não repete o que o código diz.
+
+## Comandos
+
+```sh
+pnpm dev            # http://localhost:5173
+pnpm dev:tailscale  # publica o anterior em HTTPS, só na rede Tailscale
+pnpm check          # Biome e tipos; aviso também reprova
+pnpm fix            # corrige o que o Biome sabe corrigir
+pnpm test           # regras, diário e views
+pnpm verify         # check, testes e build
+```
+
+## Trabalho
+
+- **Rode `pnpm verify` antes de qualquer merge na `main`.** Falhou, não mergeia.
+- Regra de jogo nasce com teste. Diário também se testa refazendo partidas aleatórias inteiras.
+- Mudança de tela ou de rede se prova no navegador. Entre dois jogadores, use o Chrome de um lado e o
+  Playwright do outro, e compare os estados pelo diário (`window.inspection`, só em desenvolvimento).
+- Dependência nova precisa de motivo.
+- Diga o que não foi testado.

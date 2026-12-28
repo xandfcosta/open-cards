@@ -1,0 +1,13 @@
+# Vocabulário
+
+Os termos do projeto, com um sentido só cada. Use estes no código, na tela e nas issues.
+
+- **Comando** (`command`): o que um jogador tenta fazer, no imperativo, como `play`. Pode ser recusado,
+  e a recusa não deixa rastro.
+- **Evento** (`event`): algo que aconteceu na partida, no particípio, como `enemy-defeated`. É um fato:
+  não se recusa, não muda e não some. O motor recebe um comando e responde com eventos ou com uma recusa.
+- **Jogada** (`step`): um comando aceito e todos os eventos que ele causou. A número 0 é a preparação.
+- **Diário** (`journal`): os eventos de uma partida, separados por jogada. Basta para refazê-la inteira, e
+  revela tudo, inclusive o baralho e as mãos.
+- **Lugar** (`seat`): a posição de um jogador na mesa, a partir de 0. O que ele vê é a partida vista do lugar.
+- **Histórico** (`history`): o que aconteceu em cada jogada, em texto, como um lugar ou um espectador pode ver.

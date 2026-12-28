@@ -23,6 +23,8 @@ export interface GameEntry {
   /** Vazio quando não há partida a continuar. */
   readonly progress: string
   readonly links: readonly GameLink[]
+  /** O endereço das regras. */
+  readonly rules: string
 }
 
 const link = (label: string, href: string, restarts = false): GameLink => ({
@@ -43,6 +45,7 @@ const scoundrelEntry = (saved: Scoundrel | null): GameEntry => {
     progress: playing
       ? `Você parou com ${playing.health} de vida, e ${left === 1 ? 'falta 1 carta' : `faltam ${left} cartas`}.`
       : '',
+    rules: '#scoundrel-rules',
     links: playing
       ? [link('Continuar', '#scoundrel'), link('Nova partida', '#scoundrel', true)]
       : [link('Jogar', '#scoundrel', true)],
@@ -61,6 +64,7 @@ const regicideEntry = (saved: Regicide | null, table: boolean): GameEntry => {
     progress: playing
       ? `Sua partida sozinho parou no nobre ${NOBLES - playing.castle.length} de ${NOBLES}.`
       : '',
+    rules: '#regicide-rules',
     links: [
       link(table ? 'Voltar à mesa' : 'Chamar amigos', '#regicide-table'),
       link(playing ? 'Continuar sozinho' : 'Jogar sozinho', '#regicide', !playing),
@@ -73,6 +77,11 @@ export const toHub = ({ scoundrel, regicide, table }: Saved): readonly GameEntry
   regicideEntry(regicide, table),
 ]
 
-/** O hub abre no jogo que a pessoa deixou pela metade. */
-export const firstChoice = (entries: readonly GameEntry[]): GameEntry | undefined =>
-  entries.find(({ progress }) => progress !== '') ?? entries[0]
+/** O hub abre no jogo que a pessoa estava vendo ou, ao chegar, no que ela deixou pela metade. */
+export const firstChoice = (
+  entries: readonly GameEntry[],
+  last: GameEntry['id'] | null = null,
+): GameEntry | undefined =>
+  entries.find(({ id }) => id === last) ??
+  entries.find(({ progress }) => progress !== '') ??
+  entries[0]

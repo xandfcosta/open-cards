@@ -121,6 +121,13 @@
   gap: 0.5rem;
 }
 
+/* Três botões cabem numa linha se cada um tiver a largura do próprio texto. */
+.regicide .lobby .actions > * {
+  flex: 1 0 auto;
+  width: auto;
+  padding-inline: 0.5rem;
+}
+
 @media (min-width: 700px) and (min-aspect-ratio: 1) {
   .regicide .lobby {
     align-content: center;

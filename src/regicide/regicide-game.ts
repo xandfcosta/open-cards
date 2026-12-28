@@ -99,7 +99,7 @@ rocket('regicide-game', {
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
-      ${rulesSheet(html, howToPlay(true))}
+      ${rulesSheet(html, howToPlay('solo'))}
     </main>
   `,
 })

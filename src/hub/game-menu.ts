@@ -6,6 +6,7 @@ import { loadTable } from '../regicide/table-session'
 import { scoundrelMatches } from '../scoundrel/matches'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { regicideCover, scoundrelCover } from './covers'
+import { lastGame, rememberGame } from './last-game'
 import { firstChoice, type GameEntry, toHub } from './view'
 
 const restartMatch: Record<GameEntry['id'], () => unknown> = {
@@ -23,7 +24,9 @@ rocket('game-menu', {
     })
 
     const choose = (game: GameEntry | undefined) => {
-      if (game) $$.game = game
+      if (!game) return
+      rememberGame(game.id)
+      $$.game = game
     }
 
     action('choose', (_context, id: GameEntry['id']) =>
@@ -34,7 +37,7 @@ rocket('game-menu', {
       const game: GameEntry = $$.game
       if (game.links[index]?.restarts) restartMatch[game.id]()
     })
-    choose(firstChoice(games))
+    choose(firstChoice(games, lastGame()))
   },
   render: ({ html }) => html`
     <main class="marquee" data-attr:data-game="$$game.id">
@@ -75,6 +78,7 @@ rocket('game-menu', {
             data-on:click="@follow(1)"
           ></a>
         </div>
+        <a class="rules-link" data-attr:href="$$game.rules">Como jogar</a>
       </section>
     </main>
   `,

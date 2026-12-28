@@ -63,8 +63,9 @@ const HANDS = [2, 3, 4]
 
 const soloSections: readonly RuleSection[] = [
   {
-    title: 'Trocar a mão',
+    title: 'Jogar sozinho',
     text: [
+      `A mão tem no máximo ${SETUP[1]?.handSize} cartas.`,
       `Você tem ${SOLO_JESTERS} Coringas fora do baralho. Cada um descarta a sua mão e compra outra cheia, antes de atacar ou de cobrir um ataque.`,
       'Vencer sem usar nenhum vale ouro. Com um, prata. Com os dois, bronze.',
     ],
@@ -90,13 +91,22 @@ const tableSections: readonly RuleSection[] = [
   },
 ]
 
+/** Para quem são as regras: quem joga sozinho, quem está numa mesa ou quem ainda vai escolher. */
+type Audience = 'solo' | 'friends' | 'both'
+
+const MODE_SECTIONS: Readonly<Record<Audience, readonly RuleSection[]>> = {
+  solo: soloSections,
+  friends: tableSections,
+  both: [...tableSections, ...soloSections],
+}
+
 /** Escritas por nós, de acordo com o que o motor faz. Sozinho e entre amigos as regras mudam. */
-export const howToPlay = (solo: boolean): GameRules => ({
+export const howToPlay = (audience: Audience): GameRules => ({
   sections: [
     {
       title: 'Objetivo',
       text: [
-        solo
+        audience === 'solo'
           ? 'Derrube os doze nobres do castelo, um de cada vez: primeiro os valetes, depois as damas e por fim os reis.'
           : 'Derrubem juntos os doze nobres do castelo, um de cada vez: primeiro os valetes, depois as damas e por fim os reis. Se um jogador cair, todos perdem.',
       ],
@@ -125,7 +135,7 @@ export const howToPlay = (solo: boolean): GameRules => ({
           'diamonds',
           6,
           'Ouros: compra',
-          solo
+          audience === 'solo'
             ? `Compra tantas cartas quanto o valor da jogada, até encher a mão, que tem ${SETUP[1]?.handSize}.`
             : 'Compra tantas cartas quanto o valor da jogada. Uma por pessoa, em volta da mesa, pulando quem está com a mão cheia.',
         ),
@@ -151,7 +161,7 @@ export const howToPlay = (solo: boolean): GameRules => ({
         `Com o dano exato, ele vai para o topo da taverna. Com dano a mais, vai para o descarte. Nos dois casos pode acabar na mão de alguém, e lá vale o ataque que tinha: ${JACK_ATTACK}, ${QUEEN_ATTACK} ou ${KING_ATTACK}.`,
       ],
     },
-    ...(solo ? soloSections : tableSections),
+    ...MODE_SECTIONS[audience],
   ],
   credit: 'Regicide foi criado por Paul Abrahams, Luke Badger e Andy Richdale.',
   manual: 'https://www.badgersfrommars.com/assets/RegicideRulesA4.pdf',

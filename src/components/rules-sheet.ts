@@ -22,7 +22,7 @@ export interface GameRules {
   readonly manual: string
 }
 
-/** O botão do menu que abre as regras. */
+/** O botão que abre as regras de dentro de um jogo. */
 export const rulesButton = (html: TaggedLiteral) => html`
   <button type="button" class="quiet" data-on:click="@openRules()">Como jogar</button>
 `
@@ -51,23 +51,28 @@ const section = (
   </section>
 `
 
-/**
- * As regras abrem por cima do menu, e não noutra página: sair da tela encerraria a conexão de quem
- * joga entre amigos.
- */
-export const rulesSheet = (
+/** O texto das regras, igual no menu e na página delas. */
+export const rulesText = (
   html: TaggedLiteral,
   { sections, credit, manual }: GameRules,
 ) => html`
+  ${sections.map((item) => section(html, item))}
+  <footer>
+    <p>${credit}</p>
+    <a href="${manual}" target="_blank" rel="noreferrer">Regras oficiais, em inglês (PDF)</a>
+  </footer>
+`
+
+/**
+ * De dentro de um jogo as regras abrem por cima dele, e não na página delas: sair da tela encerraria
+ * a conexão de quem joga entre amigos.
+ */
+export const rulesSheet = (html: TaggedLiteral, rules: GameRules) => html`
   <dialog class="rules" aria-label="Como jogar">
     <header>
       <h2>Como jogar</h2>
       <button type="button" class="primary" data-on:click="@closeRules()">Voltar</button>
     </header>
-    ${sections.map((item) => section(html, item))}
-    <footer>
-      <p>${credit}</p>
-      <a href="${manual}" target="_blank" rel="noreferrer">Regras oficiais, em inglês (PDF)</a>
-    </footer>
+    ${rulesText(html, rules)}
   </dialog>
 `

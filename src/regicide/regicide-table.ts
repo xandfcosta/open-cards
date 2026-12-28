@@ -261,6 +261,7 @@ rocket('regicide-table', {
             data-attr:disabled="$$seats.filter((seat) => seat.name !== '').length < 2"
             data-on:click="@start()"
           >Começar</button>
+          ${rulesButton(html)}
           <a class="button-link quiet" href="#">Outros jogos</a>
         </div>
       </section>
@@ -282,7 +283,7 @@ rocket('regicide-table', {
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
-      ${rulesSheet(html, howToPlay(false))}
+      ${rulesSheet(html, howToPlay('friends'))}
     </main>
   `,
 })

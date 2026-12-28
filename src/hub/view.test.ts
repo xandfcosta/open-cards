@@ -18,6 +18,12 @@ const labels = (saved: Partial<Saved>, id: string) =>
   entry(saved, id).links.map(({ label }) => label)
 
 describe('hub', () => {
+  it('volta ao jogo que a pessoa estava vendo, mesmo com outro pela metade', () => {
+    const entries = toHub({ ...nothing, scoundrel: dungeon() })
+    expect(firstChoice(entries)?.id).toBe('scoundrel')
+    expect(firstChoice(entries, 'regicide')?.id).toBe('regicide')
+  })
+
   it('sem nada guardado, só oferece começar', () => {
     expect(labels({}, 'scoundrel')).toEqual(['Jogar'])
     expect(labels({}, 'regicide')).toEqual(['Chamar amigos', 'Jogar sozinho'])

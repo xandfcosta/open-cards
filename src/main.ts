@@ -1,5 +1,6 @@
 import './styles.css'
 import './hub/game-menu'
+import './hub/rules-page'
 import './regicide/regicide-game'
 import './regicide/regicide-table'
 import './scoundrel/scoundrel-game'
@@ -10,6 +11,12 @@ import { roomIn } from './net/room-link'
 const open = (tag: string, title: string): HTMLElement => {
   document.title = title
   return document.createElement(tag)
+}
+
+const rulesPage = (game: string, name: string): HTMLElement => {
+  const page = open('rules-page', `Como jogar ${name}`)
+  page.setAttribute('game', game)
+  return page
 }
 
 const screenFor = (hash: string): HTMLElement => {
@@ -30,6 +37,10 @@ const screenFor = (hash: string): HTMLElement => {
       return open('scoundrel-game', 'Scoundrel')
     case '#regicide':
       return open('regicide-game', 'Regicide')
+    case '#scoundrel-rules':
+      return rulesPage('scoundrel', 'Scoundrel')
+    case '#regicide-rules':
+      return rulesPage('regicide', 'Regicide')
     case '#regicide-table':
       return open('regicide-table', 'Regicide')
     default:
@@ -52,13 +63,18 @@ const EMBLEMS: Readonly<Record<string, { cover: string; pile: string }>> = {
 }
 
 interface Change {
-  readonly kind: 'enter' | 'leave'
-  readonly piece: SharedPiece
+  readonly kind: 'enter' | 'leave' | 'read'
+  readonly piece?: SharedPiece
 }
 
+const isHub = (hash: string) => hash === '' || hash === '#'
+const isRules = (hash: string) => hash.endsWith('-rules')
+
 const changeBetween = (from: string, to: string): Change | null => {
+  if ((isHub(from) && isRules(to)) || (isRules(from) && isHub(to)))
+    return { kind: 'read' }
   const entered = EMBLEMS[to]
-  if (entered && (from === '' || from === '#'))
+  if (entered && isHub(from))
     return { kind: 'enter', piece: { from: entered.cover, to: entered.pile } }
   const left = EMBLEMS[from]
   if (left && to === '')
@@ -76,7 +92,10 @@ addEventListener('hashchange', ({ oldURL }) => {
   }
   changeScreen(
     change.kind,
-    () => document.body.replaceChildren(screenFor(location.hash)),
+    () => {
+      document.body.replaceChildren(screenFor(location.hash))
+      scrollTo(0, 0)
+    },
     change.piece,
   )
 })

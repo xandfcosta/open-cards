@@ -102,3 +102,21 @@
   padding-block: 0.6rem;
   color: inherit;
 }
+
+/* Na página das regras quem rola é a própria página. */
+.game-screen .rules:not(dialog) {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+.rules:not(dialog) h2 {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.rules .share {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 2rem;
+}

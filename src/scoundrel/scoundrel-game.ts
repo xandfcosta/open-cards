@@ -6,10 +6,12 @@ import {
   helpHint,
   setupGameScreen,
 } from '../components/game-screen'
+import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { historyPanel } from '../history'
 import { inspectMatch } from '../inspection'
 import { rocket } from '../vendor/datastar-rocket.js'
 import type { Command, FightMode } from './engine'
+import { howToPlay } from './how-to-play'
 import { scoundrelMatches } from './matches'
 import { setupSharing, sharingPanel } from './sharing-panel'
 import { toView } from './view'
@@ -77,6 +79,7 @@ rocket('scoundrel-game', {
       <dialog class="menu" aria-label="Pausa" data-on:close="@unpause()">
         <h2>Pausa</h2>
         <button type="button" class="primary" data-on:click="@closeMenu()">Continuar</button>
+        ${rulesButton(html)}
         <button type="button" class="quiet" data-on:click="@restart()">Nova partida</button>
         ${deviceControls(html)}
         <button
@@ -90,6 +93,7 @@ rocket('scoundrel-game', {
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
+      ${rulesSheet(html, howToPlay)}
     </main>
   `,
 })

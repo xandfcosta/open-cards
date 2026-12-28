@@ -1,11 +1,13 @@
 import './dungeon-table'
 import './scoundrel.css'
 import { endingScreen, helpHint, setupGameScreen } from '../components/game-screen'
+import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
 import { canConnect, type HostStatus } from '../net/host-room'
 import { watchBroadcast } from '../net/mirror'
 import { rocket } from '../vendor/datastar-rocket.js'
+import { howToPlay } from './how-to-play'
 import type { GameView } from './view'
 
 const STATUS_TEXT: Record<HostStatus, string> = {
@@ -77,9 +79,11 @@ rocket('scoundrel-mirror', {
       ${endingScreen(html)}
       <dialog class="menu" aria-label="Histórico da partida">
         <button type="button" class="primary" data-on:click="@closeMenu()">Voltar à mesa</button>
+        ${rulesButton(html)}
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
+      ${rulesSheet(html, howToPlay)}
       <p
         class="watch-status"
         role="status"

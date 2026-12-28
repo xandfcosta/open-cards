@@ -6,6 +6,7 @@ import {
   helpHint,
   setupGameScreen,
 } from '../components/game-screen'
+import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { linkCopier } from '../copy-link'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
@@ -13,6 +14,7 @@ import { canConnect } from '../net/host-room'
 import { linkTo } from '../net/room-link'
 import { rocket } from '../vendor/datastar-rocket.js'
 import type { Command } from './engine'
+import { howToPlay } from './how-to-play'
 import type { SeatMatch } from './seat'
 import { commandFor, toggleCard } from './selection'
 import type { TablePlayer, TableRequest, TableUpdate } from './table'
@@ -267,6 +269,7 @@ rocket('regicide-table', {
       <dialog class="menu" aria-label="Menu da mesa" data-on:close="@unpause()">
         <h2>Mesa</h2>
         <button type="button" class="primary" data-on:click="@closeMenu()">Voltar à partida</button>
+        ${rulesButton(html)}
         ${deviceControls(html)}
         <button
           type="button"
@@ -280,6 +283,7 @@ rocket('regicide-table', {
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
+      ${rulesSheet(html, howToPlay(false))}
     </main>
   `,
 })

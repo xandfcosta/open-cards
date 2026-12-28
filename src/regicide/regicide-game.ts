@@ -6,10 +6,12 @@ import {
   helpHint,
   setupGameScreen,
 } from '../components/game-screen'
+import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { historyPanel } from '../history'
 import { inspectMatch } from '../inspection'
 import { rocket } from '../vendor/datastar-rocket.js'
 import type { Command } from './engine'
+import { howToPlay } from './how-to-play'
 import { previewAttack } from './preview'
 import { seenFrom } from './seat'
 import { commandFor, toggleCard } from './selection'
@@ -90,12 +92,14 @@ rocket('regicide-game', {
       <dialog class="menu" aria-label="Pausa" data-on:close="@unpause()">
         <h2>Pausa</h2>
         <button type="button" class="primary" data-on:click="@closeMenu()">Continuar</button>
+        ${rulesButton(html)}
         <button type="button" class="quiet" data-on:click="@restart()">Nova partida</button>
         ${deviceControls(html)}
         <a class="button-link quiet" href="#">Outros jogos</a>
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
+      ${rulesSheet(html, howToPlay(true))}
     </main>
   `,
 })

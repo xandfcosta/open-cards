@@ -11,22 +11,25 @@ export type PlayingCard = Card | Jester
 
 export const MAX_PLAYERS = 4
 /** Mão máxima e Coringas na taverna, pelo número de jogadores. */
-const SETUP: Record<number, { readonly handSize: number; readonly jesters: number }> = {
+export const SETUP: Record<
+  number,
+  { readonly handSize: number; readonly jesters: number }
+> = {
   1: { handSize: 8, jesters: 0 },
   2: { handSize: 7, jesters: 0 },
   3: { handSize: 6, jesters: 1 },
   4: { handSize: 5, jesters: 2 },
 }
 /** No solo, os Coringas ficam fora do baralho e são virados quando o jogador quiser. */
-const SOLO_JESTERS = 2
+export const SOLO_JESTERS = 2
 
 const JACK = 11
 const QUEEN = 12
 const KING = 13
 const ACE = 14
 const ROYAL_ATTACK: Record<number, number> = { [JACK]: 10, [QUEEN]: 15, [KING]: 20 }
-const MAX_COMBO_TOTAL = 10
-const MAX_COMBO_CARDS = 4
+export const MAX_COMBO_TOTAL = 10
+export const MAX_COMBO_CARDS = 4
 
 export interface Player {
   readonly hand: readonly PlayingCard[]
@@ -219,7 +222,7 @@ const medalFor = ({ players, soloJesters }: Finish): Medal | null => {
 export const medalOf = (state: Finish): Medal | null =>
   state.status === 'won' ? medalFor(state) : null
 
-const freshEnemy = (enemyCard: Card): Enemy => ({
+export const freshEnemy = (enemyCard: Card): Enemy => ({
   card: enemyCard,
   damage: 0,
   spades: 0,

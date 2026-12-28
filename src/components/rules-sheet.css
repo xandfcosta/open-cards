@@ -1,0 +1,104 @@
+.game-screen .rules {
+  width: min(40rem, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: auto;
+  padding: 0 1.4rem 2rem;
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-weight: 500;
+  line-height: 1.45;
+  color: inherit;
+  background: var(--panel);
+  user-select: text;
+}
+
+.rules::backdrop {
+  background: #05090bcc;
+}
+
+/* A saída fica sempre à mão, por mais longe que se tenha lido. */
+.rules header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-inline: -1.4rem;
+  padding: 0.8rem 1.4rem;
+  background: var(--panel);
+  box-shadow: 0 2px 0 var(--iron);
+}
+
+.rules h2 {
+  font-size: 2.4rem;
+}
+
+.game-screen .rules header .primary {
+  width: auto;
+  min-height: 2.75rem;
+  padding-inline: 1.2rem;
+}
+
+.rules section {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 1.8rem;
+}
+
+.rules h3 {
+  font:
+    900 1.8rem / 1 "Big Shoulders Display",
+    sans-serif;
+  color: var(--fire);
+}
+
+.rules h4 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.rules ul {
+  display: grid;
+  gap: 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+
+.rules ul:empty {
+  display: none;
+}
+
+.rules li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Fora da mesa, a carta fica no fluxo do texto. */
+.rules table-card {
+  --card-width: 4rem;
+  --card-height: 5.6rem;
+
+  position: relative;
+  transform: none;
+  will-change: auto;
+}
+
+.rules footer {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 2rem;
+  font-size: 0.875rem;
+}
+
+.rules footer a {
+  justify-self: start;
+  padding-block: 0.6rem;
+  color: inherit;
+}

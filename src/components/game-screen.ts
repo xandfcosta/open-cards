@@ -39,7 +39,8 @@ export const findPart = <T extends HTMLElement>(
 
 /** O que toda tela de jogo tem em volta da mesa: o menu, o som, a tela cheia e o fim. */
 export const setupGameScreen = ({ $$, action, host }: ScreenContext): GameScreen => {
-  const menu = () => host.querySelector<HTMLDialogElement>('dialog')
+  const menu = () => host.querySelector<HTMLDialogElement>('dialog.menu')
+  const rules = () => host.querySelector<HTMLDialogElement>('dialog.rules')
   const closeMenu = () => menu()?.close()
 
   $$.ended = false
@@ -52,6 +53,8 @@ export const setupGameScreen = ({ $$, action, host }: ScreenContext): GameScreen
     menu()?.showModal()
   })
   action('closeMenu', closeMenu)
+  action('openRules', () => rules()?.showModal())
+  action('closeRules', () => rules()?.close())
   action('unpause', () => {
     $$.paused = false
   })

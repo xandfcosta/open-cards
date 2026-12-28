@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:tailscale": "tailscale serve --https=8443 5173",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -19,6 +20,7 @@
   },
   "dependencies": {
     "@fontsource-variable/familjen-grotesk": "^6.0.1",
-    "@fontsource/jacquard-24": "^6.0.0"
+    "@fontsource/jacquard-24": "^6.0.0",
+    "trystero": "^0.27.0"
   }
 }

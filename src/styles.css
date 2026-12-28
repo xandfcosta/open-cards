@@ -31,8 +31,57 @@
 
 .masthead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.masthead-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.sharing {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: end;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: 0.625rem;
+  background: var(--stone-deep);
+}
+
+.sharing label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.sharing input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--stone-line);
+  border-radius: 0.375rem;
+  font: inherit;
+  color: var(--chalk);
+  background: var(--ink);
+}
+
+.sharing p {
+  grid-column: 1 / -1;
+}
+
+.watch-status.live {
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.375rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--brass);
+}
+
+.board {
+  display: grid;
+  gap: 1.5rem;
 }
 
 h1 {
@@ -252,6 +301,10 @@ button {
   outline: 2px solid var(--stone);
 }
 
+.sharing .quiet {
+  background: var(--stone);
+}
+
 button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -275,6 +328,10 @@ button:hover:not(:disabled) {
   background: #f0c566;
 }
 
+.watching .slot {
+  min-height: 0;
+}
+
 @media (max-width: 40rem) {
   .room {
     grid-template-columns: repeat(2, 1fr);
@@ -282,6 +339,14 @@ button:hover:not(:disabled) {
 
   .slot {
     min-height: 0;
+  }
+
+  .sharing {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .sharing label {
+    grid-column: 1 / -1;
   }
 
   .belongings {

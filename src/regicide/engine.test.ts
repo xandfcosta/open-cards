@@ -165,7 +165,7 @@ describe('poderes dos naipes', () => {
     expect(state.tavern).toHaveLength(3)
     expect(state.tavern[0]).toEqual(S(9))
     expect(state.discard).toHaveLength(1)
-    expect(events).toContainEqual({ type: 'tavern-healed', count: 2 })
+    expect(events).toContainEqual({ type: 'tavern-healed', cards: state.tavern.slice(1) })
   })
 
   it('ouros distribuem uma carta por vez, pulando mãos cheias', () => {
@@ -179,7 +179,13 @@ describe('poderes dos naipes', () => {
     expect(handOf(state, 0)).toEqual([S(9), S(8), H(2), H(4)])
     expect(handOf(state, 1)).toEqual(full)
     expect(handOf(state, 2)).toEqual([H(3), H(5)])
-    expect(events).toContainEqual({ type: 'cards-drawn', counts: [2, 0, 2] })
+    expect(events).toContainEqual({
+      type: 'cards-drawn',
+      draws: [
+        { player: 0, cards: [H(2), H(4)] },
+        { player: 2, cards: [H(3), H(5)] },
+      ],
+    })
   })
 
   it('copas agem antes de ouros na mesma jogada', () => {

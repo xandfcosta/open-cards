@@ -2,7 +2,6 @@ import { type Card, rankOf, type Suit } from '../cards'
 import type { Journal, Moment } from '../journal'
 import {
   CARDS_PER_TURN,
-  type Command,
   canAvoid,
   canUseWeapon,
   cardsInRoom,
@@ -148,13 +147,15 @@ const describeEvent = (event: GameEvent): string => {
       return 'Você atravessou a masmorra.'
     case 'game-lost':
       return 'Você morreu na masmorra.'
+    case 'game-started':
+      return WELCOME
     case 'room-dealt':
       return ''
   }
 }
 
 const describeEvents = (events: readonly GameEvent[]): string =>
-  events.length === 0 ? WELCOME : events.map(describeEvent).filter(Boolean).join(' ')
+  events.map(describeEvent).filter(Boolean).join(' ')
 
 export const toView = ({ state, events }: Moment<GameState, GameEvent>): GameView => ({
   status: state.status,
@@ -178,5 +179,5 @@ export const toView = ({ state, events }: Moment<GameState, GameEvent>): GameVie
 
 export const toBroadcast = (
   view: GameView,
-  { id, commands }: Journal<Command>,
-): BroadcastView => ({ ...view, match: id, step: commands.length })
+  { id, entries }: Journal<GameEvent>,
+): BroadcastView => ({ ...view, match: id, step: entries.length - 1 })

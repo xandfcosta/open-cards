@@ -10,7 +10,7 @@ const playOut = <S extends { status: string }, C, E>(
   seed: number,
   choices: (state: S) => C[],
 ) => {
-  const match: Match<S, C, E> = startMatch(rules, 'partida', seed)
+  const match: Match<S, C, E> = startMatch(rules, 'partida', seededRandom(seed))
   const lived = [match.moment]
   const roll = seededRandom(seed + 1)
   while (match.moment.state.status === 'playing') {
@@ -66,19 +66,20 @@ describe('diário da partida', () => {
   })
 
   it('não registra um comando recusado', () => {
-    const match = startMatch(scoundrel.rules, 'partida', 1)
+    const match = startMatch(scoundrel.rules, 'partida', seededRandom(1))
     const before = match.moment
     expect(match.send({ type: 'take', cardId: 'inexistente' })).toBe(false)
-    expect(match.journal.commands).toEqual([])
+    expect(match.journal.entries).toHaveLength(1)
     expect(match.moment).toBe(before)
   })
 
-  it('acusa um diário que não cabe nas regras', () => {
-    const journal: Journal<scoundrel.Command> = {
-      id: 'partida',
-      seed: 1,
-      commands: [{ type: 'avoid' }, { type: 'avoid' }],
+  it('acusa um diário sem a preparação da partida', () => {
+    const { journal } = startMatch(scoundrel.rules, 'partida', seededRandom(1))
+    const headless = {
+      ...journal,
+      entries: [[{ type: 'room-dealt', cards: [] } as const]],
     }
-    expect(() => replay(scoundrel.rules, journal)).toThrow('comando 2')
+    expect(() => replay(scoundrel.rules, headless)).toThrow('game-started')
+    expect(() => replay(scoundrel.rules, { ...journal, entries: [[]] })).toThrow()
   })
 })

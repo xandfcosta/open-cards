@@ -1,5 +1,5 @@
 import { type Card, card, type Random, shuffle } from '../cards'
-import type { Rules } from '../journal'
+import type { Moment, Rules } from '../journal'
 
 export const MAX_HEALTH = 20
 export const ROOM_SIZE = 4
@@ -34,9 +34,14 @@ export type Command =
   | { readonly type: 'avoid' }
   | { readonly type: 'take'; readonly cardId: string; readonly fight?: FightMode }
 
+/**
+ * Fatos completos: bastam para refazer a partida. `game-started` revela a ordem do baralho.
+ */
 export type GameEvent =
+  | { readonly type: 'game-started'; readonly dungeon: readonly Card[] }
+  /** Abre um turno. As cartas vão, em ordem, para as posições vazias da sala. */
   | { readonly type: 'room-dealt'; readonly cards: readonly Card[] }
-  | { readonly type: 'room-avoided' }
+  | { readonly type: 'room-avoided'; readonly cards: readonly Card[] }
   | { readonly type: 'weapon-equipped'; readonly card: Card }
   | { readonly type: 'potion-drunk'; readonly card: Card; readonly healed: number }
   | { readonly type: 'potion-wasted'; readonly card: Card }
@@ -111,104 +116,154 @@ export const scoreOf = (state: GameState): number => {
   return health === MAX_HEALTH && endedOnPotion ? health + lastCard.value : health
 }
 
-/** Completa a sala a partir do topo do baralho e abre um turno novo. */
-const dealRoom = (state: GameState): Accepted => {
-  const dungeon = [...state.dungeon]
-  const dealt: Card[] = []
-  const room = Array.from({ length: ROOM_SIZE }, (_, position) => {
-    const kept = state.room[position]
-    if (kept) return kept
-    const next = dungeon.shift()
-    if (next) dealt.push(next)
-    return next ?? null
-  })
+const begin = (dungeon: readonly Card[]): GameState => ({
+  status: 'playing',
+  health: MAX_HEALTH,
+  dungeon,
+  room: Array.from({ length: ROOM_SIZE }, () => null),
+  weapon: null,
+  discard: [],
+  facedThisTurn: 0,
+  potionUsedThisTurn: false,
+  avoidedLastRoom: false,
+  lastCard: null,
+})
+
+const fillRoom = (state: GameState, cards: readonly Card[]): GameState => {
+  const dealt = [...cards]
   return {
-    ok: true,
-    state: { ...state, dungeon, room, facedThisTurn: 0, potionUsedThisTurn: false },
-    events: dealt.length > 0 ? [{ type: 'room-dealt', cards: dealt }] : [],
+    ...state,
+    dungeon: state.dungeon.filter((c) => !cards.some(({ id }) => id === c.id)),
+    room: state.room.map((slot) => slot ?? dealt.shift() ?? null),
+    facedThisTurn: 0,
+    potionUsedThisTurn: false,
   }
 }
 
-export const startGame = (dungeon: readonly Card[]): GameState =>
-  dealRoom({
-    status: 'playing',
-    health: MAX_HEALTH,
-    dungeon,
-    room: [],
-    weapon: null,
-    discard: [],
-    facedThisTurn: 0,
-    potionUsedThisTurn: false,
-    avoidedLastRoom: false,
-    lastCard: null,
-  }).state
+/** A carta enfrentada sai da sala e conta no turno. */
+const faceCard = (state: GameState, faced: Card): GameState => ({
+  ...state,
+  room: state.room.map((slot) => (slot?.id === faced.id ? null : slot)),
+  facedThisTurn: state.facedThisTurn + 1,
+  avoidedLastRoom: false,
+  lastCard: faced,
+})
+
+/** Soma um fato ao estado. É o único lugar em que o estado muda, e nada se decide aqui. */
+export const evolve = (state: GameState | null, event: GameEvent): GameState => {
+  if (event.type === 'game-started') return begin(event.dungeon)
+  if (!state) throw new Error('A partida precisa começar por game-started')
+  switch (event.type) {
+    case 'room-dealt':
+      return fillRoom(state, event.cards)
+    case 'room-avoided':
+      return {
+        ...state,
+        dungeon: [...state.dungeon, ...event.cards],
+        room: state.room.map(() => null),
+        avoidedLastRoom: true,
+      }
+    case 'weapon-equipped': {
+      const replaced = state.weapon ? [state.weapon.card, ...state.weapon.slain] : []
+      return {
+        ...faceCard(state, event.card),
+        weapon: { card: event.card, slain: [] },
+        discard: [...state.discard, ...replaced],
+      }
+    }
+    case 'potion-drunk':
+      return {
+        ...faceCard(state, event.card),
+        health: state.health + event.healed,
+        discard: [...state.discard, event.card],
+        potionUsedThisTurn: true,
+      }
+    case 'potion-wasted':
+      return {
+        ...faceCard(state, event.card),
+        discard: [...state.discard, event.card],
+      }
+    case 'monster-slain': {
+      const after = {
+        ...faceCard(state, event.card),
+        health: Math.max(0, state.health - event.damage),
+      }
+      return event.fight === 'weapon' && state.weapon
+        ? {
+            ...after,
+            weapon: { ...state.weapon, slain: [...state.weapon.slain, event.card] },
+          }
+        : { ...after, discard: [...state.discard, event.card] }
+    }
+    case 'game-won':
+      return { ...state, status: 'won' }
+    case 'game-lost':
+      return { ...state, status: 'lost' }
+  }
+}
+
+const happen = (state: GameState, event: GameEvent): Accepted => ({
+  ok: true,
+  state: evolve(state, event),
+  events: [event],
+})
+
+/** Continua de onde o passo parou e acumula os eventos na ordem em que aconteceram. */
+const then = (step: Accepted, next: (state: GameState) => Accepted): Accepted => {
+  const { state, events } = next(step.state)
+  return { ok: true, state, events: [...step.events, ...events] }
+}
+
+/** Completa a sala a partir do topo do baralho e abre um turno novo. */
+const dealRoom = (state: GameState): Accepted => {
+  const missing = ROOM_SIZE - cardsInRoom(state).length
+  return happen(state, { type: 'room-dealt', cards: state.dungeon.slice(0, missing) })
+}
+
+const openGame = (dungeon: readonly Card[]): Moment<GameState, GameEvent> => {
+  const started: GameEvent = { type: 'game-started', dungeon }
+  const { state, events } = dealRoom(evolve(null, started))
+  return { state, events: [started, ...events] }
+}
+
+export const startGame = (dungeon: readonly Card[]): GameState => openGame(dungeon).state
 
 export const newGame = (random: Random): GameState =>
   startGame(shuffle(buildDeck(), random))
 
-const avoidRoom = (state: GameState): Result => {
-  if (!canAvoid(state)) return { ok: false, reason: 'cannot-avoid' }
-  const next = dealRoom({
-    ...state,
-    dungeon: [...state.dungeon, ...cardsInRoom(state)],
-    room: [],
-    avoidedLastRoom: true,
-  })
-  return { ...next, events: [{ type: 'room-avoided' }, ...next.events] }
-}
+const avoidRoom = (state: GameState): Result =>
+  canAvoid(state)
+    ? then(happen(state, { type: 'room-avoided', cards: cardsInRoom(state) }), dealRoom)
+    : { ok: false, reason: 'cannot-avoid' }
 
-interface Outcome {
-  readonly state: GameState
-  readonly event: GameEvent
-}
-
-const equipWeapon = (state: GameState, picked: Card): Outcome => {
-  const replaced = state.weapon ? [state.weapon.card, ...state.weapon.slain] : []
-  return {
-    state: {
-      ...state,
-      weapon: { card: picked, slain: [] },
-      discard: [...state.discard, ...replaced],
-    },
-    event: { type: 'weapon-equipped', card: picked },
-  }
-}
-
-const drinkPotion = (state: GameState, potion: Card): Outcome => {
-  const discard = [...state.discard, potion]
-  if (state.potionUsedThisTurn) {
-    return {
-      state: { ...state, discard },
-      event: { type: 'potion-wasted', card: potion },
+/** O que acontece ao enfrentar a carta. */
+const outcomeOf = (state: GameState, faced: Card, fight: FightMode): GameEvent => {
+  switch (kindOf(faced)) {
+    case 'weapon':
+      return { type: 'weapon-equipped', card: faced }
+    case 'potion': {
+      if (state.potionUsedThisTurn) return { type: 'potion-wasted', card: faced }
+      const healed = Math.min(faced.value, MAX_HEALTH - state.health)
+      return { type: 'potion-drunk', card: faced, healed }
+    }
+    case 'monster': {
+      const damage = damageFrom(state, faced, fight)
+      return { type: 'monster-slain', card: faced, fight, damage }
     }
   }
-  const health = Math.min(MAX_HEALTH, state.health + potion.value)
-  return {
-    state: { ...state, health, discard, potionUsedThisTurn: true },
-    event: { type: 'potion-drunk', card: potion, healed: health - state.health },
-  }
 }
 
-const fightMonster = (state: GameState, monster: Card, fight: FightMode): Outcome => {
-  const damage = damageFrom(state, monster, fight)
-  const health = Math.max(0, state.health - damage)
-  const event: GameEvent = { type: 'monster-slain', card: monster, fight, damage }
-  if (fight === 'weapon' && state.weapon) {
-    const weapon = { ...state.weapon, slain: [...state.weapon.slain, monster] }
-    return { state: { ...state, health, weapon }, event }
+/** Encerra a partida ou o turno, se a última carta enfrentada levou a isso. */
+const finishTurn = (state: GameState): Accepted => {
+  if (state.health === 0) {
+    const score = scoreOf({ ...state, status: 'lost' })
+    return happen(state, { type: 'game-lost', score })
   }
-  return { state: { ...state, health, discard: [...state.discard, monster] }, event }
-}
-
-const resolveCard = (state: GameState, picked: Card, fight: FightMode): Outcome => {
-  switch (kindOf(picked)) {
-    case 'weapon':
-      return equipWeapon(state, picked)
-    case 'potion':
-      return drinkPotion(state, picked)
-    case 'monster':
-      return fightMonster(state, picked, fight)
+  if (cardsInRoom(state).length === 0 && state.dungeon.length === 0) {
+    return happen(state, { type: 'game-won', score: scoreOf(state) })
   }
+  if (state.facedThisTurn === CARDS_PER_TURN) return dealRoom(state)
+  return { ok: true, state, events: [] }
 }
 
 const takeCard = (state: GameState, cardId: string, fight: FightMode): Result => {
@@ -221,31 +276,7 @@ const takeCard = (state: GameState, cardId: string, fight: FightMode): Result =>
   ) {
     return { ok: false, reason: 'weapon-unusable' }
   }
-
-  const outcome = resolveCard(state, picked, fight)
-  const after: GameState = {
-    ...outcome.state,
-    room: state.room.map((slot) => (slot === picked ? null : slot)),
-    facedThisTurn: state.facedThisTurn + 1,
-    avoidedLastRoom: false,
-    lastCard: picked,
-  }
-
-  if (after.health === 0) {
-    const lost: GameState = { ...after, status: 'lost' }
-    const events = [outcome.event, { type: 'game-lost', score: scoreOf(lost) } as const]
-    return { ok: true, state: lost, events }
-  }
-  if (cardsInRoom(after).length === 0 && after.dungeon.length === 0) {
-    const won: GameState = { ...after, status: 'won' }
-    const events = [outcome.event, { type: 'game-won', score: scoreOf(won) } as const]
-    return { ok: true, state: won, events }
-  }
-  if (after.facedThisTurn === CARDS_PER_TURN) {
-    const next = dealRoom(after)
-    return { ...next, events: [outcome.event, ...next.events] }
-  }
-  return { ok: true, state: after, events: [outcome.event] }
+  return then(happen(state, outcomeOf(state, picked, fight)), finishTurn)
 }
 
 export const applyCommand = (state: GameState, command: Command): Result => {
@@ -256,6 +287,7 @@ export const applyCommand = (state: GameState, command: Command): Result => {
 }
 
 export const rules: Rules<GameState, Command, GameEvent> = {
-  start: newGame,
+  start: (random) => openGame(shuffle(buildDeck(), random)),
   apply: applyCommand,
+  evolve,
 }

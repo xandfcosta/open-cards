@@ -107,8 +107,10 @@ const cardView = (c: PlayingCard): CardView => ({
   name: nameOf(c),
 })
 
-const totalDrawn = (counts: readonly number[]): number =>
-  counts.reduce((sum, count) => sum + count, 0)
+type Draws = Extract<GameEvent, { type: 'cards-drawn' }>['draws']
+
+const totalDrawn = (draws: Draws): number =>
+  draws.reduce((sum, { cards }) => sum + cards.length, 0)
 
 const currentHand = (state: GameState): readonly PlayingCard[] =>
   state.players[state.current]?.hand ?? []
@@ -147,9 +149,9 @@ const previewEvent = (event: GameEvent): string => {
     case 'enemy-damaged':
       return `${event.damage} de dano`
     case 'tavern-healed':
-      return `${countCards(event.count)} do descarte para a taverna`
+      return `${countCards(event.cards.length)} do descarte para a taverna`
     case 'cards-drawn':
-      return `compra ${countCards(totalDrawn(event.counts))}`
+      return `compra ${countCards(totalDrawn(event.draws))}`
     case 'enemy-defeated':
       return event.exact
         ? 'derrota exata, e o inimigo vai para o topo da taverna'
@@ -211,12 +213,14 @@ const endingOf = (state: GameState): string => {
 
 const describeEvent = (event: GameEvent): string => {
   switch (event.type) {
+    case 'game-started':
+      return WELCOME
     case 'tavern-healed':
-      return event.count === 0
+      return event.cards.length === 0
         ? 'Não havia descarte para devolver à taverna.'
-        : `Do descarte para a taverna: ${countCards(event.count)}.`
+        : `Do descarte para a taverna: ${countCards(event.cards.length)}.`
     case 'cards-drawn': {
-      const drawn = totalDrawn(event.counts)
+      const drawn = totalDrawn(event.draws)
       return drawn === 0
         ? 'Nenhuma carta comprada.'
         : `Você comprou ${countCards(drawn)}.`
@@ -245,7 +249,7 @@ const describeEvent = (event: GameEvent): string => {
 }
 
 const describeEvents = (events: readonly GameEvent[]): string =>
-  events.length === 0 ? WELCOME : events.map(describeEvent).filter(Boolean).join(' ')
+  events.map(describeEvent).filter(Boolean).join(' ')
 
 const byStrength = (a: PlayingCard, b: PlayingCard): number =>
   strengthOf(a) - strengthOf(b) || a.id.localeCompare(b.id)

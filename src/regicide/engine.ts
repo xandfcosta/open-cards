@@ -72,29 +72,51 @@ export type Command =
 
 export type Medal = 'gold' | 'silver' | 'bronze'
 
-/** Os eventos são públicos: nunca revelam cartas compradas nem o conteúdo de uma mão. */
+interface Draw {
+  readonly player: number
+  readonly cards: readonly PlayingCard[]
+}
+
+/**
+ * Fatos completos: bastam para refazer a partida. Por isso alguns são secretos, como as
+ * cartas compradas, e não podem ir a outro jogador sem filtro.
+ */
 export type GameEvent =
+  | {
+      readonly type: 'game-started'
+      readonly hands: readonly (readonly PlayingCard[])[]
+      readonly castle: readonly Card[]
+      readonly tavern: readonly PlayingCard[]
+      readonly soloJesters: number
+    }
+  | { readonly type: 'turn-started'; readonly player: number }
   | {
       readonly type: 'cards-played'
       readonly player: number
       readonly cards: readonly PlayingCard[]
     }
+  | { readonly type: 'yielded'; readonly player: number }
   | { readonly type: 'immunity-cancelled' }
-  | { readonly type: 'tavern-healed'; readonly count: number }
-  /** Quantas cartas cada jogador comprou, na ordem dos jogadores. */
-  | { readonly type: 'cards-drawn'; readonly counts: readonly number[] }
+  /** Vale mesmo contra um inimigo imune: um Coringa pode ativar o escudo depois. */
+  | { readonly type: 'shield-raised'; readonly amount: number }
+  | { readonly type: 'tavern-healed'; readonly cards: readonly PlayingCard[] }
+  | { readonly type: 'cards-drawn'; readonly draws: readonly Draw[] }
   | { readonly type: 'enemy-damaged'; readonly damage: number }
   | { readonly type: 'enemy-defeated'; readonly card: Card; readonly exact: boolean }
   | { readonly type: 'enemy-revealed'; readonly card: Card }
-  | { readonly type: 'yielded'; readonly player: number }
+  | { readonly type: 'enemy-attacked'; readonly player: number; readonly attack: number }
   | {
       readonly type: 'damage-suffered'
       readonly player: number
       readonly attack: number
       readonly cards: readonly PlayingCard[]
     }
-  | { readonly type: 'jester-flipped'; readonly remaining: number }
-  | { readonly type: 'turn-started'; readonly player: number }
+  | {
+      readonly type: 'jester-flipped'
+      readonly player: number
+      readonly discarded: readonly PlayingCard[]
+      readonly remaining: number
+    }
   | { readonly type: 'game-won'; readonly medal: Medal | null }
   | {
       readonly type: 'game-lost'
@@ -124,7 +146,7 @@ export type Result =
 const accept = (step: Step): Result => ({ ok: true, ...step })
 const reject = (reason: Rejection): Result => ({ ok: false, reason })
 
-/** Aplica o próximo passo e acumula os eventos na ordem em que aconteceram. */
+/** Continua de onde o passo parou e acumula os eventos na ordem em que aconteceram. */
 const then = (step: Step, next: (state: GameState) => Step): Step => {
   const { state, events } = next(step.state)
   return { state, events: [...step.events, ...events] }
@@ -164,8 +186,13 @@ const currentHand = (state: GameState): readonly PlayingCard[] =>
   handOf(state, state.current)
 
 /** O jogador não pode passar se todos os outros passaram; sozinho, nunca pode. */
-export const canYield = (state: GameState): boolean =>
-  state.players.some((p, index) => index !== state.current && !p.yieldedLastTurn)
+export const canYield = ({
+  players,
+  current,
+}: {
+  readonly players: readonly Pick<Player, 'yieldedLastTurn'>[]
+  readonly current: number
+}): boolean => players.some((p, index) => index !== current && !p.yieldedLastTurn)
 
 export const isValidPlay = (cards: readonly PlayingCard[]): boolean => {
   if (cards.length === 1) return true
@@ -179,11 +206,18 @@ export const isValidPlay = (cards: readonly PlayingCard[]): boolean => {
   )
 }
 
-export const medalOf = (state: GameState): Medal | null => {
-  if (state.status !== 'won' || state.players.length > 1) return null
-  if (state.soloJesters === SOLO_JESTERS) return 'gold'
-  return state.soloJesters === 1 ? 'silver' : 'bronze'
+interface Finish extends Pick<GameState, 'status' | 'soloJesters'> {
+  readonly players: readonly unknown[]
 }
+
+const medalFor = ({ players, soloJesters }: Finish): Medal | null => {
+  if (players.length > 1) return null
+  if (soloJesters === SOLO_JESTERS) return 'gold'
+  return soloJesters === 1 ? 'silver' : 'bronze'
+}
+
+export const medalOf = (state: Finish): Medal | null =>
+  state.status === 'won' ? medalFor(state) : null
 
 const freshEnemy = (enemyCard: Card): Enemy => ({
   card: enemyCard,
@@ -201,122 +235,196 @@ const updatePlayer = (
   players: state.players.map((p, index) => (index === player ? { ...p, ...change } : p)),
 })
 
-const removeCards = (
-  hand: readonly PlayingCard[],
+const without = <T extends PlayingCard>(
+  cards: readonly T[],
   removed: readonly PlayingCard[],
-): PlayingCard[] => hand.filter((c) => !removed.includes(c))
+): T[] => {
+  const ids = new Set(removed.map((c) => c.id))
+  return cards.filter((c) => !ids.has(c.id))
+}
 
-const lose = (state: GameState, reason: 'cannot-cover-damage' | 'cannot-act'): Step => ({
-  state: { ...state, status: 'lost' },
-  events: [{ type: 'game-lost', player: state.current, reason }],
+const begin = (event: Extract<GameEvent, { type: 'game-started' }>): GameState => {
+  const [first, ...castle] = event.castle
+  if (!first) throw new Error('O castelo não pode começar vazio')
+  return {
+    status: 'playing',
+    phase: 'play',
+    players: event.hands.map((hand) => ({ hand, yieldedLastTurn: false })),
+    current: 0,
+    enemy: freshEnemy(first),
+    castle,
+    tavern: event.tavern,
+    discard: [],
+    table: [],
+    soloJesters: event.soloJesters,
+  }
+}
+
+/** Soma um fato ao estado. É o único lugar em que o estado muda, e nada se decide aqui. */
+export const evolve = (state: GameState | null, event: GameEvent): GameState => {
+  if (event.type === 'game-started') return begin(event)
+  if (!state) throw new Error('A partida precisa começar por game-started')
+  const { enemy } = state
+  switch (event.type) {
+    case 'turn-started':
+      return { ...state, current: event.player, phase: 'play' }
+    case 'cards-played': {
+      const hand = without(handOf(state, event.player), event.cards)
+      return {
+        ...updatePlayer(state, event.player, { hand, yieldedLastTurn: false }),
+        table: [...state.table, ...event.cards],
+      }
+    }
+    case 'yielded':
+      return updatePlayer(state, event.player, { yieldedLastTurn: true })
+    case 'immunity-cancelled':
+      return {
+        ...state,
+        phase: 'choose-next',
+        enemy: { ...enemy, immunityCancelled: true },
+      }
+    case 'shield-raised':
+      return { ...state, enemy: { ...enemy, spades: enemy.spades + event.amount } }
+    case 'tavern-healed':
+      return {
+        ...state,
+        tavern: [...state.tavern, ...event.cards],
+        discard: without(state.discard, event.cards),
+      }
+    case 'cards-drawn':
+      return event.draws.reduce(
+        (after, { player, cards }) => ({
+          ...updatePlayer(after, player, { hand: [...handOf(after, player), ...cards] }),
+          tavern: without(after.tavern, cards),
+        }),
+        state,
+      )
+    case 'enemy-damaged':
+      return { ...state, enemy: { ...enemy, damage: enemy.damage + event.damage } }
+    case 'enemy-defeated':
+      // O último rei fica na mesa, à vista na tela do fim.
+      if (state.castle.length === 0) return state
+      return {
+        ...state,
+        table: [],
+        tavern: event.exact ? [event.card, ...state.tavern] : state.tavern,
+        discard: [...state.discard, ...state.table, ...(event.exact ? [] : [event.card])],
+      }
+    case 'enemy-revealed':
+      return {
+        ...state,
+        enemy: freshEnemy(event.card),
+        castle: without(state.castle, [event.card]),
+      }
+    case 'enemy-attacked':
+      return { ...state, phase: 'suffer' }
+    case 'damage-suffered': {
+      const hand = without(handOf(state, event.player), event.cards)
+      return {
+        ...updatePlayer(state, event.player, { hand }),
+        discard: [...state.discard, ...event.cards],
+      }
+    }
+    case 'jester-flipped':
+      return {
+        ...updatePlayer(state, event.player, { hand: [] }),
+        discard: [...state.discard, ...event.discarded],
+        soloJesters: event.remaining,
+      }
+    case 'game-won':
+      return { ...state, status: 'won' }
+    case 'game-lost':
+      return { ...state, status: 'lost' }
+  }
+}
+
+const happen = (state: GameState, event: GameEvent): Step => ({
+  state: evolve(state, event),
+  events: [event],
 })
 
 /** Encerra a partida se o jogador da vez não tem como cumprir a fase atual. */
 const checkDefeat = (state: GameState): Step => {
-  const alive: Step = { state, events: [] }
+  const player = state.current
   // No solo, um Coringa ainda pode trocar a mão e salvar a partida.
-  if (state.soloJesters > 0) return alive
+  if (state.soloJesters > 0) return { state, events: [] }
   const hand = currentHand(state)
   if (state.phase === 'play' && hand.length === 0 && !canYield(state)) {
-    return lose(state, 'cannot-act')
+    return happen(state, { type: 'game-lost', player, reason: 'cannot-act' })
   }
   if (state.phase === 'suffer' && totalStrength(hand) < attackOf(state.enemy)) {
-    return lose(state, 'cannot-cover-damage')
+    return happen(state, { type: 'game-lost', player, reason: 'cannot-cover-damage' })
   }
-  return alive
+  return { state, events: [] }
 }
 
 const startTurn = (state: GameState, player: number): Step =>
-  then(
-    {
-      state: { ...state, current: player, phase: 'play' },
-      events: [{ type: 'turn-started', player }],
-    },
-    checkDefeat,
-  )
+  then(happen(state, { type: 'turn-started', player }), checkDefeat)
 
 const startNextTurn = (state: GameState): Step =>
   startTurn(state, (state.current + 1) % state.players.length)
 
-const sufferAttack = (state: GameState): Step =>
-  attackOf(state.enemy) === 0
-    ? startNextTurn(state)
-    : checkDefeat({ ...state, phase: 'suffer' })
+const sufferAttack = (state: GameState): Step => {
+  const attack = attackOf(state.enemy)
+  if (attack === 0) return startNextTurn(state)
+  const player = state.current
+  return then(happen(state, { type: 'enemy-attacked', player, attack }), checkDefeat)
+}
 
 /** Compra uma carta por vez, a partir do jogador da vez, pulando as mãos cheias. */
 const drawCards = (state: GameState, amount: number): Step => {
   const limit = handLimit(state)
   const tavern = [...state.tavern]
-  const hands = state.players.map((p) => [...p.hand])
-  let player = state.current
+  const draws = state.players.map((p, player) => ({
+    player,
+    room: limit - p.hand.length,
+    cards: [] as PlayingCard[],
+  }))
+  let turn = state.current
   let left = amount
-  while (left > 0 && hands.some((hand) => hand.length < limit)) {
-    const hand = hands[player]
-    if (hand && hand.length < limit) {
+  while (left > 0 && draws.some(({ room, cards }) => cards.length < room)) {
+    const draw = draws[turn]
+    if (draw && draw.cards.length < draw.room) {
       const drawn = tavern.shift()
       if (!drawn) break
-      hand.push(drawn)
+      draw.cards.push(drawn)
       left--
     }
-    player = (player + 1) % hands.length
+    turn = (turn + 1) % draws.length
   }
-  const counts = hands.map((hand, index) => hand.length - handOf(state, index).length)
-  return {
-    state: {
-      ...state,
-      tavern,
-      players: state.players.map((p, index) => ({ ...p, hand: hands[index] ?? [] })),
-    },
-    events: [{ type: 'cards-drawn', counts }],
-  }
+  return happen(state, {
+    type: 'cards-drawn',
+    draws: draws
+      .filter(({ cards }) => cards.length > 0)
+      .map(({ player, cards }) => ({ player, cards })),
+  })
 }
 
-/** Embaralha o descarte e põe cartas dele no fundo da taverna, sem revelar quais. */
+/** Embaralha o descarte e põe cartas dele no fundo da taverna. */
 const healTavern = (state: GameState, amount: number, random: Random): Step => {
-  const shuffled = shuffle(state.discard, random)
-  const healed = shuffled.slice(0, amount)
-  return {
-    state: {
-      ...state,
-      tavern: [...state.tavern, ...healed],
-      discard: shuffled.slice(amount),
-    },
-    events: [{ type: 'tavern-healed', count: healed.length }],
-  }
+  const cards = shuffle(state.discard, random).slice(0, amount)
+  return happen(state, { type: 'tavern-healed', cards })
 }
 
 const defeatEnemy = (state: GameState): Step => {
   const { enemy } = state
   const exact = enemy.damage === healthOf(enemy)
-  const defeated: GameEvent = { type: 'enemy-defeated', card: enemy.card, exact }
-  const [next, ...castle] = state.castle
+  const defeated = happen(state, { type: 'enemy-defeated', card: enemy.card, exact })
+  const [next] = state.castle
   if (!next) {
-    const won: GameState = { ...state, status: 'won' }
-    return { state: won, events: [defeated, { type: 'game-won', medal: medalOf(won) }] }
+    return then(defeated, (s) => happen(s, { type: 'game-won', medal: medalFor(s) }))
   }
-  const revealed: Step = {
-    state: {
-      ...state,
-      castle,
-      enemy: freshEnemy(next),
-      table: [],
-      tavern: exact ? [enemy.card, ...state.tavern] : state.tavern,
-      discard: [...state.discard, ...state.table, ...(exact ? [] : [enemy.card])],
-    },
-    events: [defeated, { type: 'enemy-revealed', card: next }],
-  }
+  const revealed = then(defeated, (s) =>
+    happen(s, { type: 'enemy-revealed', card: next }),
+  )
   // Quem derrota o inimigo não sofre dano e joga de novo.
   return then(revealed, (s) => startTurn(s, s.current))
 }
 
-const damageEnemy = (state: GameState, damage: number): Step => {
-  const enemy = { ...state.enemy, damage: state.enemy.damage + damage }
-  const hit: Step = {
-    state: { ...state, enemy },
-    events: [{ type: 'enemy-damaged', damage }],
-  }
-  return then(hit, enemy.damage >= healthOf(enemy) ? defeatEnemy : sufferAttack)
-}
+const damageEnemy = (state: GameState, damage: number): Step =>
+  then(happen(state, { type: 'enemy-damaged', damage }), (s) =>
+    s.enemy.damage >= healthOf(s.enemy) ? defeatEnemy(s) : sufferAttack(s),
+  )
 
 const attack = (
   state: GameState,
@@ -324,26 +432,18 @@ const attack = (
   random: Random,
 ): Step => {
   const strength = totalStrength(cards)
-  const { enemy } = state
   const plays = (suit: Suit) => cards.some((c) => c.suit === suit)
-  const activates = (suit: Suit) => plays(suit) && !isImmuneTo(enemy, suit)
+  const activates = (suit: Suit) => plays(suit) && !isImmuneTo(state.enemy, suit)
 
-  const spades = enemy.spades + (plays('spades') ? strength : 0)
-  let step: Step = { state: { ...state, enemy: { ...enemy, spades } }, events: [] }
+  let step: Step = { state, events: [] }
+  if (plays('spades')) {
+    step = then(step, (s) => happen(s, { type: 'shield-raised', amount: strength }))
+  }
   // Copas vêm antes de ouros, para que as cartas curadas já possam ser compradas.
   if (activates('hearts')) step = then(step, (s) => healTavern(s, strength, random))
   if (activates('diamonds')) step = then(step, (s) => drawCards(s, strength))
   return then(step, (s) => damageEnemy(s, activates('clubs') ? strength * 2 : strength))
 }
-
-const cancelImmunity = (state: GameState): Step => ({
-  state: {
-    ...state,
-    phase: 'choose-next',
-    enemy: { ...state.enemy, immunityCancelled: true },
-  },
-  events: [{ type: 'immunity-cancelled' }],
-})
 
 /** As cartas pedidas, ou `null` se alguma não está na mão ou veio repetida. */
 const pickFromHand = (
@@ -364,48 +464,36 @@ const playCards = (
   if (!cards) return reject('card-not-in-hand')
   if (!isValidPlay(cards)) return reject('invalid-play')
 
-  const player = state.current
-  const hand = removeCards(currentHand(state), cards)
-  const played: Step = {
-    state: {
-      ...updatePlayer(state, player, { hand, yieldedLastTurn: false }),
-      table: [...state.table, ...cards],
-    },
-    events: [{ type: 'cards-played', player, cards }],
-  }
+  const played = happen(state, { type: 'cards-played', player: state.current, cards })
   const isJester = cards[0]?.suit === null
   return accept(
-    then(played, (s) => (isJester ? cancelImmunity(s) : attack(s, cards, random))),
+    then(played, (s) =>
+      isJester ? happen(s, { type: 'immunity-cancelled' }) : attack(s, cards, random),
+    ),
   )
 }
 
 const yieldTurn = (state: GameState): Result => {
   if (state.phase !== 'play') return reject('wrong-phase')
   if (!canYield(state)) return reject('cannot-yield')
-  const yielded: Step = {
-    state: updatePlayer(state, state.current, { yieldedLastTurn: true }),
-    events: [{ type: 'yielded', player: state.current }],
-  }
-  return accept(then(yielded, sufferAttack))
+  return accept(
+    then(happen(state, { type: 'yielded', player: state.current }), sufferAttack),
+  )
 }
 
 const discardForDamage = (state: GameState, cardIds: readonly string[]): Result => {
   if (state.phase !== 'suffer') return reject('wrong-phase')
   const cards = pickFromHand(state, cardIds)
   if (!cards) return reject('card-not-in-hand')
-  const attackValue = attackOf(state.enemy)
-  if (totalStrength(cards) < attackValue) return reject('damage-not-covered')
-
+  const attack = attackOf(state.enemy)
+  if (totalStrength(cards) < attack) return reject('damage-not-covered')
   const player = state.current
-  const hand = removeCards(currentHand(state), cards)
-  const suffered: Step = {
-    state: {
-      ...updatePlayer(state, player, { hand }),
-      discard: [...state.discard, ...cards],
-    },
-    events: [{ type: 'damage-suffered', player, attack: attackValue, cards }],
-  }
-  return accept(then(suffered, startNextTurn))
+  return accept(
+    then(
+      happen(state, { type: 'damage-suffered', player, attack, cards }),
+      startNextTurn,
+    ),
+  )
 }
 
 const chooseNext = (state: GameState, player: number): Result => {
@@ -418,15 +506,12 @@ const chooseNext = (state: GameState, player: number): Result => {
 const flipJester = (state: GameState): Result => {
   if (state.phase === 'choose-next') return reject('wrong-phase')
   if (state.soloJesters === 0) return reject('no-jester-left')
-  const remaining = state.soloJesters - 1
-  const flipped: Step = {
-    state: {
-      ...updatePlayer(state, state.current, { hand: [] }),
-      discard: [...state.discard, ...currentHand(state)],
-      soloJesters: remaining,
-    },
-    events: [{ type: 'jester-flipped', remaining }],
-  }
+  const flipped = happen(state, {
+    type: 'jester-flipped',
+    player: state.current,
+    discarded: currentHand(state),
+    remaining: state.soloJesters - 1,
+  })
   const refilled = then(flipped, (s) => drawCards(s, handLimit(s)))
   return accept(then(refilled, checkDefeat))
 }
@@ -476,38 +561,29 @@ export const buildTavern = (playerCount: number): PlayingCard[] => {
   return [...cards, ...jesters]
 }
 
-export const newGame = (playerCount: number, random: Random): GameState => {
+const startGame = (playerCount: number, random: Random): Step => {
   const handSize = SETUP[playerCount]?.handSize
   if (!handSize) throw new RangeError(`Regicide é para 1 a ${MAX_PLAYERS} jogadores`)
-  const [first, ...castle] = buildCastle(random)
-  if (!first) throw new Error('O castelo não pode começar vazio')
+  const castle = buildCastle(random)
   const tavern = shuffle(buildTavern(playerCount), random)
-  const players = Array.from({ length: playerCount }, () => ({
-    hand: tavern.splice(0, handSize),
-    yieldedLastTurn: false,
-  }))
-  return {
-    status: 'playing',
-    phase: 'play',
-    players,
-    current: 0,
-    enemy: freshEnemy(first),
-    castle,
-    tavern,
-    discard: [],
-    table: [],
-    soloJesters: playerCount === 1 ? SOLO_JESTERS : 0,
-  }
+  const hands = Array.from({ length: playerCount }, () => tavern.splice(0, handSize))
+  const soloJesters = playerCount === 1 ? SOLO_JESTERS : 0
+  const event: GameEvent = { type: 'game-started', hands, castle, tavern, soloJesters }
+  return { state: evolve(null, event), events: [event] }
 }
 
-/** Um comando com quem o enviou, como o diário da partida o guarda. */
+export const newGame = (playerCount: number, random: Random): GameState =>
+  startGame(playerCount, random).state
+
+/** Um comando com quem o enviou. */
 export interface Move {
   readonly player: number
   readonly command: Command
 }
 
 export const rulesFor = (playerCount: number): Rules<GameState, Move, GameEvent> => ({
-  start: (random) => newGame(playerCount, random),
+  start: (random) => startGame(playerCount, random),
   apply: (state, { player, command }, random) =>
     applyCommand(state, player, command, random),
+  evolve,
 })

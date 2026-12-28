@@ -16,6 +16,7 @@ para 1 a 4 jogadores, mas tela só para jogar sozinho. A sala do Regicide ainda 
 | `src/<jogo>/view.ts` | o que a tela mostra, calculado dos eventos e do estado | tela, rede |
 | `src/<jogo>/*-game.ts` | componente do Rocket: liga a partida à tela | regra do jogo |
 | `src/journal.ts` | diário da partida, comum aos jogos | um jogo específico |
+| `src/saved-match.ts` | a partida guardada no navegador de quem a conduz | um jogo específico, tela |
 | `src/net` | conexão entre navegadores | regra do jogo |
 | `src/vendor` | Datastar 1.0.5 com Rocket beta, cópia oficial | não edite |
 
@@ -40,6 +41,8 @@ para 1 a 4 jogadores, mas tela só para jogar sozinho. A sala do Regicide ainda 
   partida sem as regras, então mudar uma regra não altera partidas antigas.
 - O diário guarda eventos, e nunca o estado nem o comando. Evento gravado não muda.
 - O evento completo revela o baralho e as mãos. O diário não sai do navegador de quem conduz a partida.
+- Mudou o formato de um evento? Aumente `FORMAT` em `saved-match.ts`, para que partidas guardadas no
+  formato antigo sejam ignoradas.
 
 **O que cada um pode ver**
 - Pela rede só passa o que quem recebe pode ver. Esconder na tela não basta: ordem do baralho, mão
@@ -64,7 +67,7 @@ para 1 a 4 jogadores, mas tela só para jogar sozinho. A sala do Regicide ainda 
 **Rede**
 - O WebRTC do Trystero exige HTTPS ou localhost. Para outro aparelho, use `pnpm dev:tailscale`.
 - Só o dono da sala escreve o estado dela.
-- Recarregar a página não pode invalidar um link já enviado.
+- Recarregar a página não pode invalidar um link já enviado nem acabar com a partida.
 
 ## Idioma
 

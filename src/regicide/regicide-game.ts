@@ -1,15 +1,9 @@
 import './regicide.css'
 import { historyPanel } from '../history'
 import { inspectMatch } from '../inspection'
-import { type Match, startNewMatch } from '../journal'
+import { savedMatches } from '../saved-match'
 import { rocket } from '../vendor/datastar-rocket.js'
-import {
-  type Command,
-  type GameEvent,
-  type GameState,
-  type Move,
-  rulesFor,
-} from './engine'
+import { type Command, rulesFor } from './engine'
 import { previewAttack } from './preview'
 import { seenFrom } from './seat'
 import { commandFor, toggleCard } from './selection'
@@ -21,7 +15,8 @@ const SEAT = 0
 rocket('regicide-game', {
   mode: 'light',
   setup: ({ $$, action }) => {
-    let match: Match<GameState, Move, GameEvent>
+    const matches = savedMatches('regicide:solo-match', rulesFor(1))
+    let match = matches.open()
     let selected: readonly string[] = []
 
     const seen = () => seenFrom(SEAT, match.moment.state, match.journal.entries)
@@ -30,8 +25,7 @@ rocket('regicide-game', {
       $$.view = toView(seen(), selected, previewAttack(match.moment.state, selected))
     }
 
-    const restart = () => {
-      match = startNewMatch(rulesFor(1))
+    const begin = () => {
       inspectMatch(match)
       selected = []
       show()
@@ -52,8 +46,11 @@ rocket('regicide-game', {
     })
     action('confirm', () => send(commandFor(match.moment.state, selected)))
     action('flipJester', () => send({ type: 'flip-jester' }))
-    action('restart', restart)
-    restart()
+    action('restart', () => {
+      match = matches.restart()
+      begin()
+    })
+    begin()
   },
   render: ({ html }) => html`
     <main class="table">

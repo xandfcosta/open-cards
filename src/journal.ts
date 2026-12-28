@@ -1,4 +1,4 @@
-import { type Random, seededRandom } from './cards'
+import type { Random } from './cards'
 
 /** O estado depois de uma jogada e o que aconteceu nela. */
 export interface Moment<State, Event> {
@@ -40,13 +40,15 @@ export interface Match<State, Command, Event, Reason extends string = string> {
   send(command: Command): Reply<Reason>
 }
 
-export const startMatch = <State, Command, Event, Reason extends string>(
+/** Segue jogando a partir do último momento do diário. */
+const playFrom = <State, Command, Event, Reason extends string>(
   rules: Rules<State, Command, Event, Reason>,
-  id: string,
+  lastMoment: Moment<State, Event>,
+  pastJournal: Journal<Event>,
   random: Random,
 ): Match<State, Command, Event, Reason> => {
-  let moment = rules.start(random)
-  let journal: Journal<Event> = { id, entries: [moment.events] }
+  let moment = lastMoment
+  let journal = pastJournal
   return {
     get journal() {
       return journal
@@ -64,11 +66,13 @@ export const startMatch = <State, Command, Event, Reason extends string>(
   }
 }
 
-export const startNewMatch = <State, Command, Event, Reason extends string>(
+export const startMatch = <State, Command, Event, Reason extends string>(
   rules: Rules<State, Command, Event, Reason>,
+  id: string,
+  random: Random,
 ): Match<State, Command, Event, Reason> => {
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0
-  return startMatch(rules, crypto.randomUUID(), seededRandom(seed))
+  const moment = rules.start(random)
+  return playFrom(rules, moment, { id, entries: [moment.events] }, random)
 }
 
 /** Refaz a partida só com os fatos, sem sorteio nem regra. O índice é o da jogada. */
@@ -82,4 +86,15 @@ export const replay = <State, Event>(
     if (state === null) throw new Error('O diário não começa pela preparação da partida')
     return { state, events }
   })
+}
+
+/** Continua uma partida guardada. O que já aconteceu não muda; a sorte daqui em diante é nova. */
+export const resumeMatch = <State, Command, Event, Reason extends string>(
+  rules: Rules<State, Command, Event, Reason>,
+  journal: Journal<Event>,
+  random: Random,
+): Match<State, Command, Event, Reason> => {
+  const moment = replay(rules, journal).at(-1)
+  if (!moment) throw new Error('O diário está vazio')
+  return playFrom(rules, moment, journal, random)
 }

@@ -1,21 +1,16 @@
 import { inspectMatch } from '../inspection'
-import { type Match, startNewMatch } from '../journal'
+import { savedMatches } from '../saved-match'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { board } from './board'
-import {
-  type Command,
-  type FightMode,
-  type GameEvent,
-  type GameState,
-  rules,
-} from './engine'
+import { type Command, type FightMode, rules } from './engine'
 import { setupSharing, sharingPanel } from './sharing'
 import { toBroadcast, toView } from './view'
 
 rocket('scoundrel-game', {
   mode: 'light',
   setup: ({ $$, action, cleanup }) => {
-    let match: Match<GameState, Command, GameEvent>
+    const matches = savedMatches('scoundrel:match', rules)
+    let match = matches.open()
     const sharing = setupSharing({ $$, action, cleanup })
 
     const show = () => {
@@ -24,8 +19,7 @@ rocket('scoundrel-game', {
       sharing.publish(toBroadcast(view, match.journal))
     }
 
-    const restart = () => {
-      match = startNewMatch(rules)
+    const begin = () => {
       inspectMatch(match)
       show()
     }
@@ -39,8 +33,11 @@ rocket('scoundrel-game', {
       send({ type: 'take', cardId, fight }),
     )
     action('avoid', () => send({ type: 'avoid' }))
-    action('restart', restart)
-    restart()
+    action('restart', () => {
+      match = matches.restart()
+      begin()
+    })
+    begin()
     sharing.resume()
   },
   render: ({ html }) => html`

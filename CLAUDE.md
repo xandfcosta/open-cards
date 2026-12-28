@@ -101,5 +101,7 @@ pnpm verify         # check, testes e build
 - Regra de jogo nasce com teste. Diário também se testa refazendo partidas aleatórias inteiras.
 - Mudança de tela ou de rede se prova no navegador. Entre dois jogadores, use o Chrome de um lado e o
   Playwright do outro, e compare os estados pelo diário (`window.inspection`, só em desenvolvimento).
+- A `main` é publicada no GitHub Pages por `.github/workflows/pages.yml`. O site fica numa subpasta, então
+  nenhum endereço pode partir da raiz (`/`).
 - Dependência nova precisa de motivo.
 - Diga o que não foi testado.

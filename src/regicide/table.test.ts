@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { seededRandom } from '../cards'
+import { type Random, seededRandom } from '../cards'
 import { savedMatches } from '../saved-match'
 import { type GameState, rulesFor } from './engine'
 import { createTable, type TableUpdate } from './table'
 
 const ANA = { userId: 'id-ana', name: 'Ana' }
 
+/** Um sorteio que deixa todos na ordem em que chegaram. */
+const inArrivalOrder: Random = () => 0.999
+
 /** Uma mesa conduzida pela Ana, guardada em memória para poder ser reaberta. */
-const newTable = () => {
+const newTable = (random = inArrivalOrder) => {
   const items = new Map<string, string>()
   const storage = {
     getItem: (key: string) => items.get(key) ?? null,
@@ -16,6 +19,8 @@ const newTable = () => {
   const open = (seats: Parameters<typeof createTable>[0]['seats'], started: boolean) => {
     let changes = 0
     const table = createTable({
+      hostId: ANA.userId,
+      random,
       seats,
       started,
       matchesFor: (count) => savedMatches('mesa', rulesFor(count), storage),
@@ -96,8 +101,8 @@ describe('antes de começar', () => {
 })
 
 describe('durante a partida', () => {
-  const started = () => {
-    const made = newTable()
+  const started = (random?: Random) => {
+    const made = newTable(random)
     enter(made.table, 'Bia', 'Caio')
     made.table.receive(ANA.userId, { type: 'start' })
     return made
@@ -141,11 +146,53 @@ describe('durante a partida', () => {
   it('continua igual quando quem conduz recarrega', () => {
     const { table, open } = started()
     table.receive(ANA.userId, { type: 'yield' })
-    const { table: reopened } = open([ANA, ...table.seats.slice(1)], table.started)
+    const { table: reopened } = open(table.seats, table.started)
     for (const id of ['id-bia', 'id-caio']) reopened.connect(id)
     for (const { userId } of table.seats) {
       expect(reopened.updateFor(userId)).toEqual(table.updateFor(userId))
     }
+  })
+
+  it('qualquer um pode ser o primeiro, e não só quem conduz a mesa', () => {
+    const firsts = Array.from({ length: 40 }, (_, seed) => {
+      const { table } = started(seededRandom(seed))
+      expect(table.seats.map((s) => s.name).sort()).toEqual(['Ana', 'Bia', 'Caio'])
+      const { match } = playing(table.updateFor(ANA.userId))
+      return table.seats[match.state.current]?.name
+    })
+    expect(new Set(firsts)).toEqual(new Set(['Ana', 'Bia', 'Caio']))
+  })
+
+  it('mostra a todos a mesma ordem, e cada um sabe o próprio lugar', () => {
+    const { table } = started(seededRandom(3))
+    const order = table.seats.map((s) => s.name)
+    for (const [seat, { userId }] of table.seats.entries()) {
+      const { players, match } = playing(table.updateFor(userId))
+      expect(players.map((p) => p.name)).toEqual(order)
+      expect(match.state.seat).toBe(seat)
+    }
+  })
+
+  it('sorteia outra ordem em cada partida', () => {
+    const { table } = started(seededRandom(1))
+    const orders = Array.from({ length: 20 }, () => {
+      table.receive(ANA.userId, { type: 'start' })
+      return table.seats.map((s) => s.name).join()
+    })
+    expect(new Set(orders).size).toBeGreaterThan(1)
+  })
+
+  it('quem conduz continua a mesma pessoa fora do primeiro lugar, e depois de recarregar', () => {
+    // Com este sorteio, a Ana fica por último.
+    const { table, open } = started(() => 0)
+    const [first] = table.seats
+    expect(first?.userId).not.toBe(ANA.userId)
+    const { table: reopened } = open(table.seats, table.started)
+    for (const { userId } of table.seats) reopened.connect(userId)
+    expect(reopened.updateFor(ANA.userId)).toEqual(table.updateFor(ANA.userId))
+    const start = { type: 'start' }
+    expect(reopened.receive(first?.userId ?? '', start)).toMatchObject({ ok: false })
+    expect(reopened.receive(ANA.userId, start)).toEqual({ ok: true })
   })
 
   it('recomeça com os mesmos jogadores, só a pedido de quem conduz', () => {

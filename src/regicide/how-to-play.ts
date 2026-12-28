@@ -75,6 +75,7 @@ const tableSections: readonly RuleSection[] = [
   {
     title: 'Entre amigos',
     text: [
+      'A ordem dos jogadores é sorteada a cada partida.',
       `A mão tem no máximo ${HANDS}.`,
       'Ninguém pode contar quais cartas tem na mão, nem dar pistas sobre elas.',
       'Em vez de atacar, você pode passar a vez, mas ainda sofre o ataque do inimigo. Se todos os outros passaram na última vez deles, você precisa jogar.',

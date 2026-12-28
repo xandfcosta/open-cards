@@ -25,7 +25,9 @@ export interface SavedMatches<State, Command, Event, Reason extends string> {
   restart(): Match<State, Command, Event, Reason>
 }
 
-const freshRandom = () => seededRandom(crypto.getRandomValues(new Uint32Array(1))[0] ?? 0)
+/** Uma sorte nova a cada chamada. */
+export const freshRandom = () =>
+  seededRandom(crypto.getRandomValues(new Uint32Array(1))[0] ?? 0)
 
 /**
  * Guarda o diário neste navegador a cada jogada, para que recarregar a página não acabe com

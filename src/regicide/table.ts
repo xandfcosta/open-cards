@@ -1,3 +1,4 @@
+import { type Random, shuffle } from '../cards'
 import type { Match, Reply } from '../journal'
 import type { SavedMatches } from '../saved-match'
 import {
@@ -56,9 +57,13 @@ export type TableRejection =
 type RegicideMatch = Match<GameState, Move, GameEvent, Rejection>
 
 export interface TableSetup {
-  /** Quem conduz a mesa vem primeiro. */
-  readonly seats: readonly [Seat, ...Seat[]]
+  /** Quem conduz a mesa. Durante a partida, pode estar em qualquer lugar. */
+  readonly hostId: string
+  /** Na ordem em que jogam. Antes da partida, na ordem em que chegaram. */
+  readonly seats: readonly Seat[]
   readonly started: boolean
+  /** Sorteia a ordem dos jogadores. */
+  readonly random: Random
   matchesFor(
     playerCount: number,
   ): Pick<SavedMatches<GameState, Move, GameEvent, Rejection>, 'open' | 'restart'>
@@ -90,7 +95,7 @@ const sameName = (a: string, b: string): boolean =>
 
 /** A mesa no navegador de quem a conduz: quem está sentado, a partida e o que cada um vê. */
 export const createTable = (setup: TableSetup): Table => {
-  const hostId = setup.seats[0].userId
+  const { hostId } = setup
   const online = new Set([hostId])
   let seats: readonly Seat[] = setup.seats
   let match: RegicideMatch | null = setup.started
@@ -126,6 +131,7 @@ export const createTable = (setup: TableSetup): Table => {
       if (present.length < MIN_PLAYERS) return refuse('too-few-players')
       seats = present
     }
+    seats = shuffle(seats, setup.random)
     match = setup.matchesFor(seats.length).restart()
     return { ok: true }
   }

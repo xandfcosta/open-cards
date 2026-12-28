@@ -173,8 +173,7 @@ rocket('regicide-table', {
       }
       return
     }
-    const saved = loadTable()
-    if (saved) void host(saved.seats[0].name)
+    if (loadTable()) void host($$.player_name)
     else $$.needs_name = true
   },
   render: ({ html }) => html`

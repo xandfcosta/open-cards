@@ -6,7 +6,7 @@ import {
   joinTableRoom,
   openTableRoom,
 } from '../net/table-room'
-import { savedMatches } from '../saved-match'
+import { freshRandom, savedMatches } from '../saved-match'
 import { type Command, rulesFor } from './engine'
 import {
   createTable,
@@ -33,7 +33,8 @@ export interface SessionHandlers {
 
 interface SavedTable {
   readonly roomName: string
-  readonly seats: readonly [Seat, ...Seat[]]
+  /** Na ordem em que jogam, para que recarregar não troque ninguém de lugar. */
+  readonly seats: readonly Seat[]
   readonly started: boolean
 }
 
@@ -69,7 +70,7 @@ export const claimTable = (): Promise<boolean> =>
     })
   })
 
-/** Conduz a mesa neste navegador: continua a guardada ou abre outra com `name` no lugar 0. */
+/** Conduz a mesa neste navegador: continua a guardada ou abre outra com `name` sentado. */
 export const hostTable = async (
   name: string,
   { onUpdate, onStatus }: SessionHandlers,
@@ -89,8 +90,7 @@ export const hostTable = async (
 
   const publish = () => {
     if (!table) return
-    const [host = { userId: hostId, name }, ...guests] = table.seats
-    saveTable({ roomName, seats: [host, ...guests], started: table.started })
+    saveTable({ roomName, seats: table.seats, started: table.started })
     for (const userId of table.online) {
       const update = table.updateFor(userId)
       if (userId === hostId) onUpdate(update)
@@ -99,6 +99,8 @@ export const hostTable = async (
   }
 
   const opened = createTable({
+    hostId,
+    random: freshRandom(),
     seats: saved?.seats ?? [{ userId: hostId, name }],
     started: saved?.started ?? false,
     matchesFor: (playerCount) => {

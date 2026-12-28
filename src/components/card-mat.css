@@ -1,0 +1,114 @@
+:root:has(.full-table) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* Uma mesa em tela cheia, com as camadas na ordem em que se cobrem. */
+.full-table {
+  position: fixed;
+  inset: 0;
+  display: block;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.full-table .cards,
+.full-table .danger,
+.full-table canvas,
+.full-table .effects {
+  perspective: 70rem;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.full-table .cards {
+  z-index: 1;
+}
+
+/* Fica fora do que treme: preso à mesa, o brilho encolheria para a largura dela. */
+.full-table .danger {
+  z-index: 2;
+  box-shadow: inset 0 0 7rem 1rem #c8141f;
+  opacity: 0;
+  transition: opacity 400ms;
+}
+
+.full-table .danger.weak {
+  opacity: 0.4;
+}
+
+.full-table canvas {
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+}
+
+.full-table .effects {
+  z-index: 4;
+}
+
+.full-table .menu-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.3rem;
+  background: var(--well);
+  box-shadow: inset 0 0 0 2px var(--iron);
+}
+
+.full-table .menu-button svg {
+  width: 1.4rem;
+  fill: currentColor;
+}
+
+.drop-target {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 3px dashed #ffffff80;
+  border-radius: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
+  background: #0b0a1099;
+}
+
+.drop-target.over {
+  border-color: #fff;
+  border-style: solid;
+  color: var(--ink);
+  background: var(--fire);
+}
+
+.effects .pop {
+  position: absolute;
+  width: max-content;
+  font:
+    900 5rem / 0.86 "Big Shoulders Display",
+    sans-serif;
+  text-shadow:
+    0 0 1.2rem #000,
+    0 3px 0 #000;
+  translate: -50% 0;
+}
+
+.pop.loss {
+  color: #ff6a5c;
+}
+
+.pop.gain {
+  color: #ffc2cf;
+}
+
+.effects .pop.nothing {
+  font-size: 2.2rem;
+  color: #d5cdc4;
+}
+
+.effects .flash {
+  position: absolute;
+  inset: 0;
+  background: #c8141f;
+}

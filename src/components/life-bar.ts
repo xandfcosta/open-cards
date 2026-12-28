@@ -3,6 +3,7 @@ import { rocket } from '../vendor/datastar-rocket.js'
 
 export interface LifeBarElement extends HTMLElement {
   value: number
+  max: number
   /** Quanto a jogada em vista tiraria (negativo) ou daria (positivo). */
   preview: number
 }
@@ -20,6 +21,7 @@ rocket('life-bar', {
         `${(Math.min(value, value + preview) / max) * 100}%`,
       )
       host.style.setProperty('--preview-size', String(Math.abs(preview) / max))
+      host.style.setProperty('--tick', `${100 / max}%`)
       host.dataset.preview = preview === 0 ? 'none' : preview < 0 ? 'loss' : 'gain'
     }
     observeProps(measure)

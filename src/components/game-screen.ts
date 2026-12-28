@@ -1,0 +1,115 @@
+import '@fontsource/big-shoulders-display/900.css'
+import '@fontsource-variable/schibsted-grotesk'
+import './game-screen.css'
+import { changeScreen } from '../effects/screen-change'
+import { isMuted, toggleMuted } from '../effects/sound'
+import type {
+  InferProps,
+  PropDefs,
+  SetupContext,
+  TaggedLiteral,
+} from '../vendor/datastar-rocket.js'
+import type { Artwork } from './artwork'
+
+type ScreenContext = Pick<SetupContext<InferProps<PropDefs>>, '$$' | 'action' | 'host'>
+
+export interface GameScreen {
+  closeMenu(): void
+  /** Troca a partida por outra, com a animação de quem sai do fim ou do meio do jogo. */
+  renew(begin: () => void): void
+}
+
+export const pauseIcon: Artwork = (html) => html`
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" /></svg>
+`
+
+export const listIcon: Artwork = (html) => html`
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v3H4zM4 10.5h16v3H4zM4 16h16v3H4z" /></svg>
+`
+
+/** O elemento que a mesa sempre desenha. Faltar é erro de quem mudou o desenho. */
+export const findPart = <T extends HTMLElement>(
+  host: HTMLElement,
+  selector: string,
+): T => {
+  const el = host.querySelector<T>(selector)
+  if (!el) throw new Error(`A mesa não tem ${selector}`)
+  return el
+}
+
+/** O que toda tela de jogo tem em volta da mesa: o menu, o som, a tela cheia e o fim. */
+export const setupGameScreen = ({ $$, action, host }: ScreenContext): GameScreen => {
+  const menu = () => host.querySelector<HTMLDialogElement>('dialog')
+  const closeMenu = () => menu()?.close()
+
+  $$.ended = false
+  $$.paused = false
+  $$.muted = isMuted()
+  $$.can_fill_screen = document.fullscreenEnabled === true
+
+  action('openMenu', () => {
+    $$.paused = true
+    menu()?.showModal()
+  })
+  action('closeMenu', closeMenu)
+  action('unpause', () => {
+    $$.paused = false
+  })
+  action('toggleSound', () => {
+    $$.muted = toggleMuted()
+  })
+  action('fillScreen', () => {
+    const change = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen()
+    change.catch((error) => console.error('Falha ao mudar para tela cheia', error))
+    closeMenu()
+  })
+  action('end', () => {
+    if ($$.ended) return
+    changeScreen('fall', () => {
+      $$.ended = true
+      host.querySelector<HTMLElement>('.ending button')?.focus({ preventScroll: true })
+    })
+  })
+  return {
+    closeMenu,
+    renew: (begin) => {
+      closeMenu()
+      changeScreen($$.ended ? 'lift' : 'renew', () => {
+        $$.ended = false
+        begin()
+      })
+    },
+  }
+}
+
+/** Os botões de som e de tela cheia do menu. */
+export const deviceControls = (html: TaggedLiteral) => html`
+  <button
+    type="button"
+    class="quiet"
+    data-text="$$muted ? 'Ligar o som' : 'Desligar o som'"
+    data-on:click="@toggleSound()"
+  ></button>
+  <button
+    type="button"
+    class="quiet"
+    data-attr:hidden="!$$can_fill_screen"
+    data-on:click="@fillScreen()"
+  >Tela cheia</button>
+`
+
+/** O fim da partida, por cima da mesa. Lê `$$view.status` e `$$view.ending` de quem o desenha. */
+export const endingScreen = (html: TaggedLiteral, actions: unknown = '') => html`
+  <section
+    class="ending"
+    aria-live="polite"
+    data-attr:hidden="!$$ended"
+    data-class:won="$$view.status === 'won'"
+  >
+    <h2 data-text="$$view.ending.title"></h2>
+    <p data-text="$$view.ending.text"></p>
+    ${actions}
+  </section>
+`

@@ -1,9 +1,13 @@
+import {
+  type CardMat,
+  centerOfBox,
+  createCardMat,
+  type Piece as MatPiece,
+} from '../components/card-mat'
 import type { LifeBarElement } from '../components/life-bar'
-import type { TableCardElement } from '../components/table-card'
 import { calm } from '../effects/calm'
 import { playSound } from '../effects/sound'
 import type { Point, Sparks } from '../effects/sparks'
-import { createTimeline } from '../effects/timeline'
 import { BACK, figureOf, lightOf } from './art'
 import * as sounds from './sounds'
 import type { CardView, Choice, GameView, Move } from './view'
@@ -25,42 +29,18 @@ export interface StageParts {
   onOver(): void
 }
 
-export interface Spot {
-  readonly x: number
-  readonly y: number
-  readonly scale: number
-  readonly turn: number
-}
-
-/** Uma carta na mesa é sempre o mesmo elemento: ele anda de um lugar a outro. */
-export interface Piece {
-  readonly card: CardView
-  readonly el: TableCardElement
-  choices: readonly Choice[]
-  spot: Spot
-  /** Onde a carta deve estar. É refeito quando a janela muda de tamanho. */
-  goal: () => Spot
-  /** Antes disso, um toque era para a carta que estava no lugar desta. */
-  readyAt: number
-  giveUpWaiting: () => void
-}
+export type Piece = MatPiece<CardView>
 
 export interface Stage {
+  readonly mat: CardMat<CardView>
   show(view: GameView): void
   measure(): void
-  pieceAt(target: EventTarget | null): Piece | null
-  isReady(piece: Piece): boolean
+  choicesOf(piece: Piece): readonly Choice[]
   /** Todas as cartas da sala já chegaram. */
   isSettled(): boolean
-  place(piece: Piece, spot: Spot): void
-  raise(piece: Piece): void
   preview(choice: Choice | null): void
-  pause(): void
-  resume(): void
-  clear(): void
 }
 
-const CARD_RATIO = 5 / 7
 const DEAL_MS = 110
 const TRAVEL_MS = 380
 const ENTRANCE_MS = 480
@@ -74,11 +54,6 @@ const SUIT_NAME = { clubs: 'paus', spades: 'espadas', hearts: 'copas', diamonds:
 const nameOf = (card: CardView): string =>
   `${figureOf(card).name} ${card.value} de ${SUIT_NAME[card.suit]}`
 
-const centerOf = ({ x, y, width, height }: DOMRect): Point => ({
-  x: x + width / 2,
-  y: y + height / 2,
-})
-
 /** O descarte fica meio desarrumado, mas cada carta sempre do mesmo jeito. */
 const tiltOf = ({ value, suit }: CardView): number =>
   ((value * 53 + suit.length * 37) % 13) - 6
@@ -91,46 +66,30 @@ const tiltOf = ({ value, suit }: CardView): number =>
 export const createStage = (parts: StageParts): Stage => {
   const { board, cards, effects, slots, dungeon, discard, holder, lifeBar, sparks } =
     parts
-  const timeline = createTimeline()
-  const pieces = new Map<string, Piece>()
-  const boxes = new Map<HTMLElement, DOMRect>()
-  let size = { width: 1, height: 1 }
-  let layer = 1
+  const mat = createCardMat<CardView>({
+    board,
+    cards,
+    effects,
+    faceOf: (card) => ({
+      suit: card.suit,
+      rank: String(card.value),
+      art: figureOf(card).art,
+      back: BACK,
+      light: lightOf(card),
+      name: nameOf(card),
+    }),
+  })
+  const { timeline, pieces, pace, boxOf, over, fitting, place, raise, move } = mat
+  const { create, release, remove, popNumber, shake, lunge } = mat
   let last: GameView | null = null
-
-  const pace = (ms: number): number => (calm.matches ? 0 : ms)
 
   /* Lugares */
 
-  /**
-   * Mede tudo de uma vez, com a mesa parada. Medir durante a jogada obrigaria o navegador a refazer
-   * o layout no meio da animação, e pegaria a mesa fora do lugar enquanto ela treme.
-   */
-  const measureBoxes = () => {
-    for (const el of [board, cards])
-      for (const shake of el.getAnimations()) shake.cancel()
-    for (const el of [...slots, dungeon, discard, holder, parts.holderLimit, lifeBar])
-      boxes.set(el, el.getBoundingClientRect())
-    const slot = boxOf(slots[0] ?? board)
-    const width = Math.min(slot.width, slot.height * CARD_RATIO)
-    size = { width, height: width / CARD_RATIO }
-    cards.style.setProperty('--card-width', `${size.width}px`)
-    cards.style.setProperty('--card-height', `${size.height}px`)
-  }
-
-  const boxOf = (el: HTMLElement): DOMRect => boxes.get(el) ?? new DOMRect()
-
-  const over = (el: HTMLElement, { scale = 1, turn = 0, shift = 0 } = {}): Spot => {
-    const center = centerOf(boxOf(el))
-    return {
-      x: center.x - size.width / 2 + shift,
-      y: center.y - size.height / 2,
-      scale,
-      turn,
-    }
-  }
-
-  const fitting = (el: HTMLElement): number => boxOf(el).height / size.height
+  const measureBoxes = () =>
+    mat.measure(
+      [...slots, dungeon, discard, holder, parts.holderLimit, lifeBar],
+      slots[0] ?? board,
+    )
 
   const inSlot = (index: number) => () => over(slots[index] ?? board)
   const onDungeon = () => over(dungeon, { scale: fitting(dungeon) })
@@ -152,73 +111,7 @@ export const createStage = (parts: StageParts): Stage => {
 
   /* Cartas */
 
-  const place = (piece: Piece, spot: Spot) => {
-    piece.spot = spot
-    const { style } = piece.el
-    style.setProperty('--x', `${spot.x}px`)
-    style.setProperty('--y', `${spot.y}px`)
-    style.setProperty('--scale', String(spot.scale))
-    style.setProperty('--turn', `${spot.turn}deg`)
-  }
-
-  const raise = (piece: Piece) => {
-    layer += 1
-    piece.el.style.setProperty('--layer', String(layer))
-  }
-
-  /** Leva a carta a um lugar. Um destino novo vale no lugar do que ainda estava esperando. */
-  const move = (piece: Piece, goal: () => Spot, delay = 0, onLeave?: () => void) => {
-    piece.giveUpWaiting()
-    piece.goal = goal
-    piece.giveUpWaiting = timeline.after(pace(delay), () => {
-      raise(piece)
-      place(piece, goal())
-      onLeave?.()
-    })
-  }
-
-  const create = (card: CardView, goal: () => Spot, faceDown = false): Piece => {
-    const el = document.createElement('table-card') as TableCardElement
-    el.className = 'still'
-    el.style.setProperty('--light', lightOf(card))
-    el.toggleAttribute('face-down', faceDown)
-    el.setAttribute('suit', card.suit)
-    el.setAttribute('rank', String(card.value))
-    el.setAttribute('art', figureOf(card).art)
-    el.setAttribute('back', BACK)
-    el.setAttribute('role', 'group')
-    el.setAttribute('aria-label', nameOf(card))
-    const piece: Piece = {
-      card,
-      el,
-      choices: [],
-      spot: goal(),
-      goal,
-      readyAt: 0,
-      giveUpWaiting: () => {},
-    }
-    pieces.get(card.id)?.el.remove()
-    pieces.set(card.id, piece)
-    cards.append(el)
-    raise(piece)
-    place(piece, piece.spot)
-    return piece
-  }
-
-  /** Solta as cartas recém-criadas para que o próximo lugar delas seja animado. */
-  const release = (created: readonly Piece[]) => {
-    // Uma leitura só, para todas partirem de onde foram postas.
-    void cards.offsetWidth
-    for (const { el } of created) el.classList.remove('still')
-  }
-
-  const remove = (piece: Piece) => {
-    piece.el.remove()
-    if (pieces.get(piece.card.id) === piece) pieces.delete(piece.card.id)
-  }
-
   const offer = (piece: Piece, choices: readonly Choice[]) => {
-    piece.choices = choices
     piece.el.classList.toggle('playable', choices.length > 0)
     piece.el.choices = choices.map(
       ({ fight, label, effect, shortLabel, shortEffect }) => ({
@@ -232,7 +125,7 @@ export const createStage = (parts: StageParts): Stage => {
 
   /** A carta sai da sala: para de responder e vai para cima das outras. */
   const leaveRoom = (piece: Piece) => {
-    piece.el.classList.remove('in-room', 'playable')
+    piece.el.classList.remove('large', 'playable')
     raise(piece)
   }
 
@@ -248,7 +141,7 @@ export const createStage = (parts: StageParts): Stage => {
       const slot = view.room.findIndex(({ card }) => card.id === piece.card.id)
       const wait = delay + 1 + i * DEAL_MS
       piece.readyAt = performance.now() + pace(wait + 260)
-      piece.el.classList.add('in-room')
+      piece.el.classList.add('large')
       move(piece, inSlot(slot), wait, () => {
         piece.el.removeAttribute('face-down')
         playSound(sounds.card)
@@ -258,99 +151,26 @@ export const createStage = (parts: StageParts): Stage => {
 
   /* Efeitos */
 
-  const flash = (el: HTMLElement, frames: Keyframe[], duration: number) => {
-    effects.append(el)
-    const options: KeyframeAnimationOptions = {
-      duration,
-      easing: 'ease-out',
-      fill: 'both',
-    }
-    timeline.play(el, frames, options, () => el.remove())
-  }
-
-  const effect = (className: string, text = ''): HTMLElement => {
-    const el = document.createElement('div')
-    el.className = className
-    el.textContent = text
-    return el
-  }
-
-  const popNumber = (
-    text: string,
-    { x, y }: Point,
-    kind: 'loss' | 'gain' | 'nothing',
-  ) => {
-    const el = effect(`pop ${kind}`, text)
-    el.style.left = `${Math.min(innerWidth - 70, Math.max(70, x))}px`
-    el.style.top = `${y - 40}px`
-    const frames = calm.matches
-      ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
-      : [
-          { opacity: 0, scale: 0.4 },
-          { opacity: 1, scale: 1.3, offset: 0.14 },
-          { opacity: 1, scale: 1, translate: '-50% 0', offset: 0.3 },
-          { opacity: 1, translate: '-50% -1.5rem', offset: 0.75 },
-          { opacity: 0, translate: '-50% -3rem' },
-        ]
-    flash(el, frames, 900)
-  }
-
-  const shake = (force: number) => {
-    if (calm.matches) return
-    const reach = 3 + 14 * force
-    const frames = [0, -1, 0.8, -0.6, 0.4, -0.2, 0].map((way, i) => ({
-      translate: `${way * reach}px ${i % 2 === 1 ? way * reach * 0.6 : 0}px`,
-    }))
-    for (const el of [board, cards])
-      timeline.play(el, frames, { duration: 220 + 260 * force })
-  }
-
   const hurt = (damage: number, at: Point, health: number) => {
     const force = Math.min(1, damage / HEAVY_BLOW)
     playSound(sounds.blow, force)
     navigator.vibrate?.(Math.round(30 + 170 * force))
     popNumber(`−${damage}`, at, 'loss')
-    flash(effect('flash'), [{ opacity: 0.15 + 0.4 * force }, { opacity: 0 }], 360)
+    mat.flash('flash', [{ opacity: 0.15 + 0.4 * force }, { opacity: 0 }], 360)
     shake(force)
     lifeBar.value = health
-  }
-
-  const centerOfPiece = ({ spot }: Piece): Point => ({
-    x: spot.x + size.width / 2,
-    y: spot.y + size.height / 2,
-  })
-
-  /** Avanço e volta da carta, por cima do lugar em que ela está. */
-  const lunge = (piece: Piece, target: Point, scale: number, duration: number) => {
-    const body = piece.el.querySelector('.body')
-    if (!body || calm.matches) return
-    const from = centerOfPiece(piece)
-    const unit = piece.spot.scale
-    const dx = (target.x - from.x) / unit
-    const dy = (target.y - from.y) / unit
-    const frames = [
-      { transform: 'none' },
-      {
-        transform: `translate(${dx * -0.12}px, ${dy * -0.12}px)`,
-        offset: 0.25,
-        easing: 'cubic-bezier(.7, 0, 1, .6)',
-      },
-      { transform: `translate(${dx}px, ${dy}px) scale(${scale / unit})`, offset: 0.5 },
-      { transform: 'none' },
-    ]
-    timeline.play(body, frames, { duration })
   }
 
   /** Logo acima do meio da barra de vida, onde os golpes e as curas aparecem. */
   const aboveLifeBar = (height = 0): Point => {
     const box = boxOf(lifeBar)
-    return { x: centerOf(box).x, y: box.top - height }
+    return { x: centerOfBox(box).x, y: box.top - height }
   }
 
   /* O que aconteceu. Cada gesto devolve quando a próxima sala pode chegar. */
 
   const cutDown = (piece: Piece, damage: number, before: GameView, view: GameView) => {
-    const at = centerOfPiece(piece)
+    const at = mat.centerOf(piece)
     const weapon = pieces.get(before.weapon.id)
     leaveRoom(piece)
     if (weapon) {
@@ -381,7 +201,7 @@ export const createStage = (parts: StageParts): Stage => {
 
   const wrestle = (piece: Piece, damage: number, view: GameView) => {
     leaveRoom(piece)
-    lunge(piece, centerOf(boxOf(lifeBar)), 1.12, TRAVEL_MS)
+    lunge(piece, centerOfBox(boxOf(lifeBar)), 1.12, TRAVEL_MS)
     timeline.after(pace(190), () => {
       sparks.burst(aboveLifeBar(), 10 + damage * 3, '#ff5a45')
       hurt(damage, aboveLifeBar(90), view.health)
@@ -394,7 +214,7 @@ export const createStage = (parts: StageParts): Stage => {
     leaveRoom(piece)
     move(piece, () => ({
       ...over(lifeBar, { scale: fitting(discard) * 1.2, shift: -24 }),
-      y: boxOf(lifeBar).top - size.height * 0.72,
+      y: boxOf(lifeBar).top - mat.cardHeight() * 0.72,
     }))
     timeline.after(pace(260), () => {
       playSound(sounds.gulp, healed / 10)
@@ -403,8 +223,8 @@ export const createStage = (parts: StageParts): Stage => {
       sparks.burst(aboveLifeBar(), 24, '#ff9fb6')
       if (healed > 0) popNumber(`+${healed}`, aboveLifeBar(90), 'gain')
       if (!calm.matches)
-        flash(
-          effect('tide'),
+        mat.flash(
+          'tide',
           [{ opacity: 0 }, { opacity: 0.5, offset: 0.3 }, { opacity: 0 }],
           800,
         )
@@ -415,7 +235,7 @@ export const createStage = (parts: StageParts): Stage => {
   }
 
   const waste = (piece: Piece) => {
-    popNumber('Sem efeito', centerOfPiece(piece), 'nothing')
+    popNumber('Sem efeito', mat.centerOf(piece), 'nothing')
     playSound(sounds.shatter)
     piece.el.classList.add('wasted')
     toDiscard(piece, 260)
@@ -433,7 +253,7 @@ export const createStage = (parts: StageParts): Stage => {
     timeline.after(pace(340), () => {
       playSound(sounds.equip, piece.card.value / 10)
       navigator.vibrate?.(20)
-      sparks.burst(centerOf(boxOf(holder)), 16, '#cfe8ea')
+      sparks.burst(centerOfBox(boxOf(holder)), 16, '#cfe8ea')
       const body = piece.el.querySelector('.body')
       if (body && !calm.matches)
         timeline.play(body, [{ transform: 'scale(1.25)' }, { transform: 'none' }], {
@@ -509,15 +329,9 @@ export const createStage = (parts: StageParts): Stage => {
 
   /* Mesa inteira */
 
-  const clear = () => {
-    timeline.clear()
-    for (const piece of [...pieces.values()]) remove(piece)
-    effects.replaceChildren()
-  }
-
   /** Monta a mesa do zero: ao abrir a página, numa partida nova ou depois de perder jogadas. */
   const lay = (view: GameView) => {
-    clear()
+    mat.clear()
     measureBoxes()
     lifeBar.value = view.health
     const total = view.slain.length
@@ -554,6 +368,7 @@ export const createStage = (parts: StageParts): Stage => {
   }
 
   return {
+    mat,
     show: (view) => {
       const before = last
       last = view
@@ -574,26 +389,13 @@ export const createStage = (parts: StageParts): Stage => {
     },
     measure: () => {
       measureBoxes()
-      for (const piece of pieces.values()) {
-        piece.el.classList.add('still')
-        place(piece, piece.goal())
-      }
-      release([...pieces.values()])
+      mat.settle()
     },
-    pieceAt: (target) => {
-      const el = target instanceof Element ? target.closest('table-card.playable') : null
-      return el ? ([...pieces.values()].find((piece) => piece.el === el) ?? null) : null
-    },
-    isReady: ({ readyAt }) => performance.now() >= readyAt,
-    isSettled: () =>
-      [...pieces.values()].every(({ readyAt }) => performance.now() >= readyAt),
-    place,
-    raise,
+    choicesOf: ({ card }) =>
+      last?.room.find((slot) => slot.card.id === card.id)?.choices ?? [],
+    isSettled: () => [...pieces.values()].every(mat.isReady),
     preview: (choice) => {
       lifeBar.preview = choice?.change ?? 0
     },
-    pause: timeline.pause,
-    resume: timeline.resume,
-    clear,
   }
 }

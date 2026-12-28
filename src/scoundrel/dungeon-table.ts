@@ -1,21 +1,19 @@
-import '@fontsource/big-shoulders-display/900.css'
-import '@fontsource-variable/schibsted-grotesk'
 import '../components/card-pile'
 import '../components/life-bar'
 import '../components/table-card'
 import '../components/turn-marks'
 import './dungeon-table.css'
-import type { Artwork } from '../components/artwork'
+import { findPart, listIcon, pauseIcon } from '../components/game-screen'
 import type { LifeBarElement } from '../components/life-bar'
+import { setupDrag } from '../effects/drag'
 import { playSound, unlockSoundOnGesture } from '../effects/sound'
 import { startSparks } from '../effects/sparks'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { BACK } from './art'
-import { setupDrag } from './drag'
 import { CARDS_PER_TURN, MAX_HEALTH, ROOM_SIZE } from './engine'
 import { heartbeat } from './sounds'
 import { createStage, type Piece } from './stage'
-import type { Choice, GameView } from './view'
+import type { Choice, DropArea, GameView } from './view'
 
 /** Com esta vida ou menos, o coração bate. */
 const WEAK_HEALTH = 5
@@ -23,22 +21,8 @@ const HEARTBEAT_MS = 1100
 /** Abaixo desta vida a luz da sala começa a faltar. */
 const FULL_LIGHT_HEALTH = 12
 
-const pauseIcon: Artwork = (html) => html`
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" /></svg>
-`
-
-const listIcon: Artwork = (html) => html`
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v3H4zM4 10.5h16v3H4zM4 16h16v3H4z" /></svg>
-`
-
 /** Antes da primeira view, a propriedade é um objeto vazio. */
 const isView = (view: Partial<GameView>): view is GameView => view.match !== undefined
-
-const find = <T extends HTMLElement>(host: HTMLElement, selector: string): T => {
-  const el = host.querySelector<T>(selector)
-  if (!el) throw new Error(`A mesa não tem ${selector}`)
-  return el
-}
 
 /**
  * A mesa do Scoundrel em tela cheia, para quem joga e para quem assiste. Desenha a `view` que
@@ -62,49 +46,77 @@ rocket('dungeon-table', {
     $$.darkness = 0
   },
   onFirstRender: ({ $$, host, props, observeProps, emit, action, cleanup }) => {
-    const cards = find(host, '.cards')
-    const effects = find(host, '.effects')
-    const lifeBar = find<LifeBarElement>(host, 'life-bar')
-    const weaponArea = find(host, '.weapon-area')
-    const discardArea = find(host, '.discard-pile')
-    const sparks = startSparks(find<HTMLCanvasElement>(host, 'canvas'))
+    const cards = findPart(host, '.cards')
+    const effects = findPart(host, '.effects')
+    const lifeBar = findPart<LifeBarElement>(host, 'life-bar')
+    const weaponArea = findPart(host, '.weapon-area')
+    const discardArea = findPart(host, '.discard-pile')
+    const sparks = startSparks(findPart<HTMLCanvasElement>(host, 'canvas'))
     const stage = createStage({
-      board: find(host, '.board'),
+      board: findPart(host, '.board'),
       cards,
       effects,
       slots: [...host.querySelectorAll<HTMLElement>('.room > div')],
-      dungeon: find(host, '.dungeon-pile .stack'),
-      discard: find(host, '.discard-pile .stack'),
-      holder: find(host, '.holder'),
-      holderLimit: find(host, '.exit'),
+      dungeon: findPart(host, '.dungeon-pile .stack'),
+      discard: findPart(host, '.discard-pile .stack'),
+      holder: findPart(host, '.holder'),
+      holderLimit: findPart(host, '.exit'),
       lifeBar,
       sparks,
       onOver: () => emit('over'),
     })
 
+    const { mat } = stage
+
     const take = ({ card }: Piece, { fight }: Choice) =>
       emit('take', { cardId: card.id, fight })
 
+    /** A barra de vida é baixa demais para um dedo acertar. */
+    const areas: Readonly<Record<DropArea, { el: HTMLElement; extra: number }>> = {
+      weapon: { el: weaponArea, extra: 4 },
+      health: { el: lifeBar, extra: 26 },
+      discard: { el: discardArea, extra: 4 },
+    }
+
+    const targetFor = (choice: Choice) => {
+      const { el, extra } = areas[choice.drop]
+      const area = el.getBoundingClientRect()
+      return {
+        choice,
+        label: `${choice.label} ${choice.shortEffect}`.trim(),
+        box: new DOMRect(
+          area.x - 4,
+          area.y - extra,
+          area.width + 8,
+          area.height + extra + 4,
+        ),
+      }
+    }
+
     const drag = setupDrag({
-      stage,
+      mat,
       cards,
       effects,
-      areas: { weapon: weaponArea, health: lifeBar, discard: discardArea },
-      onDrop: take,
+      targetsFor: (piece) => stage.choicesOf(piece).map(targetFor),
+      onHover: (target) => stage.preview(target?.choice ?? null),
+      onDrop: (piece, { choice }) => {
+        take(piece, choice)
+        return true
+      },
     })
 
     const choiceIn = (piece: Piece | null, id: string | null): Choice | null =>
-      piece?.choices.find(({ fight }) => fight === id) ?? null
+      (piece && stage.choicesOf(piece).find(({ fight }) => fight === id)) ?? null
 
     const choiceAt = (target: EventTarget | null): Choice | null => {
       const button = target instanceof Element ? target.closest('[data-choice]') : null
-      return choiceIn(stage.pieceAt(target), button?.getAttribute('data-choice') ?? null)
+      return choiceIn(mat.pieceAt(target), button?.getAttribute('data-choice') ?? null)
     }
 
     cards.addEventListener('choose', (event) => {
-      const piece = stage.pieceAt(event.target)
+      const piece = mat.pieceAt(event.target)
       const choice = choiceIn(piece, (event as CustomEvent<{ id: string }>).detail.id)
-      if (piece && choice && stage.isReady(piece) && !drag.justDragged())
+      if (piece && choice && mat.isReady(piece) && !drag.justDragged())
         take(piece, choice)
     })
     for (const type of ['pointerover', 'focusin'])
@@ -141,7 +153,10 @@ rocket('dungeon-table', {
       )
     }
     observeProps(show, 'view')
-    observeProps(() => (props.paused ? stage.pause() : stage.resume()), 'paused')
+    observeProps(
+      () => (props.paused ? mat.timeline.pause() : mat.timeline.resume()),
+      'paused',
+    )
     show()
 
     const beating = setInterval(() => {
@@ -155,7 +170,7 @@ rocket('dungeon-table', {
       resizing.disconnect()
       lockSound()
       drag.stop()
-      stage.clear()
+      mat.clear()
       sparks.stop()
     })
   },

@@ -1,15 +1,23 @@
-import { playSound } from '../effects/sound'
-import * as sounds from './sounds'
-import type { Piece, Spot, Stage } from './stage'
-import type { Choice, DropArea } from './view'
+import type { CardMat, Piece, Spot } from '../components/card-mat'
+import { playSound } from './sound'
+import * as sounds from './table-sounds'
 
-export interface DragSetup {
-  readonly stage: Stage
+/** Um lugar em que a carta pode ser solta. */
+export interface DropTarget {
+  readonly box: DOMRect
+  readonly label: string
+}
+
+export interface DragSetup<Card, Target extends DropTarget> {
+  readonly mat: CardMat<Card>
   readonly cards: HTMLElement
   /** Onde se desenham os alvos. */
   readonly effects: HTMLElement
-  readonly areas: Readonly<Record<DropArea, HTMLElement>>
-  onDrop(piece: Piece, choice: Choice): void
+  targetsFor(piece: Piece<Card>): readonly Target[]
+  onPick?(piece: Piece<Card>): void
+  onHover?(target: Target | null): void
+  /** Devolve se a jogada vale. Se não valer, a carta volta para o lugar. */
+  onDrop(piece: Piece<Card>, target: Target): boolean
 }
 
 export interface Dragging {
@@ -19,21 +27,20 @@ export interface Dragging {
   stop(): void
 }
 
-interface Target {
-  readonly choice: Choice
+interface Shown<Target> {
+  readonly target: Target
   readonly el: HTMLElement
-  readonly box: DOMRect
 }
 
-interface Held {
-  readonly piece: Piece
+interface Held<Card, Target> {
+  readonly piece: Piece<Card>
   readonly pointer: number
   readonly startX: number
   readonly startY: number
   readonly from: Spot
   /** Vazio enquanto pode ser só um toque. */
-  targets: readonly Target[]
-  over: Target | null
+  targets: readonly Shown<Target>[]
+  over: Shown<Target> | null
 }
 
 /** Menos que isso é um toque com a mão tremendo. */
@@ -46,51 +53,46 @@ const MAX_TILT = 12
 const contains = ({ left, right, top, bottom }: DOMRect, x: number, y: number): boolean =>
   x > left - REACH && x < right + REACH && y > top - REACH && y < bottom + REACH
 
-/** Arrastar a carta até a arma, a vida ou o descarte escolhe o que fazer com ela. */
-export const setupDrag = ({
-  stage,
+/** Arrastar uma carta até um alvo faz o mesmo que tocar nela e escolher. */
+export const setupDrag = <Card, Target extends DropTarget>({
+  mat,
   cards,
   effects,
-  areas,
+  targetsFor,
+  onPick,
+  onHover,
   onDrop,
-}: DragSetup): Dragging => {
+}: DragSetup<Card, Target>): Dragging => {
+  type Holding = Held<Card, Target>
   const listening = new AbortController()
   const { signal } = listening
-  let held: Held | null = null
+  let held: Holding | null = null
   let dragged = false
 
-  const showTarget = (choice: Choice): Target => {
-    const area = areas[choice.drop].getBoundingClientRect()
-    // A barra de vida é baixa demais para um dedo acertar.
-    const extra = choice.drop === 'health' ? 26 : 4
-    const box = new DOMRect(
-      area.x - 4,
-      area.y - extra,
-      area.width + 8,
-      area.height + extra + 4,
-    )
+  const showTarget = (target: Target): Shown<Target> => {
+    const { box, label } = target
     const el = document.createElement('div')
     el.className = 'drop-target'
-    el.textContent = `${choice.label} ${choice.shortEffect}`.trim()
+    el.textContent = label
     el.style.left = `${box.x}px`
     el.style.top = `${box.y}px`
     el.style.width = `${box.width}px`
     el.style.height = `${box.height}px`
     effects.append(el)
-    return { choice, el, box }
+    return { target, el }
   }
 
-  const hover = (now: Held, target: Target | null) => {
+  const hover = (now: Holding, target: Shown<Target> | null) => {
     if (now.over === target) return
     now.over?.el.classList.remove('over')
     target?.el.classList.add('over')
     now.over = target
-    stage.preview(target?.choice ?? null)
+    onHover?.(target?.target ?? null)
     if (target) navigator.vibrate?.(8)
   }
 
   const spotUnder = (
-    { from, startX, startY }: Held,
+    { from, startX, startY }: Holding,
     event: PointerEvent,
     turn = 0,
   ): Spot => ({
@@ -100,18 +102,19 @@ export const setupDrag = ({
     turn,
   })
 
-  const pickUp = (now: Held) => {
+  const pickUp = (now: Holding) => {
     dragged = true
     playSound(sounds.pickUp)
     now.piece.el.classList.add('held')
-    stage.raise(now.piece)
-    now.targets = now.piece.choices.map(showTarget)
+    mat.raise(now.piece)
+    now.targets = targetsFor(now.piece).map(showTarget)
+    onPick?.(now.piece)
   }
 
   const onDown = (event: PointerEvent) => {
     dragged = false
-    const piece = stage.pieceAt(event.target)
-    if (!piece || !stage.isReady(piece) || !event.isPrimary || event.button !== 0) return
+    const piece = mat.pieceAt(event.target)
+    if (!piece || !mat.isReady(piece) || !event.isPrimary || event.button !== 0) return
     held = {
       piece,
       pointer: event.pointerId,
@@ -134,16 +137,18 @@ export const setupDrag = ({
       pickUp(held)
     }
     const tilt = Math.max(-MAX_TILT, Math.min(MAX_TILT, event.movementX * 0.8))
-    stage.place(held.piece, spotUnder(held, event, tilt))
+    mat.place(held.piece, spotUnder(held, event, tilt))
     hover(
       held,
-      held.targets.find(({ box }) => contains(box, event.clientX, event.clientY)) ?? null,
+      held.targets.find(({ target }) =>
+        contains(target.box, event.clientX, event.clientY),
+      ) ?? null,
     )
   }
 
   const onUp = (event: PointerEvent) => {
     if (held?.pointer !== event.pointerId) return
-    const { piece, targets, over, from } = held
+    const { piece, targets, over } = held
     held = null
     if (targets.length === 0) return
     // O clique do arraste vem logo em seguida; depois dele, uma tecla já é outra escolha.
@@ -151,15 +156,12 @@ export const setupDrag = ({
       dragged = false
     })
     for (const { el } of targets) el.remove()
-    stage.preview(null)
+    onHover?.(null)
     // A posição solta precisa valer antes de a carta voltar a ser animada.
     void piece.el.offsetWidth
     piece.el.classList.remove('held')
-    if (event.type === 'pointerup' && over) {
-      onDrop(piece, over.choice)
-      return
-    }
-    stage.place(piece, from)
+    if (event.type === 'pointerup' && over && onDrop(piece, over.target)) return
+    mat.place(piece, piece.goal())
     playSound(sounds.card)
   }
 

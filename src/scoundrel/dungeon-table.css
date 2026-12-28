@@ -1,14 +1,4 @@
-:root:has(dungeon-table) {
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
 dungeon-table {
-  position: fixed;
-  inset: 0;
-  display: block;
-  isolation: isolate;
-  overflow: hidden;
   background:
     radial-gradient(ellipse 75% 60% at 50% 46%, transparent 30%, #05090bd9 115%),
     linear-gradient(#16272c 3px, transparent 3px) 0 0 / 100% 5.5rem,
@@ -40,42 +30,6 @@ dungeon-table .board {
   padding: 0.6rem 0.8rem 0.7rem;
 }
 
-dungeon-table .cards,
-dungeon-table .danger,
-dungeon-table canvas,
-dungeon-table .effects {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-dungeon-table .cards {
-  z-index: 1;
-  perspective: 70rem;
-}
-
-/* Fica fora do que treme: preso à mesa, o brilho encolheria para a largura dela. */
-dungeon-table .danger {
-  z-index: 2;
-  box-shadow: inset 0 0 7rem 1rem #c8141f;
-  opacity: 0;
-  transition: opacity 400ms;
-}
-
-dungeon-table .danger.weak {
-  opacity: 0.4;
-}
-
-dungeon-table canvas {
-  z-index: 3;
-  width: 100%;
-  height: 100%;
-}
-
-dungeon-table .effects {
-  z-index: 4;
-}
-
 dungeon-table .dungeon-pile {
   grid-area: dungeon;
 }
@@ -95,21 +49,6 @@ dungeon-table .turn {
 
 dungeon-table .turn p {
   min-height: 1.2em;
-}
-
-dungeon-table .menu-button {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.3rem;
-  background: #0b1518;
-  box-shadow: inset 0 0 0 2px var(--iron);
-}
-
-dungeon-table .menu-button svg {
-  width: 1.4rem;
-  fill: currentColor;
 }
 
 dungeon-table .room {
@@ -204,61 +143,9 @@ dungeon-table:not([playable]) .figure {
   bottom: 0.3em;
 }
 
-.drop-target {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  border: 3px dashed #ffffff80;
-  border-radius: 0.5rem;
-  font-size: 1.05rem;
-  font-weight: 700;
-  text-align: center;
-  background: #0b0a1099;
-}
-
-.drop-target.over {
-  border-color: #fff;
-  border-style: solid;
-  color: var(--ink);
-  background: var(--fire);
-}
-
-.effects .pop {
-  position: absolute;
-  width: max-content;
-  font:
-    900 5rem / 0.86 "Big Shoulders Display",
-    sans-serif;
-  text-shadow:
-    0 0 1.2rem #000,
-    0 3px 0 #000;
-  translate: -50% 0;
-}
-
-.pop.loss {
-  color: #ff6a5c;
-}
-
-.pop.gain {
-  color: #ffc2cf;
-}
-
-.effects .pop.nothing {
-  font-size: 2.2rem;
-  color: #d5cdc4;
-}
-
-.effects .flash,
 .effects .tide {
   position: absolute;
   inset: 0;
-}
-
-.effects .flash {
-  background: #c8141f;
-}
-
-.effects .tide {
   background: linear-gradient(transparent 45%, #e86a86);
 }
 

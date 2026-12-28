@@ -1,4 +1,5 @@
 import { type Card, card, type Random, shuffle } from '../cards'
+import type { Rules } from '../journal'
 
 export const MAX_HEALTH = 20
 export const ROOM_SIZE = 4
@@ -252,4 +253,9 @@ export const applyCommand = (state: GameState, command: Command): Result => {
   return command.type === 'avoid'
     ? avoidRoom(state)
     : takeCard(state, command.cardId, command.fight ?? 'barehanded')
+}
+
+export const rules: Rules<GameState, Command, GameEvent> = {
+  start: newGame,
+  apply: applyCommand,
 }

@@ -1,4 +1,5 @@
 import { type Card, card, type Random, type Suit, shuffle } from '../cards'
+import type { Rules } from '../journal'
 
 export interface Jester {
   readonly id: string
@@ -498,3 +499,15 @@ export const newGame = (playerCount: number, random: Random): GameState => {
     soloJesters: playerCount === 1 ? SOLO_JESTERS : 0,
   }
 }
+
+/** Um comando com quem o enviou, como o diário da partida o guarda. */
+export interface Move {
+  readonly player: number
+  readonly command: Command
+}
+
+export const rulesFor = (playerCount: number): Rules<GameState, Move, GameEvent> => ({
+  start: (random) => newGame(playerCount, random),
+  apply: (state, { player, command }, random) =>
+    applyCommand(state, player, command, random),
+})

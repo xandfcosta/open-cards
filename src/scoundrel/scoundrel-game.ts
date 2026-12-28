@@ -1,43 +1,38 @@
-import { seededRandom } from '../cards'
+import { inspectMatch } from '../inspection'
+import { type Match, startNewMatch } from '../journal'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { board } from './board'
 import {
-  applyCommand,
   type Command,
   type FightMode,
+  type GameEvent,
   type GameState,
-  newGame,
+  rules,
 } from './engine'
 import { setupSharing, sharingPanel } from './sharing'
-import { describeEvents, toView } from './view'
-
-const WELCOME = 'Atravesse a masmorra inteira sem perder toda a vida.'
-
-const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0] ?? 0
+import { toBroadcast, toView } from './view'
 
 rocket('scoundrel-game', {
   mode: 'light',
   setup: ({ $$, action, cleanup }) => {
-    let state: GameState
+    let match: Match<GameState, Command, GameEvent>
     const sharing = setupSharing({ $$, action, cleanup })
 
-    const show = (message: string) => {
-      const view = toView(state, message)
+    const show = () => {
+      const view = toView(match.moment)
       $$.view = view
-      sharing.publish(view)
+      sharing.publish(toBroadcast(view, match.journal))
     }
 
     const restart = () => {
-      state = newGame(seededRandom(randomSeed()))
-      show(WELCOME)
+      match = startNewMatch(rules)
+      inspectMatch(match)
+      show()
     }
 
     const send = (command: Command) => {
-      const result = applyCommand(state, command)
-      // Só um clique atrasado chega aqui: a tela oferece apenas jogadas válidas.
-      if (!result.ok) return
-      state = result.state
-      show(describeEvents(result.events))
+      // Só um clique atrasado é recusado: a tela oferece apenas jogadas válidas.
+      if (match.send(command)) show()
     }
 
     action('take', (_context, cardId: string, fight: FightMode) =>

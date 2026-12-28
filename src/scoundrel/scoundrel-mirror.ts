@@ -1,3 +1,4 @@
+import { inspectReceived } from '../inspection'
 import { canConnect, type WatchStatus, watchBroadcast } from '../net/mirror'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { board } from './board'
@@ -25,6 +26,7 @@ rocket('scoundrel-mirror', {
     try {
       const leave = watchBroadcast(props.room, {
         onView: (view) => {
+          inspectReceived(view)
           $$.view = view
           $$.hasView = true
         },

@@ -6,7 +6,7 @@ import type {
   SetupContext,
   TaggedLiteral,
 } from '../vendor/datastar-rocket.js'
-import type { GameView } from './view'
+import type { BroadcastView } from './view'
 
 const ROOM_KEY = 'scoundrel:sala'
 
@@ -17,14 +17,14 @@ type SharingContext = Pick<
 
 export interface Sharing {
   /** Guarda a foto atual e a envia, se houver transmissão. */
-  publish(view: GameView): void
+  publish(view: BroadcastView): void
   /** Reabre a sala que estava no ar antes de a página recarregar. */
   resume(): void
 }
 
 /** Liga a transmissão ao componente do jogo; `sharingPanel` desenha os controles. */
 export const setupSharing = ({ $$, action, cleanup }: SharingContext): Sharing => {
-  let latest: GameView | null = null
+  let latest: BroadcastView | null = null
   let broadcast: Broadcast | null = null
 
   const resetSignals = () => {

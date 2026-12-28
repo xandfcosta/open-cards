@@ -1,6 +1,8 @@
 import { type Card, rankOf, type Suit } from '../cards'
+import type { Journal, Moment } from '../journal'
 import {
   CARDS_PER_TURN,
+  type Command,
   canAvoid,
   canUseWeapon,
   cardsInRoom,
@@ -52,6 +54,14 @@ export interface GameView {
   readonly message: string
   readonly score: number
 }
+
+/** A foto enviada aos espectadores, com a jogada do diário a que ela corresponde. */
+export interface BroadcastView extends GameView {
+  readonly match: string
+  readonly step: number
+}
+
+const WELCOME = 'Atravesse a masmorra inteira sem perder toda a vida.'
 
 const NO_CARD: CardView = { id: '', suit: 'spades', rank: '', value: 0 }
 
@@ -143,10 +153,10 @@ const describeEvent = (event: GameEvent): string => {
   }
 }
 
-export const describeEvents = (events: readonly GameEvent[]): string =>
-  events.map(describeEvent).filter(Boolean).join(' ')
+const describeEvents = (events: readonly GameEvent[]): string =>
+  events.length === 0 ? WELCOME : events.map(describeEvent).filter(Boolean).join(' ')
 
-export const toView = (state: GameState, message: string): GameView => ({
+export const toView = ({ state, events }: Moment<GameState, GameEvent>): GameView => ({
   status: state.status,
   health: state.health,
   dungeonCount: state.dungeon.length,
@@ -162,6 +172,11 @@ export const toView = (state: GameState, message: string): GameView => ({
   weaponReach: weaponReach(state),
   canAvoid: canAvoid(state),
   turnHint: turnHint(state),
-  message,
+  message: describeEvents(events),
   score: scoreOf(state),
 })
+
+export const toBroadcast = (
+  view: GameView,
+  { id, commands }: Journal<Command>,
+): BroadcastView => ({ ...view, match: id, step: commands.length })

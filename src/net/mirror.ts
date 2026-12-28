@@ -1,5 +1,5 @@
 import { joinRoom, roles } from 'trystero'
-import type { GameView } from '../scoundrel/view'
+import type { BroadcastView } from '../scoundrel/view'
 
 const APP_ID = 'web-game-multiplayer-base/scoundrel'
 const VIEW = 'view'
@@ -12,7 +12,7 @@ export const canConnect = (): boolean => window.isSecureContext
 export interface Broadcast {
   /** ID completo da sala, com a identidade do transmissor embutida. */
   readonly roomId: Promise<string>
-  publish(view: GameView): void
+  publish(view: BroadcastView): void
   stop(): void
 }
 
@@ -30,7 +30,7 @@ export const startBroadcast = (
   { onViewers, onUnreachable }: BroadcastHandlers,
 ): Broadcast => {
   const room = joinRoom({ appId: APP_ID, use: [roles({ selfAsAdmin: true })] }, roomName)
-  const view = room.makeState<GameView>(VIEW)
+  const view = room.makeState<BroadcastView>(VIEW)
   const countViewers = () => onViewers(Object.keys(room.getUsers()).length)
   room.onUserJoin(countViewers)
   room.onUserLeave(countViewers)
@@ -51,7 +51,7 @@ export const startBroadcast = (
 export type WatchStatus = 'searching' | 'live' | 'host-away' | 'blocked' | 'unreachable'
 
 export interface WatchHandlers {
-  onView(view: GameView): void
+  onView(view: BroadcastView): void
   onStatus(status: WatchStatus): void
 }
 
@@ -67,7 +67,7 @@ export const watchBroadcast = (
   const room = joinRoom({ appId: APP_ID, identity: 'none', use: [roles()] }, roomId)
   const hostIsHere = () => hostId in room.getUsers()
 
-  room.makeState<GameView>(VIEW).onChange((view) => {
+  room.makeState<BroadcastView>(VIEW).onChange((view) => {
     if (view) onView(view)
   })
   room.onUserJoin(({ userId }) => {

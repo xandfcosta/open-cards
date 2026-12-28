@@ -1,0 +1,132 @@
+duel-plate {
+  --cut: 1.3rem;
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  background: var(--ink);
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0.3rem 0.8rem #0009;
+}
+
+duel-plate .side {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0 0.7rem 0.45rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: opacity 200ms;
+}
+
+/* As metades se encontram num corte inclinado, com um fio escuro entre elas. */
+duel-plate .attack {
+  margin-right: -0.75rem;
+  padding-right: 1.5rem;
+  color: var(--ink);
+  background: #e2b04a;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+
+duel-plate .health {
+  margin-left: -0.35rem;
+  padding-left: 1.5rem;
+  color: #fff;
+  background: #c81d28;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+}
+
+duel-plate svg {
+  flex: none;
+  width: 1.5rem;
+  fill: currentColor;
+}
+
+duel-plate b {
+  font-size: 2.7rem;
+}
+
+duel-plate .attack b {
+  margin-left: auto;
+}
+
+duel-plate .health b {
+  margin-right: auto;
+}
+
+/* Quanto resta de cada um. A faixa fica fora do número, que precisa do fundo liso para se ler. */
+duel-plate .meter {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0.45rem;
+  background: #0b0a10b3;
+}
+
+duel-plate .meter i {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0;
+  transition: scale 300ms;
+}
+
+duel-plate .attack .now {
+  background: #fff3d1;
+  scale: var(--attack, 1) 1;
+}
+
+duel-plate .health .meter i {
+  transform-origin: 100%;
+}
+
+duel-plate .health .now {
+  background: #ffffff73;
+  scale: var(--health, 1) 1;
+}
+
+duel-plate .health .after {
+  background: #fff;
+  scale: var(--after, 1) 1;
+}
+
+duel-plate[threatening] .health {
+  opacity: 0.5;
+}
+
+duel-plate[threatening] .attack b {
+  animation: threaten 900ms infinite;
+}
+
+@keyframes threaten {
+  40% {
+    transform: scale(1.18);
+  }
+}
+
+@media (max-height: 740px) {
+  duel-plate b {
+    font-size: 2.2rem;
+  }
+
+  duel-plate .side {
+    padding-bottom: 0.3rem;
+  }
+
+  duel-plate .meter {
+    height: 0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  duel-plate .side,
+  duel-plate .meter i {
+    transition: none;
+  }
+
+  duel-plate[threatening] .attack b {
+    animation: none;
+  }
+}

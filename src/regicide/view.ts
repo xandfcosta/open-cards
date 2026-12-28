@@ -32,6 +32,8 @@ export interface EnemyView {
   readonly health: number
   readonly healthLeft: number
   readonly attack: number
+  /** O ataque sem os escudos. */
+  readonly fullAttack: number
   readonly immunity: string
   readonly immuneTo: Suit | 'none'
 }
@@ -190,6 +192,7 @@ const enemyView = (enemy: Enemy): EnemyView => {
     health,
     healthLeft: Math.max(0, health - enemy.damage),
     attack: attackOf(enemy),
+    fullAttack: strengthOf(enemy.card),
     immunity: suit ? `Imune a ${SUIT_NAMES[suit]}` : 'Sem imunidade',
     immuneTo: suit ?? 'none',
   }

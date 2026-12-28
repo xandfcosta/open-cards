@@ -135,33 +135,8 @@ castle-table .throne {
   max-height: 30rem;
 }
 
-castle-table .foe {
-  display: grid;
+castle-table duel-plate {
   grid-area: foe;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-castle-table .attack {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-castle-table .attack svg {
-  width: 1.7rem;
-  fill: currentColor;
-}
-
-castle-table .attack b {
-  display: block;
-  min-width: 1.1em;
-  font-size: 2.6rem;
-}
-
-castle-table .attack.threatening {
-  color: #ff8a7a;
 }
 
 castle-table .played {
@@ -314,7 +289,7 @@ castle-table table-card.chosen .front::after {
     height: 11rem;
   }
 
-  castle-table .foe {
+  castle-table duel-plate {
     justify-self: center;
     width: 100%;
     max-width: 34rem;

@@ -1,11 +1,11 @@
 import '../components/card-pile'
 import '../components/card-tip'
-import '../components/life-bar'
+import '../components/duel-plate'
 import '../components/table-card'
 import './castle-table.css'
 import type { CardTipElement } from '../components/card-tip'
+import type { DuelPlateElement } from '../components/duel-plate'
 import { findPart, pauseIcon } from '../components/game-screen'
-import type { LifeBarElement } from '../components/life-bar'
 import { setupCardHelp } from '../effects/card-help'
 import { setupDrag } from '../effects/drag'
 import { unlockSoundOnGesture } from '../effects/sound'
@@ -81,8 +81,7 @@ rocket('castle-table', {
       played: findPart(host, '.played'),
       playedCard: findPart(host, '.played i'),
       hand: findPart(host, '.hand'),
-      lifeBar: findPart<LifeBarElement>(host, 'life-bar'),
-      attack: findPart(host, '.attack b'),
+      plate: findPart<DuelPlateElement>(host, 'duel-plate'),
       sparks,
       chairOf: (player) => host.querySelector(`[data-seat="${player}"]`),
       onOver: () => emit('over'),
@@ -210,13 +209,7 @@ rocket('castle-table', {
       <card-pile class="tavern-pile" label="cartas na taverna" back="${BACK}" data-attr:count="$$tavern_count"></card-pile>
       <div class="throne"></div>
       <card-pile class="discard-pile" label="cartas no descarte" back="${BACK}" data-attr:count="$$discard_count"></card-pile>
-      <div class="foe">
-        <p class="attack" data-class:threatening="$$suffering">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2l2 2-10.500 12.500-4-4zM5 12l7 7-2 2-2.500-2.500L4 22l-2-2 3.500-3.500L3 14z" /></svg>
-          <b></b><span class="sr-only">de ataque</span>
-        </p>
-        <life-bar></life-bar>
-      </div>
+      <duel-plate data-attr:threatening="$$suffering"></duel-plate>
       <div class="played" aria-hidden="true"><i></i></div>
       <div class="words">
         <p class="hint" role="status" data-text="$$text"></p>

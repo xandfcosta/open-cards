@@ -204,8 +204,8 @@
  * Trocas de tela. Os nomes só existem durante a troca que os usa, e nenhuma delas anima largura
  * nem altura: quem leva o emblema de uma tela à outra é `changeScreen`.
  */
-[data-change="enter"] life-bar,
-[data-change="leave"] life-bar {
+[data-change="enter"] :is(life-bar, duel-plate),
+[data-change="leave"] :is(life-bar, duel-plate) {
   view-transition-name: health;
 }
 

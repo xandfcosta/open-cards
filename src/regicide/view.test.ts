@@ -33,6 +33,18 @@ const previewOf = (state: GameState, ...cards: PlayingCard[]) =>
     cards.map((c) => c.id),
   ).preview
 
+describe('o inimigo', () => {
+  it('mostra o ataque que resta e o que ele tinha sem o escudo', () => {
+    const enemy = { card: D(11), damage: 4, spades: 6, immunityCancelled: false }
+    expect(viewOf(solo([C(3)], { enemy }), []).enemy).toMatchObject({
+      attack: 4,
+      fullAttack: 10,
+      healthLeft: 16,
+      health: 20,
+    })
+  })
+})
+
 describe('escolher cartas', () => {
   const hand = [C(3), D(3), S(9), C(14)]
   const ids = (...cards: PlayingCard[]) => cards.map((c) => c.id)

@@ -4,7 +4,7 @@ import {
   createCardMat,
   type Piece,
 } from '../components/card-mat'
-import type { LifeBarElement } from '../components/life-bar'
+import type { DuelPlateElement } from '../components/duel-plate'
 import { playSound } from '../effects/sound'
 import type { Point, Sparks } from '../effects/sparks'
 import { faceOf, LIGHT } from './art'
@@ -25,8 +25,8 @@ export interface CastleParts {
   readonly played: HTMLElement
   readonly playedCard: HTMLElement
   readonly hand: HTMLElement
-  readonly lifeBar: LifeBarElement
-  readonly attack: HTMLElement
+  /** O ataque e a vida do inimigo. */
+  readonly plate: DuelPlateElement
   readonly sparks: Sparks
   /** O lugar de outro jogador na mesa, de onde saem as cartas dele. */
   chairOf(player: number): HTMLElement | null
@@ -75,7 +75,7 @@ const hiddenCard = (number: number): CardView => ({
  */
 export const createCastleStage = (parts: CastleParts): CastleStage => {
   const { board, cards, effects, throne, gate, tavern, discard, played, hand } = parts
-  const { lifeBar, attack, sparks } = parts
+  const { plate, sparks } = parts
   const mat = createCardMat<CardView>({ board, cards, effects, faceOf })
   const { timeline, pieces, pace, boxOf, over, fitting, move } = mat
   let last: GameView | null = null
@@ -85,10 +85,7 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
   let tableIds: readonly string[] = []
 
   const measureBoxes = () =>
-    mat.measure(
-      [gate, tavern, discard, played, parts.playedCard, hand, lifeBar, attack],
-      throne,
-    )
+    mat.measure([gate, tavern, discard, played, parts.playedCard, hand, plate], throne)
 
   /* Lugares */
 
@@ -234,9 +231,10 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
   const enemyPiece = () => pieces.get(last?.enemy.card.id ?? '')
 
   const describe = (enemy: EnemyView) => {
-    lifeBar.max = enemy.health
-    lifeBar.value = enemy.healthLeft
-    attack.textContent = String(enemy.attack)
+    plate.fullHealth = enemy.health
+    plate.health = enemy.healthLeft
+    plate.fullAttack = enemy.fullAttack
+    plate.attack = enemy.attack
     const piece = pieces.get(enemy.card.id)
     if (piece) piece.el.caption = enemy.immunity
   }
@@ -252,8 +250,10 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
     })
   }
 
-  const pulse = (el: Element) => {
-    timeline.play(el, [{ scale: 1 }, { scale: 1.6, offset: 0.3 }, { scale: 1 }], {
+  const pulseAttack = () => {
+    const number = plate.querySelector('.attack b')
+    if (!number) return
+    timeline.play(number, [{ scale: 1 }, { scale: 1.6, offset: 0.3 }, { scale: 1 }], {
       duration: pace(420),
     })
   }
@@ -261,6 +261,12 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
   const above = (place: HTMLElement): Point => {
     const { x, y } = centerOfBox(boxOf(place))
     return { x, y: y - 10 }
+  }
+
+  /** O ataque é a metade esquerda da placa. */
+  const aboveAttack = (): Point => {
+    const { x, y, width } = boxOf(plate)
+    return { x: x + width / 4, y: y - 10 }
   }
 
   /** O lugar de um jogador na mesa. No solo não há cadeiras, e ele é a própria mão. */
@@ -298,7 +304,7 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
           lasts: 380,
           run: () => {
             const immune = enemy.immuneTo === 'spades'
-            const point = above(attack)
+            const point = aboveAttack()
             playSound(immune ? sounds.shatter : sounds.shield)
             mat.popNumber(
               immune ? 'Imune' : `−${move.amount}`,
@@ -306,8 +312,8 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
               immune ? 'nothing' : 'gain',
             )
             if (immune) return
-            attack.textContent = String(Math.max(0, enemy.attack - move.amount))
-            pulse(attack)
+            plate.attack = Math.max(0, enemy.attack - move.amount)
+            pulseAttack()
             sparks.burst(point, 18, LIGHT.spades)
           },
         }
@@ -361,7 +367,7 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
               sparks.burst(target, Math.round(16 + 40 * force), '#ffe2a8')
               mat.popNumber(`−${move.damage}`, target, 'loss')
               mat.shake(force * 0.6)
-              lifeBar.value = Math.max(0, enemy.healthLeft - move.damage)
+              plate.health = Math.max(0, enemy.healthLeft - move.damage)
             })
           },
         }
@@ -405,7 +411,7 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
             const { x, y } = above(throne)
             if (piece) mat.lunge(piece, { x, y: y + 36 }, 1.1, 420)
             playSound(sounds.threat)
-            pulse(attack)
+            pulseAttack()
           },
         }
       case 'damage-suffered':
@@ -520,7 +526,7 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
       if (before && next) play(before, view)
       else if (before?.match !== view.match || before.step !== view.step) lay(view)
       arrangeHand()
-      lifeBar.preview = -Math.min(view.strike, view.enemy.healthLeft)
+      plate.strike = view.strike
     },
     measure: () => {
       measureBoxes()

@@ -1,4 +1,5 @@
 import type { Card } from '../cards'
+import type { Journal } from '../journal'
 import type { Enemy, GameEvent, GameState, Phase, PlayingCard } from './engine'
 
 export interface SeatPlayer {
@@ -44,6 +45,8 @@ export type SeatEvent =
 
 /** Tudo o que pode ser enviado a um jogador. */
 export interface SeatMatch {
+  /** Muda a cada partida. Não diz nada sobre as cartas. */
+  readonly id: string
   readonly state: SeatState
   readonly entries: readonly (readonly SeatEvent[])[]
 }
@@ -93,8 +96,9 @@ const seatEvent = (event: GameEvent, seat: number): SeatEvent => {
 export const seenFrom = (
   seat: number,
   state: GameState,
-  entries: readonly (readonly GameEvent[])[],
+  { id, entries }: Journal<GameEvent>,
 ): SeatMatch => ({
+  id,
   state: seatState(state, seat),
   entries: entries.map((events) => events.map((event) => seatEvent(event, seat))),
 })

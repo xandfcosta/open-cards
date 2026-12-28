@@ -80,7 +80,7 @@ describe('o que chega a cada jogador', () => {
       playThrough(count, seed, (match) => {
         for (let seat = 0; seat < count; seat++) {
           const known = knownTo(seat, match)
-          const received = seenFrom(seat, match.moment.state, match.journal.entries)
+          const received = seenFrom(seat, match.moment.state, match.journal)
           const leaked = cardIdsIn(received).filter((id) => !known.has(id))
           expect(leaked).toEqual([])
         }
@@ -90,7 +90,7 @@ describe('o que chega a cada jogador', () => {
 
   it('não diz que a carta curada ou comprada por outro é uma já conhecida', () => {
     playThrough(3, 7, ({ moment, journal }) => {
-      const { entries } = seenFrom(1, moment.state, journal.entries)
+      const { entries } = seenFrom(1, moment.state, journal)
       for (const event of entries.flat()) {
         if (event.type === 'tavern-healed') expect(event).not.toHaveProperty('cards')
         if (event.type !== 'cards-drawn') continue
@@ -103,7 +103,7 @@ describe('o que chega a cada jogador', () => {
 
   it('mostra a própria mão mesmo na vez de outro', () => {
     const { moment, journal } = startMatch(rulesFor(3), 'partida', seededRandom(1))
-    const { state } = seenFrom(2, moment.state, journal.entries)
+    const { state } = seenFrom(2, moment.state, journal)
     expect(state.hand).toEqual(moment.state.players[2]?.hand)
     expect(state.players.map((p) => p.cardCount)).toEqual([6, 6, 6])
   })
@@ -112,7 +112,7 @@ describe('o que chega a cada jogador', () => {
 describe('a tela de cada jogador', () => {
   const match = startMatch(rulesFor(2), 'partida', seededRandom(1))
   const viewFrom = (seat: number, selected: readonly string[] = []) =>
-    toView(seenFrom(seat, match.moment.state, match.journal.entries), selected, {
+    toView(seenFrom(seat, match.moment.state, match.journal), selected, {
       names: ['Ana', 'Bia'],
     })
 

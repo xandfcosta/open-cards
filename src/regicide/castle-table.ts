@@ -1,0 +1,234 @@
+import '../components/card-pile'
+import '../components/life-bar'
+import '../components/table-card'
+import './castle-table.css'
+import { findPart, pauseIcon } from '../components/game-screen'
+import type { LifeBarElement } from '../components/life-bar'
+import { setupDrag } from '../effects/drag'
+import { unlockSoundOnGesture } from '../effects/sound'
+import { startSparks } from '../effects/sparks'
+import { rocket, startPeeking, stopPeeking } from '../vendor/datastar-rocket.js'
+import { BACK } from './art'
+import { createCastleStage } from './stage'
+import type { PlayerView } from './table-view'
+import type { GameView } from './view'
+
+/** Antes da primeira view, a propriedade é um objeto vazio. */
+const isView = (view: Partial<GameView>): view is GameView => view.match !== undefined
+
+/**
+ * As propriedades chegam dentro do efeito de quem desenha a mesa. O que ela lê ao se atualizar não
+ * pode virar dependência desse efeito, ou ele se repetiria sem fim.
+ */
+const untracked = (update: () => void) => () => {
+  startPeeking()
+  try {
+    update()
+  } finally {
+    stopPeeking()
+  }
+}
+
+/**
+ * A mesa do Regicide em tela cheia, no solo e entre amigos. Desenha a `view` de um jogador e avisa
+ * por eventos: `toggle` e `confirm` para as cartas, `aside` para o segundo botão (o Coringa no
+ * solo, passar a vez na mesa), `next` para quem joga em seguida, `menu`, e `over` quando a última
+ * jogada já foi vista.
+ */
+rocket('castle-table', {
+  mode: 'light',
+  renderOnPropChange: false,
+  props: ({ json, bool, string }) => ({
+    view: json,
+    players: json,
+    notice: string,
+    solo: bool,
+    paused: bool,
+  }),
+  setup: ({ $$ }) => {
+    $$.castle = []
+    $$.players = []
+    $$.tavern_count = 0
+    $$.discard_count = 0
+    $$.text = ''
+    $$.message = ''
+    $$.confirm_label = 'Atacar'
+    $$.can_confirm = false
+    $$.can_step_aside = false
+    $$.jesters = 0
+    $$.choosing_next = false
+    $$.suffering = false
+  },
+  onFirstRender: ({ $$, host, props, observeProps, emit, action, cleanup }) => {
+    const cards = findPart(host, '.cards')
+    const effects = findPart(host, '.effects')
+    const throne = findPart(host, '.throne')
+    const sparks = startSparks(findPart<HTMLCanvasElement>(host, 'canvas'))
+    let shown: GameView | null = null
+
+    const stage = createCastleStage({
+      board: findPart(host, '.board'),
+      cards,
+      effects,
+      throne,
+      gate: findPart(host, '.castle'),
+      tavern: findPart(host, '.tavern-pile .stack'),
+      discard: findPart(host, '.discard-pile .stack'),
+      played: findPart(host, '.played'),
+      playedCard: findPart(host, '.played i'),
+      hand: findPart(host, '.hand'),
+      lifeBar: findPart<LifeBarElement>(host, 'life-bar'),
+      attack: findPart(host, '.attack b'),
+      sparks,
+      chairOf: (player) => host.querySelector(`[data-seat="${player}"]`),
+      onOver: () => emit('over'),
+    })
+    const { mat } = stage
+
+    const toggle = (cardId: string) => emit('toggle', { cardId })
+
+    const drag = setupDrag({
+      mat,
+      cards,
+      effects,
+      targetsFor: () => [
+        {
+          box: throne.getBoundingClientRect(),
+          label: shown?.suffering ? 'Descartar' : 'Atacar',
+        },
+      ],
+      onPick: ({ card }) => {
+        if (!shown?.hand.some(({ id, selected }) => id === card.id && selected))
+          toggle(card.id)
+      },
+      onDrop: () => {
+        if (!shown?.canConfirm) return false
+        emit('confirm')
+        return true
+      },
+    })
+
+    cards.addEventListener('choose', (event) => {
+      const piece = mat.pieceAt(event.target)
+      if (piece && mat.isReady(piece) && !drag.justDragged()) toggle(piece.card.id)
+    })
+
+    // Nomes diferentes dos eventos: um `@confirm` ouvido neste elemento chamaria a ação dele mesmo.
+    action('requestConfirm', () => emit('confirm'))
+    action('requestAside', () => emit('aside'))
+    action('requestMenu', () => emit('menu'))
+    action('requestNext', (_context, player: number) => emit('next', { player }))
+
+    const seat = () => {
+      const players = props.players as unknown
+      $$.players = Array.isArray(players) ? (players as PlayerView[]) : []
+    }
+
+    const write = () => {
+      $$.text = props.notice || shown?.preview || shown?.hint || ''
+    }
+
+    const show = () => {
+      const view = props.view as Partial<GameView>
+      if (!isView(view)) return
+      shown = view
+      $$.castle = view.castle
+      $$.tavern_count = view.tavernCount
+      $$.discard_count = view.discardCount
+      $$.message = view.message
+      $$.confirm_label = view.confirmLabel
+      $$.can_confirm = view.canConfirm
+      $$.can_step_aside = props.solo ? view.canFlipJester : view.canYield
+      $$.jesters = view.jesters
+      $$.choosing_next = view.choosingNext
+      $$.suffering = view.suffering
+      write()
+      stage.show(view)
+    }
+
+    observeProps(untracked(seat), 'players')
+    observeProps(untracked(write), 'notice')
+    observeProps(untracked(show), 'view')
+    observeProps(
+      () => (props.paused ? mat.timeline.pause() : mat.timeline.resume()),
+      'paused',
+    )
+    seat()
+    show()
+
+    const resizing = new ResizeObserver(() => stage.measure())
+    resizing.observe(host)
+    // A fileira de jogadores muda o tamanho do trono sem mudar o da mesa.
+    resizing.observe(throne)
+    const lockSound = unlockSoundOnGesture()
+    cleanup(() => {
+      resizing.disconnect()
+      lockSound()
+      drag.stop()
+      mat.clear()
+      sparks.stop()
+    })
+  },
+  render: ({ html, props: { solo } }) => html`
+    <div class="board">
+      <ol class="castle" aria-label="Nobres do castelo">
+        <template data-for="mark in $$castle">
+          <li data-attr:data-progress="mark.progress" data-text="mark.rank"></li>
+        </template>
+      </ol>
+      <button type="button" class="menu-button" aria-label="Pausa" data-on:click="@requestMenu()">${pauseIcon(html)}</button>
+      <div class="players" role="group" aria-label="Jogadores" data-show="$$players.length > 0">
+        <template data-for="player in $$players">
+          <button
+            type="button"
+            data-attr:data-seat="player.seat"
+            data-class:current="player.current"
+            data-attr:aria-current="player.current ? 'true' : 'false'"
+            data-class:choosing="$$choosing_next"
+            data-attr:disabled="!$$choosing_next"
+            data-on:click="@requestNext(player.seat)"
+          >
+            <strong data-text="player.name"></strong>
+            <span data-text="$$choosing_next ? 'Escolher' : player.current ? player.cards : player.note || player.cards"></span>
+          </button>
+        </template>
+      </div>
+      <card-pile class="tavern-pile" label="cartas na taverna" back="${BACK}" data-attr:count="$$tavern_count"></card-pile>
+      <div class="throne"></div>
+      <card-pile class="discard-pile" label="cartas no descarte" back="${BACK}" data-attr:count="$$discard_count"></card-pile>
+      <div class="foe">
+        <p class="attack" data-class:threatening="$$suffering">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2l2 2-10.500 12.500-4-4zM5 12l7 7-2 2-2.500-2.500L4 22l-2-2 3.500-3.500L3 14z" /></svg>
+          <b></b><span class="sr-only">de ataque</span>
+        </p>
+        <life-bar></life-bar>
+      </div>
+      <div class="played" aria-hidden="true"><i></i></div>
+      <div class="words">
+        <p class="hint" role="status" data-text="$$text"></p>
+        <p class="message" data-text="$$message"></p>
+      </div>
+      <div class="hand"></div>
+      <div class="orders">
+        <button
+          type="button"
+          class="primary"
+          data-attr:disabled="!$$can_confirm"
+          data-on:click="@requestConfirm()"
+          data-text="$$confirm_label"
+        ></button>
+        <button
+          type="button"
+          class="quiet"
+          data-attr:disabled="!$$can_step_aside"
+          data-on:click="@requestAside()"
+          data-text="${solo ? "'Trocar a mão (' + $$jesters + ')'" : "'Passar a vez'"}"
+        ></button>
+      </div>
+    </div>
+    <div class="cards"></div>
+    <div class="danger" aria-hidden="true" data-class:weak="$$suffering"></div>
+    <canvas aria-hidden="true"></canvas>
+    <div class="effects" aria-hidden="true"></div>
+  `,
+})

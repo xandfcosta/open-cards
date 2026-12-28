@@ -1,7 +1,9 @@
+import './castle-table'
 import './regicide.css'
+import { deviceControls, endingScreen, setupGameScreen } from '../components/game-screen'
+import { historyPanel } from '../history'
 import { inspectMatch } from '../inspection'
 import { rocket } from '../vendor/datastar-rocket.js'
-import { board } from './board'
 import type { Command } from './engine'
 import { previewAttack } from './preview'
 import { seenFrom } from './seat'
@@ -14,16 +16,17 @@ const SEAT = 0
 
 rocket('regicide-game', {
   mode: 'light',
-  setup: ({ $$, action }) => {
+  setup: ({ $$, action, host }) => {
     const matches = soloMatches()
     let match = matches.open()
     let selected: readonly string[] = []
+    const screen = setupGameScreen({ $$, action, host })
 
-    const seen = () => seenFrom(SEAT, match.moment.state, match.journal.entries)
+    const seen = () => seenFrom(SEAT, match.moment.state, match.journal)
 
     const show = () => {
       $$.view = toView(seen(), selected, {
-        attackPreview: previewAttack(match.moment.state, selected),
+        forecast: previewAttack(match.moment.state, selected),
       })
     }
 
@@ -48,35 +51,45 @@ rocket('regicide-game', {
     })
     action('confirm', () => send(commandFor(match.moment.state, selected)))
     action('flipJester', () => send({ type: 'flip-jester' }))
-    action('restart', () => {
-      match = matches.restart()
-      begin()
-    })
+    action('restart', () =>
+      screen.renew(() => {
+        match = matches.restart()
+        begin()
+      }),
+    )
     begin()
   },
   render: ({ html }) => html`
-    <main class="table">
-      <header class="masthead">
-        <h1>Regicide</h1>
-        <div class="masthead-actions">
-          <a class="button-link quiet" href="#">Outros jogos</a>
-          <button type="button" class="quiet" data-on:click="@restart()">Nova partida</button>
-        </div>
-      </header>
+    <main class="regicide game-screen">
+      <h1 class="sr-only">Regicide</h1>
+      <castle-table
+        class="full-table"
+        solo
+        data-attr:view="$$view"
+        data-attr:paused="$$paused"
+        data-on:toggle="@toggle(evt.detail.cardId)"
+        data-on:confirm="@confirm()"
+        data-on:aside="@flipJester()"
+        data-on:menu="@openMenu()"
+        data-on:over="@end()"
+      ></castle-table>
 
-      ${board(html, {
-        orders: html`
-          <button
-            type="button"
-            class="quiet"
-            data-attr:disabled="!$$view.canFlipJester"
-            data-on:click="@flipJester()"
-          >Trocar a mão (Coringas: <span data-text="$$view.jesters"></span>)</button>
-        `,
-        ending: html`
+      ${endingScreen(
+        html,
+        html`<div class="actions">
           <button type="button" class="primary" data-on:click="@restart()">Jogar de novo</button>
-        `,
-      })}
+          <a class="button-link quiet" href="#">Outros jogos</a>
+        </div>`,
+      )}
+
+      <dialog class="menu" aria-label="Pausa" data-on:close="@unpause()">
+        <h2>Pausa</h2>
+        <button type="button" class="primary" data-on:click="@closeMenu()">Continuar</button>
+        <button type="button" class="quiet" data-on:click="@restart()">Nova partida</button>
+        ${deviceControls(html)}
+        <a class="button-link quiet" href="#">Outros jogos</a>
+        ${historyPanel(html)}
+      </dialog>
     </main>
   `,
 })

@@ -33,6 +33,7 @@ export interface EnemyView {
   readonly healthLeft: number
   readonly attack: number
   readonly immunity: string
+  readonly immuneTo: Suit | 'none'
 }
 
 export interface CastleMark {
@@ -40,11 +41,33 @@ export interface CastleMark {
   readonly progress: 'defeated' | 'current' | 'waiting'
 }
 
+/** Troca as cartas de um fato pelas da tela: a do motor tem `null` no naipe do Coringa. */
+type Shown<T> = T extends PlayingCard
+  ? CardView
+  : T extends readonly (infer Item)[]
+    ? readonly Shown<Item>[]
+    : T extends object
+      ? { readonly [Key in keyof T]: Shown<T[Key]> }
+      : T
+
+/** O que a mesa anima. A preparação fica de fora: ela aparece pronta. */
+export type Move = Shown<Exclude<SeatEvent, { type: 'game-started' }>>
+
+export interface EndingView {
+  readonly title: string
+  readonly text: string
+}
+
 /**
  * Tudo o que a tela mostra a um jogador. Sem `null`: nos signals do Datastar, `null`
  * significa "remover a chave".
  */
 export interface GameView {
+  readonly match: string
+  /** Quantas jogadas já houve. A mesa só anima a que vem logo depois da última que mostrou. */
+  readonly step: number
+  readonly moves: readonly Move[]
+  readonly seat: number
   readonly status: GameState['status']
   readonly enemy: EnemyView
   readonly castle: readonly CastleMark[]
@@ -54,19 +77,24 @@ export interface GameView {
   readonly discardCount: number
   readonly jesters: number
   readonly canFlipJester: boolean
+  readonly myTurn: boolean
   readonly canSelect: boolean
   readonly canYield: boolean
   readonly choosingNext: boolean
+  /** O jogador precisa descartar para cobrir o ataque. */
+  readonly suffering: boolean
   readonly hint: string
   readonly confirmLabel: string
   readonly canConfirm: boolean
   readonly preview: string
+  /** O dano que o ataque escolhido faria. Zero quando não se sabe. */
+  readonly strike: number
   readonly message: string
   readonly history: readonly HistoryLine[]
-  readonly ending: string
+  readonly ending: EndingView
 }
 
-const WELCOME = 'Derrote os doze nobres do castelo antes que sua mão acabe.'
+const WELCOME = 'Doze nobres guardam o castelo. Derrube todos.'
 
 const CASTLE_RANKS = [...'JJJJQQQQKKKK']
 
@@ -121,6 +149,35 @@ const cardView = (c: PlayingCard): CardView => ({
   name: nameOf(c),
 })
 
+const movesOf = (events: readonly SeatEvent[]): Move[] =>
+  events.flatMap((event): Move[] => {
+    switch (event.type) {
+      case 'game-started':
+        return []
+      case 'cards-played':
+      case 'damage-suffered':
+        return [{ ...event, cards: event.cards.map(cardView) }]
+      case 'jester-flipped':
+        return [{ ...event, discarded: event.discarded.map(cardView) }]
+      case 'cards-drawn':
+        return [
+          {
+            ...event,
+            draws: event.draws.map(({ player, count, cards = [] }) => ({
+              player,
+              count,
+              cards: cards.map(cardView),
+            })),
+          },
+        ]
+      case 'enemy-defeated':
+      case 'enemy-revealed':
+        return [{ ...event, card: cardView(event.card) }]
+      default:
+        return [event]
+    }
+  })
+
 /** O naipe cujo poder o inimigo anula, se ainda houver. */
 export const immuneSuit = (enemy: Enemy): Suit | null =>
   enemy.immunityCancelled ? null : enemy.card.suit
@@ -133,7 +190,8 @@ const enemyView = (enemy: Enemy): EnemyView => {
     health,
     healthLeft: Math.max(0, health - enemy.damage),
     attack: attackOf(enemy),
-    immunity: suit ? `Imune ao poder de ${SUIT_NAMES[suit]}` : 'Sem imunidade',
+    immunity: suit ? `Imune a ${SUIT_NAMES[suit]}` : 'Sem imunidade',
+    immuneTo: suit ?? 'none',
   }
 }
 
@@ -173,12 +231,43 @@ const hintOf = (state: SeatState, names: Names): string => {
     : `O inimigo ataca com ${attack}. Descarte cartas que somem pelo menos ${attack}.`
 }
 
-const endingOf = (state: SeatState): string => {
+const endingOf = (state: SeatState): EndingView => {
   const medal = medalOf(state)
-  if (medal) return MEDAL_TEXT[medal]
-  if (state.status === 'won') return 'Vitória! Os doze nobres caíram.'
-  if (state.status !== 'lost') return ''
-  return `Inimigos derrotados: ${defeatedCount(state)} de ${CASTLE_RANKS.length}.`
+  if (state.status === 'won')
+    return {
+      title: 'Vitória',
+      text: medal ? MEDAL_TEXT[medal] : 'Os doze nobres caíram, e o castelo é de vocês.',
+    }
+  if (state.status !== 'lost') return { title: '', text: '' }
+  return {
+    title: state.players.length > 1 ? 'Vocês caíram' : 'Você caiu',
+    text: `Nobres derrotados: ${defeatedCount(state)} de ${CASTLE_RANKS.length}.`,
+  }
+}
+
+const POWER_TEXT: Record<Suit, (strength: number) => string> = {
+  spades: (strength) => `Espadas tiram ${strength} do ataque do inimigo`,
+  hearts: (strength) => `Copas devolvem até ${strength} do descarte à taverna`,
+  diamonds: (strength) => `Ouros compram até ${strength}`,
+  clubs: () => 'Paus dobram o dano',
+}
+
+/** O que as cartas escolhidas fazem, só pela regra dos naipes: serve a quem não vê o baralho. */
+const powersOf = (
+  { phase, enemy }: SeatState,
+  chosen: readonly PlayingCard[],
+): string => {
+  if (phase !== 'play' || chosen.length === 0) return ''
+  if (chosen.some(({ suit }) => suit === null))
+    return 'O Coringa acaba com a imunidade, e você escolhe quem joga em seguida.'
+  const strength = totalStrength(chosen)
+  const suits = [...new Set(chosen.flatMap(({ suit }) => suit ?? []))]
+  const powers = suits.map((suit) =>
+    suit === immuneSuit(enemy)
+      ? `${capitalize(SUIT_NAMES[suit])} não têm poder contra este inimigo`
+      : POWER_TEXT[suit](strength),
+  )
+  return `Ataque de ${strength}. ${powers.join('. ')}.`
 }
 
 const describeLoss = (
@@ -254,17 +343,25 @@ const describeEvents = (
 const byStrength = (a: PlayingCard, b: PlayingCard): number =>
   strengthOf(a) - strengthOf(b) || a.id.localeCompare(b.id)
 
+/** O que o motor diz que o ataque escolhido faria. */
+export interface Forecast {
+  readonly text: string
+  readonly damage: number
+}
+
+const NO_FORECAST: Forecast = { text: '', damage: 0 }
+
 export interface ViewOptions {
-  /** Só existe no solo; na mesa, a tela mostra a dica da vez. */
-  readonly attackPreview?: string
+  /** Só existe no solo; na mesa, a tela explica o poder dos naipes. */
+  readonly forecast?: Forecast
   /** Os nomes na ordem dos lugares. */
   readonly names?: Names
 }
 
 export const toView = (
-  { state, entries }: SeatMatch,
+  { id, state, entries }: SeatMatch,
   selected: readonly string[],
-  { attackPreview = '', names = [] }: ViewOptions = {},
+  { forecast = NO_FORECAST, names = [] }: ViewOptions = {},
 ): GameView => {
   const chosen = state.hand.filter((c) => selected.includes(c.id))
   const suffering = state.phase === 'suffer'
@@ -272,6 +369,10 @@ export const toView = (
   const describe = (events: readonly SeatEvent[]) =>
     describeEvents(events, state.seat, names)
   return {
+    match: id,
+    step: entries.length,
+    moves: movesOf(entries.at(-1) ?? []),
+    seat: state.seat,
     status: state.status,
     enemy: enemyView(state.enemy),
     castle: castleView(state),
@@ -283,16 +384,19 @@ export const toView = (
     discardCount: state.discardCount,
     jesters: state.soloJesters,
     canFlipJester: state.status === 'playing' && state.soloJesters > 0,
+    myTurn,
     canSelect: myTurn && state.phase !== 'choose-next',
     canYield: myTurn && state.phase === 'play' && canYield(state),
     choosingNext: myTurn && state.phase === 'choose-next',
+    suffering: myTurn && suffering,
     hint: hintOf(state, names),
-    confirmLabel: suffering ? 'Descartar' : 'Atacar',
+    confirmLabel: myTurn && suffering ? 'Descartar' : 'Atacar',
     canConfirm: canConfirm(state, chosen),
     preview:
       suffering && chosen.length > 0
         ? `As cartas escolhidas somam ${totalStrength(chosen)} de ${attackOf(state.enemy)}.`
-        : attackPreview,
+        : forecast.text || (myTurn ? powersOf(state, chosen) : ''),
+    strike: forecast.damage,
     message: describe(entries.at(-1) ?? []),
     history: historyOf(entries, describe),
     ending: endingOf(state),

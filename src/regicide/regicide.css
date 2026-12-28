@@ -1,222 +1,141 @@
-:root[data-game="regicide"] {
-  --stone: #573b46;
-  --stone-deep: #3d2831;
-  --stone-line: #a08390;
-  --chalk-dim: #dfd3d6;
+:root:has(.regicide) {
+  background: #12030b;
 }
 
-.castle {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 0.25rem;
-  padding: 0;
-  list-style: none;
+.regicide {
+  --fire: #e2b04a;
+  --iron: #a8606a;
+  --panel: #2c0a18;
+  --well: #12030b;
+  --back: #5c1024;
+  --crest: #e2b04a;
 }
 
-.castle li {
-  padding: 0.25rem 0;
-  border: 2px solid var(--stone-line);
-  border-radius: 0.25rem;
-  font-weight: 700;
+/* Avisos da mesa, por cima do jogo. */
+.regicide .table-status {
+  position: fixed;
+  inset: 0.6rem 0.8rem auto;
+  z-index: 1;
+  max-width: 30rem;
+  margin: auto;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.3rem;
   text-align: center;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--iron);
 }
 
-.castle [data-progress="current"] {
-  border-color: var(--brass);
-  color: var(--ink);
-  background: var(--brass);
-}
-
-.castle [data-progress="defeated"] {
-  border-color: transparent;
-  text-decoration: line-through;
-  color: var(--chalk-dim);
-  background: var(--stone-deep);
-}
-
-.enemy {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 1.5rem;
-}
-
-.enemy > playing-card {
-  width: var(--card-width);
-}
-
-.enemy-stats {
-  display: grid;
-  align-content: start;
-  gap: 0.375rem;
-}
-
-.enemy-stats strong {
-  font: 400 2.5rem / 1 var(--display);
-}
-
-.life {
-  height: 0.75rem;
-  border-radius: 0.25rem;
-  overflow: hidden;
-  background: var(--stone-deep);
-}
-
-.life span {
-  display: block;
-  height: 100%;
-  background: var(--chalk);
-  transition: width 250ms;
-}
-
-.played {
-  --card-width: 2.75rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  min-height: calc(var(--card-width) * 1.4);
-}
-
-.played playing-card {
-  width: var(--card-width);
-  border-radius: 0.25rem;
-}
-
-.played .card-corner {
-  position: static;
-}
-
-.played .card-value,
-.played .card-suit {
+/* Vence o display que cada parte da antessala tem. */
+.regicide .lobby [hidden] {
   display: none;
 }
 
-.hand {
+/* Antes da partida: a mesa posta, com um lugar para cada um. */
+.regicide .lobby {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 0.5rem;
   align-content: end;
-  min-height: 9rem;
+  gap: 1rem;
+  padding: 1.4rem 1.4rem 2rem;
+  overflow-y: auto;
+  background:
+    linear-gradient(#12030b33, #12030b 58%),
+    repeating-conic-gradient(from 3deg at 50% 26%, #7c2133 0 7.5deg, #6a1029 0 15deg);
 }
 
-.hand-card {
-  padding: 0;
-  border-radius: 0.625rem;
-  background: none;
-  transition: transform 120ms;
+.regicide .lobby[hidden] {
+  display: none;
 }
 
-/* Fora da vez não dá para escolher, mas a mão precisa continuar legível. */
-.hand-card:disabled {
-  opacity: 1;
-}
-
-.hand-card playing-card {
+.regicide .lobby > * {
   width: 100%;
+  max-width: 30rem;
 }
 
-.hand .card-value {
-  font-size: 2.75rem;
+.lobby h2 {
+  font-size: clamp(4rem, 19vw, 7rem);
 }
 
-.hand .card-suit {
-  font-size: 1.125rem;
-}
-
-.hand-card[aria-pressed="true"] {
-  outline: 3px solid var(--chalk);
-  outline-offset: 2px;
-  transform: translateY(-0.5rem);
-}
-
-.hand-card:hover:not(:disabled) {
-  background: none;
-}
-
-.table-status {
-  padding: 0.75rem 1rem;
-  border-radius: 0.625rem;
-  background: var(--stone-deep);
-}
-
-.entry {
+.lobby .seats {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: 0.5rem;
-}
-
-.players {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.5rem;
   padding: 0;
   list-style: none;
 }
 
-.players li {
+.lobby .seats li {
   display: grid;
-  align-content: start;
-  gap: 0.25rem;
-  padding: 0.75rem;
-  border: 2px solid transparent;
-  border-radius: 0.625rem;
-  overflow-wrap: anywhere;
-  background: var(--stone-deep);
+  align-content: end;
+  gap: 0.2rem;
+  aspect-ratio: 5 / 7;
+  min-width: 0;
+  padding: 0.5rem;
+  border-radius: 0.4rem;
+  font-size: 0.875rem;
+  box-shadow: inset 0 0 0 2px #ffffff2b;
 }
 
-.players .current {
-  border-color: var(--brass);
+.lobby .seats .taken {
+  background: var(--back);
+  box-shadow:
+    inset 0 0 0 2px var(--crest),
+    0 0.3rem 0.8rem #0009;
 }
 
-.orders {
+.lobby .seats :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lobby .seats span {
+  font-weight: 500;
+}
+
+.regicide .lobby input {
+  min-height: 3.25rem;
+  border: 0;
+  border-radius: 0.3rem;
+  font-size: 1rem;
+  color: inherit;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--iron);
+  user-select: text;
+}
+
+.lobby label {
   display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  min-height: 3.5rem;
+  gap: 0.4rem;
 }
 
-.piles {
+.lobby form,
+.lobby .invite {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.lobby .actions {
   display: flex;
-  gap: 1.5rem;
-  padding-top: 1rem;
-  border-top: 2px solid var(--stone-line);
-  color: var(--chalk-dim);
+  gap: 0.5rem;
 }
 
-@media (max-width: 40rem) {
-  .enemy {
-    --card-width: 7.5rem;
-    gap: 1rem;
+@media (min-width: 700px) and (min-aspect-ratio: 1) {
+  .regicide .lobby {
+    align-content: center;
+    padding-left: 8vw;
+    background:
+      linear-gradient(90deg, #12030b 30%, #12030b00),
+      repeating-conic-gradient(from 3deg at 74% 50%, #7c2133 0 7.5deg, #6a1029 0 15deg);
   }
 
-  .hand {
-    grid-template-columns: repeat(4, 1fr);
-    min-height: 0;
+  .lobby h2 {
+    font-size: min(7rem, 18vh);
   }
 
-  .hand .card-value {
-    margin-top: 0.75rem;
-    font-size: 2.25rem;
-  }
-
-  .hand .card-suit {
-    display: none;
-  }
-
-  .orders {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .orders p {
-    grid-column: 1 / -1;
-    min-height: 3em;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .life span,
-  .hand-card {
-    transition: none;
+  .lobby .seats li {
+    aspect-ratio: auto;
+    min-height: min(7rem, 20vh);
   }
 }

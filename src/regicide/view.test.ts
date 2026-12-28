@@ -11,6 +11,9 @@ const S = (value: number) => card('spades', value)
 const D = (value: number) => card('diamonds', value)
 const H = (value: number) => card('hearts', value)
 
+/** A view lê do diário só o histórico, que aqui não importa. */
+const journal = { id: 'partida', entries: [] }
+
 const solo = (hand: PlayingCard[], rest: Partial<GameState> = {}): GameState => ({
   ...newGame(1, seededRandom(1)),
   players: [{ hand, yieldedLastTurn: false }],
@@ -20,8 +23,8 @@ const solo = (hand: PlayingCard[], rest: Partial<GameState> = {}): GameState => 
 })
 
 const viewOf = (state: GameState, selected: readonly string[]) =>
-  toView(seenFrom(0, state, []), selected, {
-    attackPreview: previewAttack(state, selected),
+  toView(seenFrom(0, state, journal), selected, {
+    forecast: previewAttack(state, selected),
   })
 
 const previewOf = (state: GameState, ...cards: PlayingCard[]) =>
@@ -34,7 +37,7 @@ describe('escolher cartas', () => {
   const hand = [C(3), D(3), S(9), C(14)]
   const ids = (...cards: PlayingCard[]) => cards.map((c) => c.id)
   const toggleCard = (state: GameState, selected: readonly string[], cardId: string) =>
-    toggle(seenFrom(0, state, []).state, selected, cardId)
+    toggle(seenFrom(0, state, journal).state, selected, cardId)
 
   it('junta o que combina e desmarca no segundo toque', () => {
     const state = solo(hand)
@@ -79,22 +82,24 @@ describe('prévia da jogada', () => {
 describe('tela', () => {
   it('fora da vez, mostra a mão mas não oferece jogadas', () => {
     const state = newGame(2, seededRandom(1))
-    const view = toView(seenFrom(1, state, []), [], { names: ['Ana', 'Bia'] })
+    const view = toView(seenFrom(1, state, journal), [], { names: ['Ana', 'Bia'] })
     expect(view.hand).toHaveLength(7)
     expect(view).toMatchObject({ canSelect: false, canYield: false, hint: 'Vez de Ana.' })
   })
 
   it('só quem jogou o Coringa escolhe o próximo', () => {
     const state: GameState = { ...newGame(2, seededRandom(1)), phase: 'choose-next' }
-    const choosing = (seat: number) => toView(seenFrom(seat, state, []), []).choosingNext
+    const choosing = (seat: number) =>
+      toView(seenFrom(seat, state, journal), []).choosingNext
     expect([choosing(0), choosing(1)]).toEqual([true, false])
   })
 
   it('com vários jogadores, a vitória não tem medalha, mas é anunciada', () => {
     const state: GameState = { ...newGame(2, seededRandom(1)), status: 'won' }
-    expect(toView(seenFrom(0, state, []), []).ending).toBe(
-      'Vitória! Os doze nobres caíram.',
-    )
+    expect(toView(seenFrom(0, state, journal), []).ending).toEqual({
+      title: 'Vitória',
+      text: 'Os doze nobres caíram, e o castelo é de vocês.',
+    })
   })
 
   it('ao sofrer dano, só confirma quando o ataque está coberto', () => {
@@ -115,7 +120,31 @@ describe('tela', () => {
 
   it('diz qual medalha a vitória rendeu', () => {
     const won = solo([], { status: 'won', castle: [], soloJesters: 1 })
-    expect(viewOf(won, []).ending).toContain('prata')
+    expect(viewOf(won, []).ending.text).toContain('prata')
+  })
+
+  it('a carta que outro jogou chega pronta para a tela, inclusive o Coringa', () => {
+    const table = newGame(3, seededRandom(1))
+    const played = { type: 'cards-played', player: 0, cards: [jester(1)] } as const
+    const seen = seenFrom(1, table, { id: 'partida', entries: [[], [played]] })
+    const { moves } = toView(seen, [])
+    expect(moves[0]).toMatchObject({ cards: [{ suit: 'jester', name: 'Coringa' }] })
+    expect(JSON.stringify(moves)).not.toContain('null')
+  })
+
+  it('sem ver o baralho, explica o poder dos naipes escolhidos', () => {
+    const previewWith = (...hand: PlayingCard[]) =>
+      toView(
+        seenFrom(0, solo(hand), journal),
+        hand.map(({ id }) => id),
+      ).preview
+    expect(previewWith(C(4), S(4))).toBe(
+      'Ataque de 8. Paus dobram o dano. Espadas tiram 8 do ataque do inimigo.',
+    )
+    expect(previewWith(D(5))).toBe(
+      'Ataque de 5. Ouros não têm poder contra este inimigo.',
+    )
+    expect(previewWith(jester(1))).toContain('acaba com a imunidade')
   })
 
   it('nunca usa null, que o Datastar leria como remover a chave', () => {

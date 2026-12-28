@@ -1,10 +1,12 @@
+import './castle-table'
 import './regicide.css'
+import { deviceControls, endingScreen, setupGameScreen } from '../components/game-screen'
 import { linkCopier } from '../copy-link'
+import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
 import { canConnect } from '../net/host-room'
 import { linkTo } from '../net/room-link'
 import { rocket } from '../vendor/datastar-rocket.js'
-import { board } from './board'
 import type { Command } from './engine'
 import type { SeatMatch } from './seat'
 import { commandFor, toggleCard } from './selection'
@@ -18,28 +20,44 @@ import {
   type SessionHandlers,
   type TableSession,
 } from './table-session'
-import { lobbyPlayers, matchPlayers, REFUSAL_TEXT, STATUS_TEXT } from './table-view'
-import { toView } from './view'
+import {
+  lobbyPlayers,
+  lobbySeats,
+  matchPlayers,
+  REFUSAL_TEXT,
+  STATUS_TEXT,
+} from './table-view'
+import { type GameView, toView } from './view'
 
 const NAME_KEY = 'player:name'
+
+/** O que a tela lê enquanto a partida não começa. */
+const WAITING: Pick<GameView, 'status' | 'history' | 'ending'> = {
+  status: 'playing',
+  history: [],
+  ending: { title: '', text: '' },
+}
 
 /** A mesa de 2 a 4 jogadores. Sem `room`, este navegador a conduz. */
 rocket('regicide-table', {
   mode: 'light',
   props: ({ string }) => ({ room: string }),
-  setup: ({ $$, props, action, cleanup }) => {
+  setup: ({ $$, props, action, cleanup, host: element }) => {
+    const screen = setupGameScreen({ $$, action, host: element })
     const hosting = props.room === ''
     let session: TableSession | null = null
     let match: SeatMatch | null = null
     let players: readonly TablePlayer[] = []
     let selected: readonly string[] = []
 
+    $$.view = WAITING
     $$.hosting = hosting
     $$.stage = 'waiting'
     $$.needs_name = false
     $$.closing = false
     $$.player_name = localStorage.getItem(NAME_KEY) ?? ''
     $$.players = []
+    $$.seats = lobbySeats([])
     $$.link = ''
     $$.status = ''
     $$.notice = ''
@@ -63,13 +81,18 @@ rocket('regicide-table', {
         inspectReceived(update)
         if (update.stage === 'playing') {
           // Alguém pode só ter saído ou voltado: a escolha em andamento continua.
-          if (update.match.entries.length !== match?.entries.length) selected = []
+          const sameTurn =
+            update.match.id === match?.id &&
+            update.match.entries.length === match.entries.length
+          if (!sameTurn) selected = []
           match = update.match
           players = update.players
-          show()
+          // Quem conduz a mesa começou outra partida.
+          if ($$.ended && match.state.status === 'playing') screen.renew(show)
+          else show()
         }
         if (update.stage === 'lobby')
-          $$.players = lobbyPlayers(update.players, update.seat)
+          $$.seats = lobbySeats(lobbyPlayers(update.players, update.seat))
         $$.needs_name = update.stage === 'lobby' && update.seat === -1
         $$.stage = update.stage
       },
@@ -102,7 +125,10 @@ rocket('regicide-table', {
       $$.needs_name = false
       return host(name)
     })
-    action('start', () => request({ type: 'start' }))
+    action('start', () => {
+      screen.closeMenu()
+      return request({ type: 'start' })
+    })
     // Encerrar acaba com a partida de todos, então pede um segundo clique.
     action('closeTable', () => {
       if (!$$.closing) {
@@ -145,101 +171,109 @@ rocket('regicide-table', {
     else $$.needs_name = true
   },
   render: ({ html }) => html`
-    <main class="table">
-      <header class="masthead">
-        <h1>Regicide</h1>
-        <div class="masthead-actions">
-          <a class="button-link quiet" href="#">Outros jogos</a>
-          <button
-            type="button"
-            class="quiet"
-            data-show="$$hosting && $$link"
-            data-on:click="@closeTable()"
-            data-on:blur="$$closing = false"
-            data-text="$$closing ? 'Encerrar para todos?' : 'Encerrar mesa'"
-          ></button>
-        </div>
-      </header>
+    <main class="regicide game-screen">
+      <h1 class="sr-only">Regicide com amigos</h1>
+      <castle-table
+        class="full-table"
+        data-attr:view="$$view"
+        data-attr:players="$$players"
+        data-attr:notice="$$notice"
+        data-on:toggle="@toggle(evt.detail.cardId)"
+        data-on:confirm="@confirm()"
+        data-on:aside="@yieldTurn()"
+        data-on:next="@chooseNext(evt.detail.player)"
+        data-on:menu="@openMenu()"
+        data-on:over="@end()"
+      ></castle-table>
+      <p
+        class="table-status"
+        role="status"
+        data-show="$$stage === 'playing' && $$status"
+        data-text="$$status"
+      ></p>
 
-      <p class="table-status" role="status" data-show="$$status" data-text="$$status"></p>
-
-      <form
-        class="entry"
-        data-show="$$needs_name"
-        data-on:submit="evt.preventDefault(); @enter(el.elements.player.value)"
-      >
-        <label>
-          Seu nome
-          <input name="player" maxlength="20" autocomplete="nickname" data-attr:value="$$player_name" />
-        </label>
-        <button class="primary" data-text="$$hosting ? 'Criar mesa' : 'Entrar na mesa'"></button>
-      </form>
-
-      <section class="sharing" aria-label="Convite" data-show="$$link && $$stage === 'lobby'">
-        <label>
-          Link para convidar até três pessoas
-          <input readonly data-attr:value="$$link" />
-        </label>
-        <button type="button" class="primary" data-on:click="@copyLink()">Copiar link</button>
-        <p role="status" data-show="$$copy_notice" data-text="$$copy_notice"></p>
-      </section>
-
-      <p role="status" data-show="$$notice" data-text="$$notice"></p>
-
-      <ul class="players" aria-label="Jogadores" data-show="$$players.length > 0 && $$stage !== 'closed'">
-        <template data-for="player in $$players">
-          <li data-class:current="player.current">
-            <strong data-text="player.name"></strong>
-            <span data-text="player.cards"></span>
-            <span data-text="player.note"></span>
+      ${endingScreen(
+        html,
+        html`<div class="actions">
             <button
               type="button"
               class="primary"
-              data-show="$$view?.choosingNext"
-              data-on:click="@chooseNext(player.seat)"
-            >Joga agora</button>
-          </li>
-        </template>
-      </ul>
+              data-attr:hidden="!$$hosting"
+              data-on:click="@start()"
+            >Jogar de novo</button>
+            <a class="button-link quiet" href="#">Outros jogos</a>
+          </div>
+          <p data-attr:hidden="$$hosting">Quem criou a mesa pode começar outra.</p>`,
+      )}
 
-      <section class="orders" data-show="$$stage === 'lobby' && !$$needs_name">
-        <p data-text="$$hosting ? 'Comece quando todos tiverem entrado. São de 2 a 4 jogadores.' : 'Você está na mesa. A partida começa quando quem a criou quiser.'"></p>
-        <button
-          type="button"
-          class="primary"
-          data-show="$$hosting"
-          data-attr:disabled="$$players.length < 2"
-          data-on:click="@start()"
-        >Começar</button>
+      <section class="lobby" aria-label="Antes da partida" data-attr:hidden="$$stage === 'playing'">
+        <h2>Regicide</h2>
+        <p role="status" data-attr:hidden="!$$status" data-text="$$status"></p>
+        <p data-attr:hidden="$$stage !== 'closed'">
+          A partida já começou sem você. Peça para entrar na próxima mesa.
+        </p>
+
+        <form
+          data-attr:hidden="!$$needs_name"
+          data-on:submit="evt.preventDefault(); @enter(el.elements.player.value)"
+        >
+          <label>
+            Seu nome
+            <input name="player" maxlength="20" autocomplete="nickname" data-attr:value="$$player_name" />
+          </label>
+          <button class="primary" data-text="$$hosting ? 'Criar mesa' : 'Entrar na mesa'"></button>
+        </form>
+
+        <ul class="seats" aria-label="Lugares na mesa" data-attr:hidden="$$stage !== 'lobby'">
+          <template data-for="seat in $$seats">
+            <li data-class:taken="seat.name !== ''">
+              <strong data-text="seat.name || 'Livre'"></strong>
+              <span data-text="seat.note"></span>
+            </li>
+          </template>
+        </ul>
+
+        <div class="invite" data-attr:hidden="!$$link || $$stage !== 'lobby'">
+          <label>
+            Link para convidar até três pessoas
+            <input readonly data-attr:value="$$link" />
+          </label>
+          <button type="button" class="quiet" data-on:click="@copyLink()">Copiar link</button>
+          <p role="status" data-attr:hidden="!$$copy_notice" data-text="$$copy_notice"></p>
+        </div>
+
+        <p
+          data-attr:hidden="$$stage !== 'lobby' || $$needs_name"
+          data-text="$$hosting ? 'Comece quando todos tiverem entrado. São de 2 a 4 jogadores.' : 'Você está na mesa. A partida começa quando quem a criou quiser.'"
+        ></p>
+        <p role="alert" data-attr:hidden="!$$notice" data-text="$$notice"></p>
+        <div class="actions">
+          <button
+            type="button"
+            class="primary"
+            data-attr:hidden="!$$hosting || $$stage !== 'lobby'"
+            data-attr:disabled="$$seats.filter((seat) => seat.name !== '').length < 2"
+            data-on:click="@start()"
+          >Começar</button>
+          <a class="button-link quiet" href="#">Outros jogos</a>
+        </div>
       </section>
 
-      <p data-show="$$stage === 'closed'">
-        A partida já começou sem você. Peça para entrar na próxima mesa.
-      </p>
-
-      <template data-if="$$stage === 'playing'">
-        <div class="board">
-          ${board(html, {
-            orders: html`
-              <button
-                type="button"
-                class="quiet"
-                data-attr:disabled="!$$view.canYield"
-                data-on:click="@yieldTurn()"
-              >Passar a vez</button>
-            `,
-            ending: html`
-              <button
-                type="button"
-                class="primary"
-                data-show="$$hosting"
-                data-on:click="@start()"
-              >Jogar de novo</button>
-              <p data-show="!$$hosting">Quem criou a mesa pode começar outra.</p>
-            `,
-          })}
-        </div>
-      </template>
+      <dialog class="menu" aria-label="Menu da mesa" data-on:close="@unpause()">
+        <h2>Mesa</h2>
+        <button type="button" class="primary" data-on:click="@closeMenu()">Voltar à partida</button>
+        ${deviceControls(html)}
+        <button
+          type="button"
+          class="quiet"
+          data-attr:hidden="!$$hosting"
+          data-on:click="@closeTable()"
+          data-on:blur="$$closing = false"
+          data-text="$$closing ? 'Encerrar para todos?' : 'Encerrar mesa'"
+        ></button>
+        <a class="button-link quiet" href="#">Outros jogos</a>
+        ${historyPanel(html)}
+      </dialog>
     </main>
   `,
 })

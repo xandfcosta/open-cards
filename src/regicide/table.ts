@@ -174,7 +174,7 @@ export const createTable = (setup: TableSetup): Table => {
       return {
         stage: 'playing',
         players: players(),
-        match: seenFrom(seat, match.moment.state, match.journal.entries),
+        match: seenFrom(seat, match.moment.state, match.journal),
       }
     },
   }

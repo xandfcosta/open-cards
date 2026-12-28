@@ -1,4 +1,5 @@
 import type { GuestStatus } from '../net/table-room'
+import { MAX_PLAYERS } from './engine'
 import type { SeatState } from './seat'
 import type { TablePlayer, TableRejection } from './table'
 import { countCards } from './view'
@@ -23,6 +24,19 @@ export const lobbyPlayers = (
     current: false,
   }))
 
+export interface SeatView {
+  /** Vazio quando o lugar está livre. */
+  readonly name: string
+  readonly note: string
+}
+
+/** Os quatro lugares da mesa, ocupados ou não. */
+export const lobbySeats = (players: readonly PlayerView[]): SeatView[] =>
+  Array.from({ length: MAX_PLAYERS }, (_, seat) => ({
+    name: players[seat]?.name ?? '',
+    note: players[seat]?.note ?? '',
+  }))
+
 export const matchPlayers = (
   players: readonly TablePlayer[],
   { seat, status, current, players: seats }: SeatState,
@@ -31,6 +45,7 @@ export const matchPlayers = (
     const isCurrent = status === 'playing' && player.seat === current
     return {
       ...player,
+      name: player.seat === seat ? 'Você' : player.name,
       cards: countCards(seats[player.seat]?.cardCount ?? 0),
       note: player.note || (isCurrent ? 'Na vez' : ''),
       current: isCurrent,

@@ -1,0 +1,66 @@
+# Open Cards
+
+Um hub de jogos de cartas no navegador, feito para testar até onde vai o **multiplayer sem servidor
+próprio**. Os aparelhos dos jogadores se conectam direto uns aos outros, e o site é só um conjunto de
+arquivos estáticos.
+
+**Jogue em https://xandfcosta.github.io/open-cards/**
+
+## Jogos
+
+| Jogo | Jogadores | Entre aparelhos |
+|---|---|---|
+| **Scoundrel** | 1 | transmite a partida ao vivo para quem abrir o link |
+| **Regicide** | 1 | – |
+| **Regicide com amigos** | 2 a 4 | cooperativo, cada um no seu aparelho, por um link de convite |
+
+## Como funciona sem servidor
+
+1. Quem cria a mesa recebe um link com a identidade da sala.
+2. Quem abre o link encontra a mesa por servidores públicos, que servem só para os aparelhos se acharem.
+3. A partir daí, a conexão é direta, por WebRTC.
+
+A partida roda no navegador de quem criou a mesa. Os outros enviam pedidos, como jogar uma carta, e
+recebem só o que podem ver: a mão alheia e a ordem do baralho não saem daquele navegador.
+
+Cada partida é guardada como uma sequência de **eventos**, e o estado é refeito a partir deles. É isso que
+permite recarregar a página sem perder a partida e ver o histórico de jogadas.
+
+### Limites
+
+- Se quem criou a mesa fechar a página, os outros esperam até a pessoa voltar.
+- Quem criou a mesa consegue ver o baralho pelas ferramentas do navegador. Jogue com quem você confia.
+- Algumas redes bloqueiam a conexão direta. Não há servidor de retransmissão (TURN) para contornar isso.
+
+## Stack
+
+| Peça | Uso |
+|---|---|
+| [TypeScript](https://www.typescriptlang.org/) | regras dos jogos, telas e rede |
+| [Vite](https://vite.dev/) | desenvolvimento e build |
+| [Datastar](https://data-star.dev/) com Rocket (beta) | telas reativas em componentes web |
+| [Trystero](https://github.com/dmotz/trystero) | conexão entre navegadores por WebRTC, com relays Nostr públicos para o encontro |
+| [Vitest](https://vitest.dev/) | testes das regras, dos eventos e do que cada jogador pode ver |
+| [Biome](https://biomejs.dev/) | formatação e lint |
+| GitHub Actions e GitHub Pages | verificação e publicação da `main` |
+
+## Desenvolvimento
+
+Requer Node.js 26 e pnpm 12.
+
+```sh
+pnpm install
+pnpm dev            # http://localhost:5173
+pnpm verify         # lint, tipos, testes e build
+```
+
+O WebRTC do Trystero exige HTTPS ou localhost. Para testar em outro aparelho, com o
+[Tailscale](https://tailscale.com/) instalado nos dois, rode `pnpm dev:tailscale` junto com o `pnpm dev`.
+
+A organização do código e as regras do projeto estão em [CLAUDE.md](CLAUDE.md), e o vocabulário, em
+[CONTEXT.md](CONTEXT.md).
+
+## Créditos
+
+Scoundrel é de Zach Gage e Kurt Bieg. Regicide é da Badgers from Mars. Este é um projeto de estudo, sem
+vínculo com os autores.

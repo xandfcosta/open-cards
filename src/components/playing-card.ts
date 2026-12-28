@@ -8,12 +8,13 @@ const GLYPHS = {
   spades: asText('♠'),
   diamonds: asText('♦'),
   hearts: asText('♥'),
+  jester: asText('★'),
 }
 
 rocket('playing-card', {
   mode: 'light',
   props: ({ oneOf, string, number }) => ({
-    suit: oneOf('clubs', 'spades', 'diamonds', 'hearts'),
+    suit: oneOf('clubs', 'spades', 'diamonds', 'hearts', 'jester'),
     rank: string,
     value: number,
   }),

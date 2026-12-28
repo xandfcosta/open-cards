@@ -48,10 +48,11 @@ rocket('scoundrel-game', {
       <header class="masthead">
         <h1>Scoundrel</h1>
         <div class="masthead-actions">
+          <a class="button-link quiet" href="#">Outros jogos</a>
           <button
             type="button"
             class="quiet"
-            data-show="!$$sharing"
+            data-attr:disabled="$$sharing"
             data-on:click="@share()"
           >Transmitir</button>
           <button type="button" class="quiet" data-on:click="@restart()">Nova partida</button>

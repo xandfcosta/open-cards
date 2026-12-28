@@ -55,6 +55,15 @@ describe('partida guardada', () => {
     expect(matches.open().journal).toEqual(second.journal)
   })
 
+  it('consultar a partida guardada não começa nem grava nada', () => {
+    const storage = memory()
+    const matches = savedMatches(KEY, scoundrel.rules, storage)
+    expect(matches.saved()).toBeNull()
+    expect(storage.getItem(KEY)).toBeNull()
+    const match = matches.open()
+    expect(matches.saved()).toEqual(match.moment)
+  })
+
   it.each([
     ['texto quebrado', '{'],
     ['outro formato', JSON.stringify({ format: 0, journal: { id: 'x', entries: [] } })],

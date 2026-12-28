@@ -11,6 +11,12 @@ importers:
       '@fontsource-variable/familjen-grotesk':
         specifier: ^6.0.1
         version: 6.0.1
+      '@fontsource-variable/schibsted-grotesk':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/big-shoulders-display':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/jacquard-24':
         specifier: ^6.0.0
         version: 6.0.0
@@ -104,6 +110,12 @@ packages:
 
   '@fontsource-variable/familjen-grotesk@6.0.1':
     resolution: {integrity: sha512-fvXlAYb8KmmoxuDZdSZJ9cbRkh74eoymKKFHz4VouejAL5Ajvpas4pgMWZWe8DaMO/dWox9M2/0zP0nBIqzexg==}
+
+  '@fontsource-variable/schibsted-grotesk@6.0.1':
+    resolution: {integrity: sha512-zFRV+tYg8CNX9I22UvAG/RGOj+oeobfH2DeyVcyoDWvsiXXjpPx/hs0glx5LDWc3kAB99RvncrB5gG2yJfv+pw==}
+
+  '@fontsource/big-shoulders-display@6.0.1':
+    resolution: {integrity: sha512-sOfDjyGzTFQNw+x8kno8a7taaMaAHOKpsToHu5kW9q1IIJIi5+u83uj2R9JsBWJseqNTxQJR4I4nHqefNhJHlw==}
 
   '@fontsource/jacquard-24@6.0.0':
     resolution: {integrity: sha512-8u8EC81bieVHzbQtH5VbWdVqmYaWZtR4mh1pC3/aw7HwhO/kGc4iMfgy7lyCshLwzHNsr3ko0V1JnzqoL4a5NA==}
@@ -692,6 +704,10 @@ snapshots:
     optional: true
 
   '@fontsource-variable/familjen-grotesk@6.0.1': {}
+
+  '@fontsource-variable/schibsted-grotesk@6.0.1': {}
+
+  '@fontsource/big-shoulders-display@6.0.1': {}
 
   '@fontsource/jacquard-24@6.0.0': {}
 

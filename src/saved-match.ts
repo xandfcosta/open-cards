@@ -1,5 +1,12 @@
 import { seededRandom } from './cards'
-import { type Journal, type Match, type Rules, resumeMatch, startMatch } from './journal'
+import {
+  type Journal,
+  type Match,
+  type Moment,
+  type Rules,
+  resumeMatch,
+  startMatch,
+} from './journal'
 
 /** Aumente quando um evento mudar de formato: partidas guardadas no anterior são ignoradas. */
 const FORMAT = 1
@@ -10,6 +17,8 @@ interface Saved<Event> {
 }
 
 export interface SavedMatches<State, Command, Event, Reason extends string> {
+  /** A partida guardada, se houver uma que sirva. Só consulta: não começa nem grava nada. */
+  saved(): Moment<State, Event> | null
   /** Continua a partida guardada ou, se não houver uma que sirva, começa outra. */
   open(): Match<State, Command, Event, Reason>
   /** Começa outra partida no lugar da guardada. */
@@ -71,6 +80,7 @@ export const savedMatches = <State, Command, Event, Reason extends string>(
   }
 
   return {
+    saved: () => load()?.moment ?? null,
     open: () => {
       const match = load()
       return match ? saving(match) : restart()

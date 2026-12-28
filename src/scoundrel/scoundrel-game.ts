@@ -1,15 +1,15 @@
 import { inspectMatch } from '../inspection'
-import { savedMatches } from '../saved-match'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { board } from './board'
-import { type Command, type FightMode, rules } from './engine'
+import type { Command, FightMode } from './engine'
+import { scoundrelMatches } from './matches'
 import { setupSharing, sharingPanel } from './sharing-panel'
 import { toBroadcast, toView } from './view'
 
 rocket('scoundrel-game', {
   mode: 'light',
   setup: ({ $$, action, cleanup }) => {
-    const matches = savedMatches('scoundrel:match', rules)
+    const matches = scoundrelMatches()
     let match = matches.open()
     const sharing = setupSharing({ $$, action, cleanup })
 

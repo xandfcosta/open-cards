@@ -59,7 +59,9 @@ export interface TableSetup {
   /** Quem conduz a mesa vem primeiro. */
   readonly seats: readonly [Seat, ...Seat[]]
   readonly started: boolean
-  matchesFor(playerCount: number): SavedMatches<GameState, Move, GameEvent, Rejection>
+  matchesFor(
+    playerCount: number,
+  ): Pick<SavedMatches<GameState, Move, GameEvent, Rejection>, 'open' | 'restart'>
   /** Algo mudou para alguém: hora de guardar a mesa e enviar as atualizações. */
   onChange(): void
 }

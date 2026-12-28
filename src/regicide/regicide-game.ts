@@ -1,12 +1,12 @@
 import './regicide.css'
 import { inspectMatch } from '../inspection'
-import { savedMatches } from '../saved-match'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { board } from './board'
-import { type Command, rulesFor } from './engine'
+import type { Command } from './engine'
 import { previewAttack } from './preview'
 import { seenFrom } from './seat'
 import { commandFor, toggleCard } from './selection'
+import { soloMatches } from './solo-matches'
 import { toView } from './view'
 
 /** O jogo solo tem um lugar só. */
@@ -15,7 +15,7 @@ const SEAT = 0
 rocket('regicide-game', {
   mode: 'light',
   setup: ({ $$, action }) => {
-    const matches = savedMatches('regicide:solo-match', rulesFor(1))
+    const matches = soloMatches()
     let match = matches.open()
     let selected: readonly string[] = []
 

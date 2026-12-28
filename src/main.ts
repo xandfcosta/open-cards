@@ -2,7 +2,7 @@ import '@fontsource/jacquard-24'
 import '@fontsource-variable/familjen-grotesk'
 import './styles.css'
 import './components/playing-card'
-import './game-menu'
+import './hub/game-menu'
 import './regicide/regicide-game'
 import './regicide/regicide-table'
 import './scoundrel/scoundrel-game'
@@ -40,7 +40,7 @@ const screenFor = (hash: string): HTMLElement => {
     case '#regicide-table':
       return openRegicide('regicide-table')
     default:
-      return open('game-menu', 'Jogos de cartas')
+      return open('game-menu', 'Open Cards')
   }
 }
 

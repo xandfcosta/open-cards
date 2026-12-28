@@ -42,16 +42,6 @@
   gap: 0.5rem;
 }
 
-.menu {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 1rem;
-}
-
-.menu strong {
-  font: 400 2.5rem / 1 var(--display);
-}
-
 .sharing {
   display: grid;
   grid-template-columns: 1fr auto auto;
@@ -361,20 +351,6 @@ button:hover:not(:disabled) {
 .primary:hover:not(:disabled),
 .choices [data-fight="weapon"]:hover:not(:disabled) {
   background: #f0c566;
-}
-
-.menu-item {
-  display: grid;
-  gap: 0.5rem;
-  padding: 1.5rem;
-  border-radius: 0.625rem;
-  text-decoration: none;
-  color: var(--chalk);
-  background: var(--stone-deep);
-}
-
-.menu-item:hover {
-  background: var(--ink);
 }
 
 .watching .slot {

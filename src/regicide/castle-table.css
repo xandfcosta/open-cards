@@ -13,7 +13,7 @@ castle-table .board {
     "tavern throne discard" minmax(0, 1fr)
     "foe foe foe" 3.4rem
     "played played played" 4.4rem
-    "words words words" 3.2rem
+    "words words words" 3.8rem
     "hand hand hand" 8.6rem
     "orders orders orders" 3.25rem / 4.2rem minmax(0, 1fr) 4.2rem;
   gap: 0.5rem 0.6rem;

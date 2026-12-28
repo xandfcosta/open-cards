@@ -21,10 +21,11 @@ arquivos estáticos.
 3. A partir daí, a conexão é direta, por WebRTC.
 
 A partida roda no navegador de quem criou a mesa. Os outros enviam pedidos, como jogar uma carta, e
-recebem só o que podem ver: a mão alheia e a ordem do baralho não saem daquele navegador.
+recebem só o que podem ver: durante a partida, a mão alheia e a ordem do baralho não saem daquele navegador.
 
 Cada partida é guardada como uma sequência de **eventos**, e o estado é refeito a partir deles. É isso que
-permite recarregar a página sem perder a partida e ver o histórico de jogadas.
+permite recarregar a página sem perder a partida, ver o histórico de jogadas e rever partidas passadas na mesma
+mesa. Elas ficam só no navegador de cada um. Entre amigos, a partida completa vai a todos quando termina.
 
 ### Limites
 

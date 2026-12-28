@@ -28,7 +28,10 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 | `src/regicide/table.ts` | a mesa: quem está sentado, a partida e o que cada um recebe | tela, rede |
 | `src/regicide/table-session.ts` | liga a mesa à rede, para quem a conduz e para os convidados | regra do jogo, tela |
 | `src/scoundrel/sharing.ts` | a transmissão: abrir, reabrir e encerrar a sala | tela |
-| `src/saved-match.ts` | a partida guardada no navegador de quem a conduz | um jogo específico, tela |
+| `src/saved-match.ts` | a partida atual, guardada no navegador de quem a conduz | um jogo específico, tela |
+| `src/match-archive.ts` | as partidas passadas, no IndexedDB deste navegador | um jogo específico, tela |
+| `src/<jogo>/past-game.ts` | o que se vê de uma partida passada, refeita do diário | tela, rede |
+| `src/past` | os números e o histórico de cada jogo, e a tela que revê uma partida | regra do jogo |
 | `src/hub` | a escolha do jogo, a partida que dá para continuar e a página de regras de cada jogo | regra do jogo |
 | `src/net` | conexão entre navegadores | regra do jogo |
 | `src/vendor` | Datastar 1.0.5 com Rocket beta, cópia oficial | não edite |
@@ -53,15 +56,17 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 - O evento é o fato completo: diz quais cartas foram compradas, e não só quantas. `replay` refaz a
   partida sem as regras, então mudar uma regra não altera partidas antigas.
 - O diário guarda eventos, e nunca o estado nem o comando. Evento gravado não muda.
-- O evento completo revela o baralho e as mãos. O diário não sai do navegador de quem conduz a partida.
-- Mudou o formato de um evento? Aumente `FORMAT` em `saved-match.ts`, para que partidas guardadas no
-  formato antigo sejam ignoradas.
+- O evento completo revela o baralho e as mãos. Até o fim da partida, o diário não sai do navegador de quem a
+  conduz. No Regicide, depois do fim ele vai a cada jogador da mesa, para que todos possam revê-la.
+- Mudou o formato de um evento? Aumente `FORMAT` em `saved-match.ts`: a partida atual no formato antigo é
+  ignorada. As passadas somem da lista, então converta-as em `match-archive.ts` na mesma mudança.
 
 **O que cada um pode ver**
 - Pela rede só passa o que quem recebe pode ver. Esconder na tela não basta: ordem do baralho, mão
   alheia e semente não são enviadas.
-- Evento completo não é enviado a ninguém. No Regicide, só o resultado de `seenFrom` pode ir a um jogador:
-  quem não comprou sabe quantas cartas saíram, e não quais.
+- Durante a partida, evento completo não é enviado a ninguém. No Regicide, só o resultado de `seenFrom` pode ir
+  a um jogador: quem não comprou sabe quantas cartas saíram, e não quais.
+- Rever uma partida sem fim mostra só a própria mão, mesmo a quem conduz a mesa.
 - No Scoundrel, a view leva em `moves` os fatos que se veem na mesa, para quem assiste também ver as
   cartas andarem. `game-started` fica de fora, porque revela o baralho.
 - Evento novo que revele segredo entra no filtro de `seat.ts` e no teste de sigilo.

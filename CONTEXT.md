@@ -11,6 +11,8 @@ Os termos do projeto, com um sentido só cada. Use estes no código, na tela e n
 - **Jogada** (`step`): um comando aceito e todos os eventos que ele causou. A número 0 é a preparação.
 - **Diário** (`journal`): os eventos de uma partida, separados por jogada. Basta para refazê-la inteira, e
   revela tudo, inclusive o baralho e as mãos.
+- **Partida passada** (`past match`): uma partida guardada neste navegador, terminada ou não. Revê-la é refazer a
+  mesa de cada jogada a partir do diário.
 - **Lugar** (`seat`): a posição de um jogador na mesa, a partir de 0. O que ele vê é a partida vista do lugar.
 - **Histórico** (`history`): o que aconteceu em cada jogada, em texto, como um lugar ou um espectador pode ver.
 - **Mesa** (`table`): as pessoas sentadas e a partida delas. Roda no navegador de quem a criou, que a conduz (`host`).

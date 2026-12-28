@@ -16,7 +16,6 @@
 .full-table .danger,
 .full-table canvas,
 .full-table .effects {
-  perspective: 70rem;
   position: absolute;
   inset: 0;
   pointer-events: none;

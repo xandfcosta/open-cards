@@ -106,9 +106,10 @@ export const createCardMat = <Card extends { readonly id: string }>({
   const pace = (ms: number): number => (calm.matches ? 0 : ms)
   const boxOf = (place: HTMLElement): DOMRect => boxes.get(place) ?? new DOMRect()
 
+  // Em pixels inteiros, para a borda e o texto da carta parada ficarem nítidos.
   const at = ({ x, y }: Point, scale = 1, turn = 0): Spot => ({
-    x: x - size.width / 2,
-    y: y - size.height / 2,
+    x: Math.round(x - size.width / 2),
+    y: Math.round(y - size.height / 2),
     scale,
     turn,
   })
@@ -171,8 +172,8 @@ export const createCardMat = <Card extends { readonly id: string }>({
         for (const shake of el.getAnimations()) shake.cancel()
       for (const el of [...places, slot]) boxes.set(el, el.getBoundingClientRect())
       const box = boxOf(slot)
-      const width = Math.min(box.width, box.height * CARD_RATIO)
-      size = { width, height: width / CARD_RATIO }
+      const width = Math.floor(Math.min(box.width, box.height * CARD_RATIO))
+      size = { width, height: Math.floor(width / CARD_RATIO) }
       cards.style.setProperty('--card-width', `${size.width}px`)
       cards.style.setProperty('--card-height', `${size.height}px`)
     },

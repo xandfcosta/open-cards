@@ -55,8 +55,12 @@ table-card .flip {
   transition: transform 360ms;
 }
 
+/*
+ * A perspectiva só existe durante a virada. Com ela, a placa de vídeo suaviza a borda de cada bloco
+ * da carta parada, e o fundo aparece por uma emenda de um pixel.
+ */
 table-card[face-down] .flip {
-  transform: rotateY(180deg);
+  transform: perspective(70rem) rotateY(180deg);
 }
 
 table-card :is(.front, .reverse) {

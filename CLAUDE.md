@@ -14,6 +14,10 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 | `src/regicide/seat.ts` | o que cada jogador pode saber da partida | texto, tela, rede |
 | `src/regicide/request.ts` | a entrada dos pedidos que chegam pela rede | regra do jogo, tela |
 | `src/<jogo>/view.ts` | o que a tela mostra, calculado dos eventos e do estado | tela, rede |
+| `src/components` | peças Rocket que servem a qualquer jogo: carta, barra de vida, monte, marcas do turno | regra ou texto de um jogo |
+| `src/effects` | som, faíscas, sequências de animação e troca de tela | um jogo específico |
+| `src/scoundrel/dungeon-table.ts` | a mesa do Scoundrel, igual para quem joga e para quem assiste | o motor, a rede |
+| `src/scoundrel/stage.ts` | as cartas em cima da mesa: o lugar de cada uma e o gesto de cada fato | decidir qualquer coisa |
 | `src/<jogo>/*-game.ts` | componente do Rocket: liga a partida à tela | regra do jogo |
 | `src/journal.ts` | diário da partida, comum aos jogos | um jogo específico |
 | `src/regicide/table.ts` | a mesa: quem está sentado, a partida e o que cada um recebe | tela, rede |
@@ -53,6 +57,8 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
   alheia e semente não são enviadas.
 - Evento completo não é enviado a ninguém. No Regicide, só o resultado de `seenFrom` pode ir a um jogador:
   quem não comprou sabe quantas cartas saíram, e não quais.
+- No Scoundrel, a view leva em `moves` os fatos que se veem na mesa, para quem assiste também ver as
+  cartas andarem. `game-started` fica de fora, porque revela o baralho.
 - Evento novo que revele segredo entra no filtro de `seat.ts` e no teste de sigilo.
 - No Regicide, pedido da rede só chega ao motor por `answerRequest`. O jogador é o dono da conexão, e nunca
   quem a mensagem diz ser. A recusa volta com o motivo.
@@ -67,6 +73,20 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
   signal sem avisar. Os campos dentro de `$$view` são tipos do TypeScript e seguem em `camelCase`.
 - Botão que perde a função fica no lugar, desativado. Se sumisse, outro iria para baixo do cursor.
 - O que falhou aparece ao lado de quem pediu, em português e dizendo o que fazer.
+
+**Componentes e animação**
+- O que serve a mais de um jogo é componente Rocket em `src/components`: recebe propriedades, avisa por
+  evento e não conhece regra.
+- A ação de um componente não pode ter o nome de um evento que ele emite: `@avoid` ouvido no elemento
+  chamaria a ação dele mesmo, em laço.
+- Não ponha componente dentro de `data-if`: ele para de receber atualizações.
+- Só se anima `transform`, `opacity`, `translate`, `scale` e `rotate`. O resto refaz layout ou pintura a cada quadro.
+- A posição das coisas é medida com a mesa parada, e nunca no meio de uma animação.
+- Camada `position: fixed` não fica dentro de algo que se move: ela passaria a ter o tamanho dele.
+- A animação conta o que já aconteceu e nunca segura a próxima jogada. View transition trava os toques,
+  então só serve para trocar de tela.
+- Respeite `prefers-reduced-motion`.
+- `src/styles.css` fica em `@layer base`, para nunca vencer o CSS de um jogo.
 
 **Rede**
 - O WebRTC do Trystero exige HTTPS ou localhost. Para outro aparelho, use `pnpm dev:tailscale`.

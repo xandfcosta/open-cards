@@ -7,6 +7,7 @@ import './regicide/regicide-game'
 import './regicide/regicide-table'
 import './scoundrel/scoundrel-game'
 import './scoundrel/scoundrel-mirror'
+import { changeScreen, type SharedPiece } from './effects/screen-change'
 import { roomIn } from './net/room-link'
 
 const open = (tag: string, title: string): HTMLElement => {
@@ -46,5 +47,31 @@ const screenFor = (hash: string): HTMLElement => {
 
 document.body.append(screenFor(location.hash))
 
-// Trocar de tela só muda o hash, e isso não recarrega a página sozinho.
-addEventListener('hashchange', () => location.reload())
+/** A criatura da capa do Scoundrel encolhe até virar o verso das cartas. */
+const COVER = '.marquee[data-game="scoundrel"] .cover[data-cover="scoundrel"]'
+const DUNGEON = 'dungeon-table .dungeon-pile .stack'
+const CREATURE: Readonly<Record<string, SharedPiece>> = {
+  enter: { name: 'creature', from: COVER, to: DUNGEON },
+  leave: { name: 'creature', from: DUNGEON, to: COVER },
+}
+
+const changeBetween = (from: string, to: string): string | null => {
+  if (to === '#scoundrel' && (from === '' || from === '#')) return 'enter'
+  if (from === '#scoundrel' && to === '') return 'leave'
+  return null
+}
+
+// Trocar de tela só muda o hash. Entre o hub e o Scoundrel a troca é animada; as outras telas
+// abrem salas e mudam o tema da página, então recomeçam do zero.
+addEventListener('hashchange', ({ oldURL }) => {
+  const kind = changeBetween(new URL(oldURL).hash, location.hash)
+  if (!kind) {
+    location.reload()
+    return
+  }
+  changeScreen(
+    kind,
+    () => document.body.replaceChildren(screenFor(location.hash)),
+    CREATURE[kind],
+  )
+})

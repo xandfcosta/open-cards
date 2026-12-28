@@ -1,8 +1,13 @@
+import './dungeon-table'
+import './scoundrel.css'
+import { changeScreen } from '../effects/screen-change'
+import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
 import { canConnect, type HostStatus } from '../net/host-room'
 import { watchBroadcast } from '../net/mirror'
 import { rocket } from '../vendor/datastar-rocket.js'
-import { board } from './board'
+import { endingScreen } from './ending'
+import type { GameView } from './view'
 
 const STATUS_TEXT: Record<HostStatus, string> = {
   searching: 'Procurando a partida. Confirme que o jogador está transmitindo.',
@@ -12,13 +17,37 @@ const STATUS_TEXT: Record<HostStatus, string> = {
   unreachable: 'Sem acesso aos servidores de encontro. Verifique a internet.',
 }
 
+/** O que a tela lê enquanto a primeira view não chega. */
+const WAITING: Pick<GameView, 'status' | 'history' | 'ending'> = {
+  status: 'playing',
+  history: [],
+  ending: { title: '', text: '' },
+}
+
 rocket('scoundrel-mirror', {
   mode: 'light',
   props: ({ string }) => ({ room: string }),
-  setup: ({ $$, props, cleanup }) => {
+  setup: ({ $$, props, action, cleanup, host }) => {
+    $$.view = WAITING
     $$.has_view = false
+    $$.ended = false
     $$.live = false
     $$.status = STATUS_TEXT.searching
+
+    const menu = () => host.querySelector<HTMLDialogElement>('dialog')
+    action('openMenu', () => menu()?.showModal())
+    action('closeMenu', () => menu()?.close())
+    action('end', () => {
+      if (!$$.ended)
+        changeScreen('fall', () => {
+          $$.ended = true
+        })
+    })
+
+    const show = (view: GameView) => {
+      $$.view = view
+      $$.has_view = true
+    }
 
     if (!canConnect()) {
       $$.status = 'Para assistir, abra este link por HTTPS ou localhost.'
@@ -28,8 +57,15 @@ rocket('scoundrel-mirror', {
       const leave = watchBroadcast(props.room, {
         onView: (view) => {
           inspectReceived(view)
-          $$.view = view
-          $$.has_view = true
+          if (!$$.ended || view.status !== 'playing') {
+            show(view)
+            return
+          }
+          // O jogador começou outra partida.
+          changeScreen('lift', () => {
+            $$.ended = false
+            show(view)
+          })
         },
         onStatus: (status) => {
           $$.live = status === 'live'
@@ -43,14 +79,25 @@ rocket('scoundrel-mirror', {
     }
   },
   render: ({ html }) => html`
-    <main class="table watching">
-      <header class="masthead">
-        <h1>Scoundrel</h1>
-        <p class="watch-status" role="status" data-class:live="$$live" data-text="$$status"></p>
-      </header>
-      <template data-if="$$has_view">
-        <div class="board">${board(html, 'viewer')}</div>
-      </template>
+    <main class="scoundrel watching">
+      <h1 class="sr-only">Scoundrel ao vivo</h1>
+      <dungeon-table
+        data-attr:view="$$view"
+        data-on:menu="@openMenu()"
+        data-on:over="@end()"
+      ></dungeon-table>
+      ${endingScreen(html)}
+      <dialog class="menu" aria-label="Histórico da partida">
+        <button type="button" class="primary" data-on:click="@closeMenu()">Voltar à mesa</button>
+        ${historyPanel(html)}
+      </dialog>
+      <p
+        class="watch-status"
+        role="status"
+        data-class:live="$$live"
+        data-class:alone="!$$has_view"
+        data-text="$$status"
+      ></p>
     </main>
   `,
 })

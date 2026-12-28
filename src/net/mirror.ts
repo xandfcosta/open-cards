@@ -1,5 +1,5 @@
 import { joinRoom, roles } from 'trystero'
-import type { BroadcastView } from '../scoundrel/view'
+import type { GameView } from '../scoundrel/view'
 import { followHost, type HostStatus, hostOf } from './host-room'
 
 const APP_ID = 'web-game-multiplayer-base/scoundrel'
@@ -8,7 +8,7 @@ const VIEW = 'view'
 export interface Broadcast {
   /** ID completo da sala, com a identidade do transmissor embutida. */
   readonly roomId: Promise<string>
-  publish(view: BroadcastView): void
+  publish(view: GameView): void
   stop(): void
 }
 
@@ -26,7 +26,7 @@ export const startBroadcast = (
   { onViewers, onUnreachable }: BroadcastHandlers,
 ): Broadcast => {
   const room = joinRoom({ appId: APP_ID, use: [roles({ selfAsAdmin: true })] }, roomName)
-  const view = room.makeState<BroadcastView>(VIEW)
+  const view = room.makeState<GameView>(VIEW)
   const countViewers = () => onViewers(Object.keys(room.getUsers()).length)
   room.onUserJoin(countViewers)
   room.onUserLeave(countViewers)
@@ -45,7 +45,7 @@ export const startBroadcast = (
 }
 
 export interface WatchHandlers {
-  onView(view: BroadcastView): void
+  onView(view: GameView): void
   onStatus(status: HostStatus): void
 }
 
@@ -57,7 +57,7 @@ export const watchBroadcast = (
   const hostId = hostOf(roomId)
   // Identidade descartável: permite assistir no mesmo navegador que transmite.
   const room = joinRoom({ appId: APP_ID, identity: 'none', use: [roles()] }, roomId)
-  room.makeState<BroadcastView>(VIEW).onChange((view) => {
+  room.makeState<GameView>(VIEW).onChange((view) => {
     if (view) onView(view)
   })
   followHost(room, hostId, onStatus)

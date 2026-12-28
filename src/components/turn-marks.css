@@ -1,0 +1,15 @@
+turn-marks {
+  display: flex;
+  gap: 0.45rem;
+}
+
+turn-marks i {
+  width: 0.8rem;
+  height: 0.8rem;
+  box-shadow: inset 0 0 0 2px var(--fire);
+  rotate: 45deg;
+}
+
+turn-marks .done {
+  background: var(--fire);
+}

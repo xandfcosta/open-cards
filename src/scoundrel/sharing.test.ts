@@ -4,10 +4,10 @@ import { startMatch } from '../journal'
 import type { BroadcastHandlers } from '../net/mirror'
 import { rules } from './engine'
 import { createSharing, type SharingState } from './sharing'
-import { toBroadcast, toView } from './view'
+import { toView } from './view'
 
 const { moment, journal } = startMatch(rules, 'partida', seededRandom(1))
-const photo = toBroadcast(toView(moment, journal), journal)
+const photo = toView(moment, journal)
 
 /** Salas de mentira, que respondem quando o teste mandar. */
 const setup = ({ secure = true, items = new Map<string, string>() } = {}) => {

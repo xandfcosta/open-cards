@@ -1,0 +1,110 @@
+life-bar {
+  display: grid;
+  grid-template-columns: 3.6rem 1fr;
+  align-items: center;
+}
+
+life-bar .heart {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 3.7rem;
+}
+
+life-bar svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #d3242c;
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+life-bar b {
+  position: relative;
+  margin-top: -0.3rem;
+  font-size: 2rem;
+  color: #fff;
+  text-shadow: 0 2px 3px #0008;
+}
+
+life-bar .track {
+  position: relative;
+  height: 1.9rem;
+  margin: 0 5px 0 -0.8rem;
+  border-radius: 0.2rem;
+  overflow: hidden;
+  background: #12080b;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 5px var(--iron);
+}
+
+life-bar .track i {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0;
+  scale: var(--value, 1) 1;
+}
+
+life-bar .left {
+  background: linear-gradient(#f0484a, #c81d28 55%, #8e101c);
+  transition: scale 160ms;
+}
+
+/* O que acabou de ser perdido demora um instante para sumir. */
+life-bar .lost {
+  background: #ffd9a0;
+  transition: scale 500ms 350ms;
+}
+
+life-bar .track .preview {
+  background: #fff;
+  opacity: 0;
+  translate: var(--preview-start) 0;
+  scale: var(--preview-size) 1;
+}
+
+life-bar:not([data-preview="none"]) .preview {
+  opacity: 0.85;
+}
+
+life-bar[data-preview="gain"] .preview {
+  background: #ff9fb6;
+}
+
+/* Um risco por ponto de vida. */
+life-bar .track::after {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(5% - 2px),
+    #0b0a1099 calc(5% - 2px) 5%
+  );
+  content: "";
+}
+
+@media (max-height: 500px) {
+  life-bar .heart {
+    width: 3.2rem;
+    height: 2.9rem;
+  }
+
+  life-bar b {
+    font-size: 1.5rem;
+  }
+
+  life-bar .track {
+    height: 1.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  life-bar .track i {
+    transition: none;
+  }
+}

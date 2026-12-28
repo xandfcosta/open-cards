@@ -22,10 +22,30 @@ export interface CardView {
   readonly value: number
 }
 
+/** Para onde se arrasta a carta para fazer a escolha. */
+export type DropArea = 'weapon' | 'health' | 'discard'
+
 export interface Choice {
   readonly fight: FightMode
   readonly label: string
   readonly effect: string
+  /** O que cabe na própria carta. O número fica vazio quando a vida não está em jogo. */
+  readonly shortLabel: string
+  readonly shortEffect: string
+  /** Quanto a vida vai andar se esta for a escolha. */
+  readonly change: number
+  readonly drop: DropArea
+}
+
+/**
+ * O que se vê acontecer na mesa, para a tela animar. Só `game-started` fica de fora: ele revela a
+ * ordem do baralho, e a view vai também para quem assiste.
+ */
+export type Move = Exclude<GameEvent, { readonly type: 'game-started' }>
+
+export interface EndingView {
+  readonly title: string
+  readonly text: string
 }
 
 export interface SlotView {
@@ -40,10 +60,16 @@ export interface SlotView {
  * `null` significa "remover a chave".
  */
 export interface GameView {
+  readonly match: string
+  /** A jogada do diário que esta view mostra. Só a seguinte à última vista pode ser animada. */
+  readonly step: number
+  readonly moves: readonly Move[]
   readonly status: GameState['status']
   readonly health: number
   readonly dungeonCount: number
   readonly discardCount: number
+  /** As cartas de cima do descarte, da mais antiga à mais recente. */
+  readonly discardTop: readonly CardView[]
   readonly room: readonly SlotView[]
   readonly armed: boolean
   readonly weapon: CardView
@@ -51,16 +77,14 @@ export interface GameView {
   readonly weaponReach: string
   readonly canAvoid: boolean
   readonly turnHint: string
+  readonly facedThisTurn: number
   readonly message: string
   readonly history: readonly HistoryLine[]
-  readonly score: number
+  readonly ending: EndingView
 }
 
-/** A foto enviada aos espectadores, com a jogada do diário a que ela corresponde. */
-export interface BroadcastView extends GameView {
-  readonly match: string
-  readonly step: number
-}
+/** Quantas cartas do descarte ficam à vista. */
+export const DISCARD_TOP = 4
 
 const WELCOME = 'Atravesse a masmorra inteira sem perder toda a vida.'
 
@@ -77,29 +101,61 @@ const damageText = (damage: number): string =>
   damage === 0 ? 'sem dano' : `−${damage} de vida`
 
 const monsterChoices = (state: GameState, monster: Card): Choice[] => {
-  const option = (fight: FightMode, label: string): Choice => ({
-    fight,
-    label,
-    effect: damageText(damageFrom(state, monster, fight)),
-  })
-  const barehanded = option('barehanded', 'Mãos nuas')
+  const option = (
+    fight: FightMode,
+    label: string,
+    shortLabel: string,
+    drop: DropArea,
+  ): Choice => {
+    const damage = damageFrom(state, monster, fight)
+    return {
+      fight,
+      label,
+      effect: damageText(damage),
+      shortLabel,
+      shortEffect: damage === 0 ? '0' : `−${damage}`,
+      change: 0 - Math.min(damage, state.health),
+      drop,
+    }
+  }
+  const barehanded = option('barehanded', 'Mãos nuas', 'Mãos', 'health')
   return canUseWeapon(state, monster)
-    ? [option('weapon', 'Com a arma'), barehanded]
+    ? [option('weapon', 'Com a arma', 'Arma', 'weapon'), barehanded]
     : [barehanded]
 }
 
 const potionChoice = (state: GameState, potion: Card): Choice => {
   if (state.potionUsedThisTurn) {
-    return { fight: 'barehanded', label: 'Descartar', effect: 'já bebeu neste turno' }
+    return {
+      fight: 'barehanded',
+      label: 'Descartar',
+      effect: 'já bebeu neste turno',
+      shortLabel: 'Sem efeito',
+      shortEffect: '',
+      change: 0,
+      drop: 'discard',
+    }
   }
   const healed = Math.min(potion.value, MAX_HEALTH - state.health)
-  return { fight: 'barehanded', label: 'Beber', effect: `+${healed} de vida` }
+  return {
+    fight: 'barehanded',
+    label: 'Beber',
+    effect: `+${healed} de vida`,
+    shortLabel: 'Beber',
+    shortEffect: `+${healed}`,
+    change: healed,
+    drop: 'health',
+  }
 }
 
 const weaponChoice = ({ weapon }: GameState, found: Card): Choice => ({
   fight: 'barehanded',
   label: 'Equipar',
   effect: weapon ? `troca a arma ${weapon.card.value}` : `força ${found.value}`,
+  shortLabel: 'Equipar',
+  shortEffect: '',
+  change: 0,
+  drop: 'weapon',
 })
 
 const choicesFor = (state: GameState, c: Card): Choice[] => {
@@ -115,11 +171,11 @@ const choicesFor = (state: GameState, c: Card): Choice[] => {
 }
 
 const weaponReach = ({ weapon }: GameState): string => {
-  if (!weapon) return ''
+  if (!weapon) return 'Sem arma'
   const last = weapon.slain.at(-1)
   if (!last) return 'Alcança qualquer monstro'
   return last.value > 2
-    ? `Alcança monstros até ${last.value - 1}`
+    ? `Alcança até ${last.value - 1}`
     : 'Não alcança mais nenhum monstro'
 }
 
@@ -159,14 +215,38 @@ const describeEvent = (event: GameEvent): string => {
 const describeEvents = (events: readonly GameEvent[]): string =>
   events.map(describeEvent).filter(Boolean).join(' ')
 
+const endingOf = (state: GameState): EndingView => {
+  const points = String(scoreOf(state)).replace('-', '−')
+  switch (state.status) {
+    case 'playing':
+      return { title: '', text: '' }
+    case 'won':
+      return {
+        title: 'Você saiu vivo',
+        text: `A masmorra ficou para trás. Pontos: ${points}.`,
+      }
+    case 'lost':
+      return {
+        title: 'Você morreu',
+        text: `Os monstros que restaram contam contra você. Pontos: ${points}.`,
+      }
+  }
+}
+
+const isVisible = (event: GameEvent): event is Move => event.type !== 'game-started'
+
 export const toView = (
   { state, events }: Moment<GameState, GameEvent>,
-  { entries }: Journal<GameEvent>,
+  { id, entries }: Journal<GameEvent>,
 ): GameView => ({
+  match: id,
+  step: entries.length - 1,
+  moves: events.filter(isVisible),
   status: state.status,
   health: state.health,
   dungeonCount: state.dungeon.length,
   discardCount: state.discard.length,
+  discardTop: state.discard.slice(-DISCARD_TOP).map(cardView),
   room: state.room.map((c) => ({
     filled: c !== null,
     card: c ? cardView(c) : NO_CARD,
@@ -178,12 +258,8 @@ export const toView = (
   weaponReach: weaponReach(state),
   canAvoid: canAvoid(state),
   turnHint: turnHint(state),
+  facedThisTurn: state.facedThisTurn,
   message: describeEvents(events),
   history: historyOf(entries, describeEvents),
-  score: scoreOf(state),
+  ending: endingOf(state),
 })
-
-export const toBroadcast = (
-  view: GameView,
-  { id, entries }: Journal<GameEvent>,
-): BroadcastView => ({ ...view, match: id, step: entries.length - 1 })

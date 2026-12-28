@@ -1,6 +1,6 @@
 import type { startBroadcast } from '../net/mirror'
 import { linkTo } from '../net/room-link'
-import type { BroadcastView } from './view'
+import type { GameView } from './view'
 
 const ROOM_KEY = 'scoundrel:room'
 
@@ -23,7 +23,7 @@ export interface SharingSetup {
 
 export interface Sharing {
   /** Guarda a foto atual e a envia, se houver transmissão. */
-  publish(view: BroadcastView): void
+  publish(view: GameView): void
   start(): void
   /** Encerra de vez: o link deixa de valer. */
   stop(): void
@@ -44,7 +44,7 @@ export const createSharing = ({
   onChange,
 }: SharingSetup): Sharing => {
   let state = OFF
-  let latest: BroadcastView | null = null
+  let latest: GameView | null = null
   let broadcast: ReturnType<typeof startBroadcast> | null = null
 
   const change = (next: Partial<SharingState>) => {

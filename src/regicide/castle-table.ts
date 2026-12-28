@@ -1,14 +1,18 @@
 import '../components/card-pile'
+import '../components/card-tip'
 import '../components/life-bar'
 import '../components/table-card'
 import './castle-table.css'
+import type { CardTipElement } from '../components/card-tip'
 import { findPart, pauseIcon } from '../components/game-screen'
 import type { LifeBarElement } from '../components/life-bar'
+import { setupCardHelp } from '../effects/card-help'
 import { setupDrag } from '../effects/drag'
 import { unlockSoundOnGesture } from '../effects/sound'
 import { startSparks } from '../effects/sparks'
 import { rocket, startPeeking, stopPeeking } from '../vendor/datastar-rocket.js'
 import { BACK } from './art'
+import { explainCard } from './card-help'
 import { createCastleStage } from './stage'
 import type { PlayerView } from './table-view'
 import type { GameView } from './view'
@@ -84,6 +88,12 @@ rocket('castle-table', {
       onOver: () => emit('over'),
     })
     const { mat } = stage
+    const help = setupCardHelp({
+      mat,
+      host,
+      tip: findPart<CardTipElement>(host, 'card-tip'),
+      explain: (card) => shown && explainCard(card, shown, props.solo),
+    })
 
     const toggle = (cardId: string) => emit('toggle', { cardId })
 
@@ -131,6 +141,7 @@ rocket('castle-table', {
     const show = () => {
       const view = props.view as Partial<GameView>
       if (!isView(view)) return
+      const samePlay = shown?.match === view.match && shown.step === view.step
       shown = view
       $$.castle = view.castle
       $$.tavern_count = view.tavernCount
@@ -144,6 +155,8 @@ rocket('castle-table', {
       $$.suffering = view.suffering
       write()
       stage.show(view)
+      if (samePlay) help.refresh()
+      else help.hide()
     }
 
     observeProps(untracked(seat), 'players')
@@ -165,6 +178,7 @@ rocket('castle-table', {
       resizing.disconnect()
       lockSound()
       drag.stop()
+      help.stop()
       mat.clear()
       sparks.stop()
     })
@@ -230,5 +244,6 @@ rocket('castle-table', {
     <div class="danger" aria-hidden="true" data-class:weak="$$suffering"></div>
     <canvas aria-hidden="true"></canvas>
     <div class="effects" aria-hidden="true"></div>
+    <card-tip id="card-tip" role="tooltip"></card-tip>
   `,
 })

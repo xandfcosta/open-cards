@@ -125,3 +125,8 @@ export const lightOf = ({ suit, value }: Drawable): string => {
   const danger = Math.round(((value - 2) / 12) * 100)
   return `color-mix(in oklab, #d6241f ${danger}%, #e08a2c)`
 }
+
+const SUIT_NAME = { clubs: 'paus', spades: 'espadas', hearts: 'copas', diamonds: 'ouros' }
+
+export const nameOf = (card: Drawable): string =>
+  `${figureOf(card).name} ${card.value} de ${SUIT_NAME[card.suit]}`

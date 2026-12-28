@@ -8,7 +8,7 @@ import type { LifeBarElement } from '../components/life-bar'
 import { calm } from '../effects/calm'
 import { playSound } from '../effects/sound'
 import type { Point, Sparks } from '../effects/sparks'
-import { BACK, figureOf, lightOf } from './art'
+import { BACK, figureOf, lightOf, nameOf } from './art'
 import * as sounds from './sounds'
 import type { CardView, Choice, GameView, Move } from './view'
 
@@ -48,11 +48,6 @@ const ENDING_MS = 1050
 const RETIRE_MS = 700
 /** Dano a partir do qual o golpe tem a força máxima. */
 const HEAVY_BLOW = 14
-
-const SUIT_NAME = { clubs: 'paus', spades: 'espadas', hearts: 'copas', diamonds: 'ouros' }
-
-const nameOf = (card: CardView): string =>
-  `${figureOf(card).name} ${card.value} de ${SUIT_NAME[card.suit]}`
 
 /** O descarte fica meio desarrumado, mas cada carta sempre do mesmo jeito. */
 const tiltOf = ({ value, suit }: CardView): number =>
@@ -112,7 +107,7 @@ export const createStage = (parts: StageParts): Stage => {
   /* Cartas */
 
   const offer = (piece: Piece, choices: readonly Choice[]) => {
-    piece.el.classList.toggle('playable', choices.length > 0)
+    mat.setPlayable(piece, choices.length > 0)
     piece.el.choices = choices.map(
       ({ fight, label, effect, shortLabel, shortEffect }) => ({
         id: fight,
@@ -125,7 +120,8 @@ export const createStage = (parts: StageParts): Stage => {
 
   /** A carta sai da sala: para de responder e vai para cima das outras. */
   const leaveRoom = (piece: Piece) => {
-    piece.el.classList.remove('large', 'playable')
+    mat.setPlayable(piece, false)
+    piece.el.classList.remove('large')
     raise(piece)
   }
 

@@ -1,6 +1,11 @@
 import './castle-table'
 import './regicide.css'
-import { deviceControls, endingScreen, setupGameScreen } from '../components/game-screen'
+import {
+  deviceControls,
+  endingScreen,
+  helpHint,
+  setupGameScreen,
+} from '../components/game-screen'
 import { linkCopier } from '../copy-link'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
@@ -272,6 +277,7 @@ rocket('regicide-table', {
           data-text="$$closing ? 'Encerrar para todos?' : 'Encerrar mesa'"
         ></button>
         <a class="button-link quiet" href="#">Outros jogos</a>
+        ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
     </main>

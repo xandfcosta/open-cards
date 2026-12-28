@@ -148,7 +148,7 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
   const offer = (piece: Piece<CardView>) => {
     const card = last?.hand.find(({ id }) => id === piece.card.id)
     const playable = card !== undefined && last?.canSelect === true
-    piece.el.classList.toggle('playable', playable)
+    mat.setPlayable(piece, playable)
     piece.el.classList.toggle('chosen', card?.selected === true)
     piece.el.choices = playable
       ? [
@@ -196,7 +196,8 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
     goal: () => ReturnType<typeof onDiscard>,
     delay = 0,
   ) => {
-    piece.el.classList.remove('playable', 'chosen')
+    mat.setPlayable(piece, false)
+    piece.el.classList.remove('chosen')
     move(piece, goal, delay, () => {
       piece.el.classList.remove('large')
       piece.el.setAttribute('face-down', '')
@@ -283,7 +284,8 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
               if (piece) mat.place(piece, piece.goal())
             }
             for (const [i, piece] of fromHand(move.player, move.cards).entries()) {
-              piece.el.classList.remove('playable', 'chosen')
+              mat.setPlayable(piece, false)
+              piece.el.classList.remove('chosen')
               // Aqui `move` é o fato, e não a viagem da carta.
               mat.move(piece, onPlayed(piece.card.id), 1 + i * 60, () =>
                 playSound(sounds.card),

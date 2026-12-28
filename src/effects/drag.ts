@@ -44,7 +44,7 @@ interface Held<Card, Target> {
 }
 
 /** Menos que isso é um toque com a mão tremendo. */
-const DRAG_DISTANCE = 9
+export const DRAG_DISTANCE = 9
 /** Folga em volta do alvo, para o dedo não precisar de pontaria. */
 const REACH = 24
 const HELD_SCALE = 0.8

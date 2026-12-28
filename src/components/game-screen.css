@@ -108,6 +108,11 @@
   font-size: 3.2rem;
 }
 
+.game-screen .help-hint {
+  padding-block: 0.4rem;
+  font-weight: 500;
+}
+
 .game-screen .sharing {
   padding: 0.9rem;
   border-radius: 0.3rem;

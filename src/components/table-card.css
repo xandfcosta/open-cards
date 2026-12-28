@@ -180,13 +180,19 @@ table-card .choices {
   background: var(--ink);
   transition:
     translate 200ms,
-    opacity 200ms;
+    opacity 200ms,
+    visibility 200ms;
 }
 
 table-card:not(.playable) .choices,
 table-card.held .choices {
   opacity: 0;
   translate: 0 100%;
+}
+
+/* Sem isto, o teclado pararia nos botões que ninguém vê. */
+table-card:not(.playable) .choices {
+  visibility: hidden;
 }
 
 table-card .choices button {

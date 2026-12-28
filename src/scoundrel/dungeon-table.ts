@@ -1,15 +1,19 @@
 import '../components/card-pile'
+import '../components/card-tip'
 import '../components/life-bar'
 import '../components/table-card'
 import '../components/turn-marks'
 import './dungeon-table.css'
+import type { CardTipElement } from '../components/card-tip'
 import { findPart, listIcon, pauseIcon } from '../components/game-screen'
 import type { LifeBarElement } from '../components/life-bar'
+import { setupCardHelp } from '../effects/card-help'
 import { setupDrag } from '../effects/drag'
 import { playSound, unlockSoundOnGesture } from '../effects/sound'
 import { startSparks } from '../effects/sparks'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { BACK } from './art'
+import { explainCard } from './card-help'
 import { CARDS_PER_TURN, MAX_HEALTH, ROOM_SIZE } from './engine'
 import { heartbeat } from './sounds'
 import { createStage, type Piece } from './stage'
@@ -67,6 +71,13 @@ rocket('dungeon-table', {
     })
 
     const { mat } = stage
+    let shown: GameView | null = null
+    const help = setupCardHelp({
+      mat,
+      host,
+      tip: findPart<CardTipElement>(host, 'card-tip'),
+      explain: (card) => shown && explainCard(card, shown),
+    })
 
     const take = ({ card }: Piece, { fight }: Choice) =>
       emit('take', { cardId: card.id, fight })
@@ -137,6 +148,8 @@ rocket('dungeon-table', {
     const show = () => {
       const view = props.view as Partial<GameView>
       if (!isView(view)) return
+      shown = view
+      help.hide()
       $$.dungeon_count = view.dungeonCount
       $$.discard_count = view.discardCount
       $$.faced = view.facedThisTurn
@@ -170,6 +183,7 @@ rocket('dungeon-table', {
       resizing.disconnect()
       lockSound()
       drag.stop()
+      help.stop()
       mat.clear()
       sparks.stop()
     })
@@ -206,6 +220,7 @@ rocket('dungeon-table', {
     <div class="danger" aria-hidden="true" data-class:weak="$$weak"></div>
     <canvas aria-hidden="true"></canvas>
     <div class="effects" aria-hidden="true"></div>
+    <card-tip id="card-tip" role="tooltip"></card-tip>
     <p class="sr-only" role="status" data-text="$$message"></p>
   `,
 })

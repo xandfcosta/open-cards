@@ -100,6 +100,11 @@ export const deviceControls = (html: TaggedLiteral) => html`
   >Tela cheia</button>
 `
 
+/** Quem não sabe que as cartas se explicam não descobriria sozinho. */
+export const helpHint = (html: TaggedLiteral) => html`
+  <p class="help-hint">Para saber o que uma carta faz, segure o dedo ou pare o mouse nela.</p>
+`
+
 /** O fim da partida, por cima da mesa. Lê `$$view.status` e `$$view.ending` de quem o desenha. */
 export const endingScreen = (html: TaggedLiteral, actions: unknown = '') => html`
   <section

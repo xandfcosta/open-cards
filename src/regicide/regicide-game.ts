@@ -1,6 +1,11 @@
 import './castle-table'
 import './regicide.css'
-import { deviceControls, endingScreen, setupGameScreen } from '../components/game-screen'
+import {
+  deviceControls,
+  endingScreen,
+  helpHint,
+  setupGameScreen,
+} from '../components/game-screen'
 import { historyPanel } from '../history'
 import { inspectMatch } from '../inspection'
 import { rocket } from '../vendor/datastar-rocket.js'
@@ -88,6 +93,7 @@ rocket('regicide-game', {
         <button type="button" class="quiet" data-on:click="@restart()">Nova partida</button>
         ${deviceControls(html)}
         <a class="button-link quiet" href="#">Outros jogos</a>
+        ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
     </main>

@@ -3,6 +3,7 @@ import { calm } from '../effects/calm'
 import type { Point } from '../effects/sparks'
 import { createTimeline, type Timeline } from '../effects/timeline'
 import type { TableCardElement } from './table-card'
+import type { Box } from './tip-place'
 
 export interface Spot {
   readonly x: number
@@ -63,6 +64,10 @@ export interface CardMat<Card> {
   fitting(place: HTMLElement): number
   cardHeight(): number
   centerOf(piece: Piece<Card>): Point
+  /** A área da carta na tela, sem contar o giro. */
+  frameOf(piece: Piece<Card>): Box
+  /** A carta de cima neste ponto, responda ela a toque ou não. */
+  pieceUnder(point: Point): Piece<Card> | null
   place(piece: Piece<Card>, spot: Spot): void
   raise(piece: Piece<Card>): void
   /** Leva a carta a um lugar. Um destino novo vale no lugar do que ainda estava esperando. */
@@ -71,6 +76,9 @@ export interface CardMat<Card> {
   /** Solta as cartas recém-criadas para que o próximo lugar delas seja animado. */
   release(created: readonly Piece<Card>[]): void
   remove(piece: Piece<Card>): void
+  /** Carta que não se joga recebe o foco inteira; na que se joga, quem recebe é o botão dela. */
+  setPlayable(piece: Piece<Card>, playable: boolean): void
+  isPlayable(piece: Piece<Card>): boolean
   pieceAt(target: EventTarget | null): Piece<Card> | null
   isReady(piece: Piece<Card>): boolean
   flash(className: string, frames: Keyframe[], duration: number): void
@@ -159,6 +167,34 @@ export const createCardMat = <Card extends { readonly id: string }>({
     y: spot.y + size.height / 2,
   })
 
+  const frameOf = (piece: Piece<Card>): Box => {
+    const width = size.width * piece.spot.scale
+    const height = size.height * piece.spot.scale
+    const { x, y } = centerOf(piece)
+    return { x: x - width / 2, y: y - height / 2, width, height }
+  }
+
+  const covers = (piece: Piece<Card>, { x, y }: Point): boolean => {
+    const { width, height } = frameOf(piece)
+    const center = centerOf(piece)
+    // Desfaz o giro da carta, para comparar o ponto com um retângulo reto.
+    const turn = (-piece.spot.turn * Math.PI) / 180
+    const dx = x - center.x
+    const dy = y - center.y
+    const acrossX = dx * Math.cos(turn) - dy * Math.sin(turn)
+    const acrossY = dx * Math.sin(turn) + dy * Math.cos(turn)
+    return Math.abs(acrossX) <= width / 2 && Math.abs(acrossY) <= height / 2
+  }
+
+  const layerOf = ({ el }: Piece<Card>): number =>
+    Number(el.style.getPropertyValue('--layer'))
+
+  const setPlayable = ({ el }: Piece<Card>, playable: boolean) => {
+    el.classList.toggle('playable', playable)
+    if (playable) el.removeAttribute('tabindex')
+    else el.tabIndex = 0
+  }
+
   return {
     timeline,
     pieces,
@@ -193,6 +229,16 @@ export const createCardMat = <Card extends { readonly id: string }>({
     fitting: (target) => boxOf(target).height / size.height,
     cardHeight: () => size.height,
     centerOf,
+    frameOf,
+    pieceUnder: (point) =>
+      [...pieces.values()]
+        .filter((piece) => covers(piece, point))
+        .reduce<Piece<Card> | null>(
+          (top, piece) => (top && layerOf(top) > layerOf(piece) ? top : piece),
+          null,
+        ),
+    setPlayable,
+    isPlayable: ({ el }) => el.classList.contains('playable'),
     place,
     raise,
     move: (piece, goal, delay = 0, onLeave) => {
@@ -229,6 +275,7 @@ export const createCardMat = <Card extends { readonly id: string }>({
       cards.append(el)
       raise(piece)
       place(piece, piece.spot)
+      setPlayable(piece, false)
       return piece
     },
     release,

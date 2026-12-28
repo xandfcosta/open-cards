@@ -1,6 +1,6 @@
 import './dungeon-table'
 import './scoundrel.css'
-import { endingScreen, setupGameScreen } from '../components/game-screen'
+import { endingScreen, helpHint, setupGameScreen } from '../components/game-screen'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
 import { canConnect, type HostStatus } from '../net/host-room'
@@ -77,6 +77,7 @@ rocket('scoundrel-mirror', {
       ${endingScreen(html)}
       <dialog class="menu" aria-label="Histórico da partida">
         <button type="button" class="primary" data-on:click="@closeMenu()">Voltar à mesa</button>
+        ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
       <p

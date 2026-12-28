@@ -1,6 +1,11 @@
 import './dungeon-table'
 import './scoundrel.css'
-import { deviceControls, endingScreen, setupGameScreen } from '../components/game-screen'
+import {
+  deviceControls,
+  endingScreen,
+  helpHint,
+  setupGameScreen,
+} from '../components/game-screen'
 import { historyPanel } from '../history'
 import { inspectMatch } from '../inspection'
 import { rocket } from '../vendor/datastar-rocket.js'
@@ -82,6 +87,7 @@ rocket('scoundrel-game', {
         >Transmitir</button>
         ${sharingPanel(html)}
         <a class="button-link quiet" href="#">Outros jogos</a>
+        ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
     </main>

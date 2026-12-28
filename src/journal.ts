@@ -6,7 +6,9 @@ export interface Moment<State, Event> {
   readonly events: readonly Event[]
 }
 
-export interface Rules<State, Command, Event> {
+export type Refusal<Reason> = { readonly ok: false; readonly reason: Reason }
+
+export interface Rules<State, Command, Event, Reason extends string = string> {
   /** Prepara a partida. É aqui e em `apply` que a sorte entra. */
   start(random: Random): Moment<State, Event>
   /** Decide o que acontece com um comando, ou o recusa. */
@@ -14,9 +16,7 @@ export interface Rules<State, Command, Event> {
     state: State,
     command: Command,
     random: Random,
-  ):
-    | ({ readonly ok: true } & Moment<State, Event>)
-    | { readonly ok: false; readonly reason: string }
+  ): ({ readonly ok: true } & Moment<State, Event>) | Refusal<Reason>
   /** Soma um fato ao estado, sem decidir nada. O primeiro fato parte de `null`. */
   evolve(state: State | null, event: Event): State
 }
@@ -31,18 +31,20 @@ export interface Journal<Event> {
   readonly entries: readonly (readonly Event[])[]
 }
 
-export interface Match<State, Command, Event> {
+export type Reply<Reason> = { readonly ok: true } | Refusal<Reason>
+
+export interface Match<State, Command, Event, Reason extends string = string> {
   readonly journal: Journal<Event>
   readonly moment: Moment<State, Event>
-  /** Aplica o comando e registra o que aconteceu. Um comando recusado não deixa rastro. */
-  send(command: Command): boolean
+  /** Aplica o comando e registra o que aconteceu. A recusa diz o motivo e não deixa rastro. */
+  send(command: Command): Reply<Reason>
 }
 
-export const startMatch = <State, Command, Event>(
-  rules: Rules<State, Command, Event>,
+export const startMatch = <State, Command, Event, Reason extends string>(
+  rules: Rules<State, Command, Event, Reason>,
   id: string,
   random: Random,
-): Match<State, Command, Event> => {
+): Match<State, Command, Event, Reason> => {
   let moment = rules.start(random)
   let journal: Journal<Event> = { id, entries: [moment.events] }
   return {
@@ -54,17 +56,17 @@ export const startMatch = <State, Command, Event>(
     },
     send: (command) => {
       const result = rules.apply(moment.state, command, random)
-      if (!result.ok) return false
+      if (!result.ok) return { ok: false, reason: result.reason }
       moment = { state: result.state, events: result.events }
       journal = { ...journal, entries: [...journal.entries, result.events] }
-      return true
+      return { ok: true }
     },
   }
 }
 
-export const startNewMatch = <State, Command, Event>(
-  rules: Rules<State, Command, Event>,
-): Match<State, Command, Event> => {
+export const startNewMatch = <State, Command, Event, Reason extends string>(
+  rules: Rules<State, Command, Event, Reason>,
+): Match<State, Command, Event, Reason> => {
   const seed = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0
   return startMatch(rules, crypto.randomUUID(), seededRandom(seed))
 }

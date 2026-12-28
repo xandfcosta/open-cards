@@ -4,6 +4,8 @@ Os termos do projeto, com um sentido só cada. Use estes no código, na tela e n
 
 - **Comando** (`command`): o que um jogador tenta fazer, no imperativo, como `play`. Pode ser recusado,
   e a recusa não deixa rastro.
+- **Pedido** (`request`): uma mensagem que chegou de outro navegador e ainda não foi conferida. Se tiver o
+  formato certo e vier de quem está na mesa, vira um comando.
 - **Evento** (`event`): algo que aconteceu na partida, no particípio, como `enemy-defeated`. É um fato:
   não se recusa, não muda e não some. O motor recebe um comando e responde com eventos ou com uma recusa.
 - **Jogada** (`step`): um comando aceito e todos os eventos que ele causou. A número 0 é a preparação.

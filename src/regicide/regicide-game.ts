@@ -39,7 +39,7 @@ rocket('regicide-game', {
 
     const send = (command: Command) => {
       // Só um clique atrasado é recusado: a tela oferece apenas jogadas válidas.
-      if (!match.send({ player: SEAT, command })) return
+      if (!match.send({ player: SEAT, command }).ok) return
       selected = []
       show()
     }

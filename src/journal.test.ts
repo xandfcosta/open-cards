@@ -16,7 +16,9 @@ const playOut = <S extends { status: string }, C, E>(
   while (match.moment.state.status === 'playing') {
     const options = choices(match.moment.state)
     const start = Math.floor(roll() * options.length)
-    const sent = [...options.slice(start), ...options.slice(0, start)].some(match.send)
+    const sent = [...options.slice(start), ...options.slice(0, start)].some(
+      (command) => match.send(command).ok,
+    )
     if (!sent) throw new Error('nenhuma jogada foi aceita')
     lived.push(match.moment)
   }
@@ -65,10 +67,13 @@ describe('diário da partida', () => {
     }
   })
 
-  it('não registra um comando recusado', () => {
+  it('diz por que recusou um comando e não o registra', () => {
     const match = startMatch(scoundrel.rules, 'partida', seededRandom(1))
     const before = match.moment
-    expect(match.send({ type: 'take', cardId: 'inexistente' })).toBe(false)
+    expect(match.send({ type: 'take', cardId: 'inexistente' })).toEqual({
+      ok: false,
+      reason: 'card-not-in-room',
+    })
     expect(match.journal.entries).toHaveLength(1)
     expect(match.moment).toBe(before)
   })

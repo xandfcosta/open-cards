@@ -32,7 +32,7 @@ rocket('scoundrel-game', {
 
     const send = (command: Command) => {
       // Só um clique atrasado é recusado: a tela oferece apenas jogadas válidas.
-      if (match.send(command)) show()
+      if (match.send(command).ok) show()
     }
 
     action('take', (_context, cardId: string, fight: FightMode) =>

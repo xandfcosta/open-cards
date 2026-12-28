@@ -286,7 +286,7 @@ export const applyCommand = (state: GameState, command: Command): Result => {
     : takeCard(state, command.cardId, command.fight ?? 'barehanded')
 }
 
-export const rules: Rules<GameState, Command, GameEvent> = {
+export const rules: Rules<GameState, Command, GameEvent, Rejection> = {
   start: (random) => openGame(shuffle(buildDeck(), random)),
   apply: applyCommand,
   evolve,

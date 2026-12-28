@@ -581,7 +581,9 @@ export interface Move {
   readonly command: Command
 }
 
-export const rulesFor = (playerCount: number): Rules<GameState, Move, GameEvent> => ({
+export const rulesFor = (
+  playerCount: number,
+): Rules<GameState, Move, GameEvent, Rejection> => ({
   start: (random) => startGame(playerCount, random),
   apply: (state, { player, command }, random) =>
     applyCommand(state, player, command, random),

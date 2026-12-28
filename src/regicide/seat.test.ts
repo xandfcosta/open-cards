@@ -37,8 +37,8 @@ const playThrough = (
     const { state } = match.moment
     const commands = commandsFor(state)
     const start = Math.floor(roll() * commands.length)
-    const sent = [...commands.slice(start), ...commands.slice(0, start)].some((command) =>
-      match.send({ player: state.current, command }),
+    const sent = [...commands.slice(start), ...commands.slice(0, start)].some(
+      (command) => match.send({ player: state.current, command }).ok,
     )
     if (!sent) throw new Error('nenhuma jogada foi aceita')
     visit(match)

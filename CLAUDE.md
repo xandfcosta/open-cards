@@ -12,6 +12,7 @@ para 1 a 4 jogadores, mas tela só para jogar sozinho. A sala do Regicide ainda 
 |---|---|---|
 | `src/<jogo>/engine.ts` | regras do jogo: comando → estado novo e eventos | tela, rede, relógio, sorteio próprio |
 | `src/regicide/seat.ts` | o que cada jogador pode saber da partida | texto, tela, rede |
+| `src/regicide/request.ts` | a entrada dos pedidos que chegam pela rede | regra do jogo, tela |
 | `src/<jogo>/view.ts` | o que a tela mostra, calculado dos eventos e do estado | tela, rede |
 | `src/<jogo>/*-game.ts` | componente do Rocket: liga a partida à tela | regra do jogo |
 | `src/journal.ts` | diário da partida, comum aos jogos | um jogo específico |
@@ -46,6 +47,8 @@ para 1 a 4 jogadores, mas tela só para jogar sozinho. A sala do Regicide ainda 
 - Evento completo não é enviado a ninguém. No Regicide, só o resultado de `seenFrom` pode ir a um jogador:
   quem não comprou sabe quantas cartas saíram, e não quais.
 - Evento novo que revele segredo entra no filtro de `seat.ts` e no teste de sigilo.
+- No Regicide, pedido da rede só chega ao motor por `answerRequest`. O jogador é o dono da conexão, e nunca
+  quem a mensagem diz ser. A recusa volta com o motivo.
 - O que chega pela rede é entrada não confiável: valide antes de usar, e nunca o ponha dentro de uma
   expressão do Datastar.
 

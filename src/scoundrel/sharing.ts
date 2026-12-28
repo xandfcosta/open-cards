@@ -1,5 +1,6 @@
-import { type Broadcast, canConnect, startBroadcast } from '../net/mirror'
-import { watchLink } from '../net/watch-link'
+import { canConnect } from '../net/host-room'
+import { type Broadcast, startBroadcast } from '../net/mirror'
+import { linkTo } from '../net/room-link'
 import type {
   InferProps,
   PropDefs,
@@ -54,7 +55,7 @@ export const setupSharing = ({ $$, action, cleanup }: SharingContext): Sharing =
     resetSignals()
     $$.sharing = true
     const roomId = await started.roomId
-    if (broadcast === started) $$.link = watchLink(location.href, roomId)
+    if (broadcast === started) $$.link = linkTo(location.href, 'watch', roomId)
   }
 
   const unshare = () => {

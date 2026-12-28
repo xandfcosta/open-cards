@@ -1,8 +1,8 @@
 import './regicide.css'
-import { historyPanel } from '../history'
 import { inspectMatch } from '../inspection'
 import { savedMatches } from '../saved-match'
 import { rocket } from '../vendor/datastar-rocket.js'
+import { board } from './board'
 import { type Command, rulesFor } from './engine'
 import { previewAttack } from './preview'
 import { seenFrom } from './seat'
@@ -22,7 +22,9 @@ rocket('regicide-game', {
     const seen = () => seenFrom(SEAT, match.moment.state, match.journal.entries)
 
     const show = () => {
-      $$.view = toView(seen(), selected, previewAttack(match.moment.state, selected))
+      $$.view = toView(seen(), selected, {
+        attackPreview: previewAttack(match.moment.state, selected),
+      })
     }
 
     const begin = () => {
@@ -62,89 +64,19 @@ rocket('regicide-game', {
         </div>
       </header>
 
-      <ol class="castle" aria-label="Inimigos do castelo">
-        <template data-for="mark in $$view.castle">
-          <li data-attr:data-progress="mark.progress" data-text="mark.rank"></li>
-        </template>
-      </ol>
-
-      <section class="enemy" aria-label="Inimigo">
-        <playing-card
-          data-attr:suit="$$view.enemy.card.suit"
-          data-attr:rank="$$view.enemy.card.rank"
-          data-attr:value="$$view.enemy.card.value"
-        ></playing-card>
-        <div class="enemy-stats">
-          <p>
-            <strong data-text="$$view.enemy.healthLeft"></strong>
-            de <span data-text="$$view.enemy.health"></span> de vida
-          </p>
-          <div class="life" aria-hidden="true">
-            <span data-style:width="($$view.enemy.healthLeft / $$view.enemy.health) * 100 + '%'"></span>
-          </div>
-          <p><strong data-text="$$view.enemy.attack"></strong> de ataque</p>
-          <p data-text="$$view.enemy.immunity"></p>
-          <div class="played" aria-label="Cartas jogadas contra ele">
-            <template data-for="card in $$view.table">
-              <playing-card
-                data-attr:suit="card.suit"
-                data-attr:rank="card.rank"
-                data-attr:value="card.value"
-              ></playing-card>
-            </template>
-          </div>
-        </div>
-      </section>
-
-      <p class="message" role="status" data-text="$$view.message"></p>
-
-      <section class="hand" aria-label="Sua mão">
-        <template data-for="card in $$view.hand">
+      ${board(html, {
+        orders: html`
           <button
             type="button"
-            class="hand-card"
-            data-attr:aria-label="card.name"
-            data-attr:aria-pressed="card.selected ? 'true' : 'false'"
-            data-attr:disabled="$$view.status !== 'playing'"
-            data-on:click="@toggle(card.id)"
-          >
-            <playing-card
-              data-attr:suit="card.suit"
-              data-attr:rank="card.rank"
-              data-attr:value="card.value"
-            ></playing-card>
-          </button>
-        </template>
-      </section>
-
-      <section class="orders" data-show="$$view.status === 'playing'">
-        <p role="status" data-text="$$view.preview || $$view.hint"></p>
-        <button
-          type="button"
-          class="primary"
-          data-attr:disabled="!$$view.canConfirm"
-          data-on:click="@confirm()"
-          data-text="$$view.confirmLabel"
-        ></button>
-        <button
-          type="button"
-          class="quiet"
-          data-attr:disabled="!$$view.canFlipJester"
-          data-on:click="@flipJester()"
-        >Trocar a mão (Coringas: <span data-text="$$view.jesters"></span>)</button>
-      </section>
-
-      <section class="ending" data-show="$$view.status !== 'playing'">
-        <p data-text="$$view.ending"></p>
-        <button type="button" class="primary" data-on:click="@restart()">Jogar de novo</button>
-      </section>
-
-      <section class="piles">
-        <p><strong data-text="$$view.tavernCount"></strong> na taverna</p>
-        <p><strong data-text="$$view.discardCount"></strong> no descarte</p>
-      </section>
-
-      ${historyPanel(html)}
+            class="quiet"
+            data-attr:disabled="!$$view.canFlipJester"
+            data-on:click="@flipJester()"
+          >Trocar a mão (Coringas: <span data-text="$$view.jesters"></span>)</button>
+        `,
+        ending: html`
+          <button type="button" class="primary" data-on:click="@restart()">Jogar de novo</button>
+        `,
+      })}
     </main>
   `,
 })

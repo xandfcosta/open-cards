@@ -13,3 +13,5 @@ Os termos do projeto, com um sentido só cada. Use estes no código, na tela e n
   revela tudo, inclusive o baralho e as mãos.
 - **Lugar** (`seat`): a posição de um jogador na mesa, a partir de 0. O que ele vê é a partida vista do lugar.
 - **Histórico** (`history`): o que aconteceu em cada jogada, em texto, como um lugar ou um espectador pode ver.
+- **Mesa** (`table`): as pessoas sentadas e a partida delas. Roda no navegador de quem a criou, que a conduz (`host`).
+- **Convidado** (`guest`): quem entrou pelo link. Só mostra o que recebe e envia pedidos.

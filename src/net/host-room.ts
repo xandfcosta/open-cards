@@ -1,0 +1,35 @@
+import type { Room } from 'trystero'
+
+/** O Trystero anexa a identidade de quem criou a sala ao nome dela. */
+const HOST_ID = /~([0-9A-Za-z]{22})$/
+
+/** O Trystero depende de `crypto.subtle`, que só existe em HTTPS ou localhost. */
+export const canConnect = (): boolean => window.isSecureContext
+
+/** Quem criou a sala. Lança erro se o link for inválido. */
+export const hostOf = (roomId: string): string => {
+  const hostId = roomId.match(HOST_ID)?.[1]
+  if (!hostId) throw new Error('O link não identifica quem criou a sala')
+  return hostId
+}
+
+export type HostStatus = 'searching' | 'live' | 'host-away' | 'blocked' | 'unreachable'
+
+/** Avisa quando quem criou a sala chega, sai ou não pode ser alcançado. */
+export const followHost = (
+  room: Room,
+  hostId: string,
+  onStatus: (status: HostStatus) => void,
+): void => {
+  room.onUserJoin(({ userId }) => {
+    if (userId === hostId) onStatus('live')
+  })
+  room.onUserLeave(({ userId }) => {
+    if (userId === hostId) onStatus('host-away')
+  })
+  room.onError(({ code }) => {
+    if (hostId in room.getUsers()) return
+    if (code === 'peer-connect-failed') onStatus('blocked')
+    if (code === 'relay-failed') onStatus('unreachable')
+  })
+}

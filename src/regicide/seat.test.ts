@@ -112,21 +112,23 @@ describe('o que chega a cada jogador', () => {
 describe('a tela de cada jogador', () => {
   const match = startMatch(rulesFor(2), 'partida', seededRandom(1))
   const viewFrom = (seat: number, selected: readonly string[] = []) =>
-    toView(seenFrom(seat, match.moment.state, match.journal.entries), selected)
+    toView(seenFrom(seat, match.moment.state, match.journal.entries), selected, {
+      names: ['Ana', 'Bia'],
+    })
 
   it('só deixa agir quem está na vez', () => {
     const cardOf = (seat: number) => viewFrom(seat).hand[0]?.id ?? ''
     expect(viewFrom(0, [cardOf(0)]).canConfirm).toBe(true)
     expect(viewFrom(1, [cardOf(1)])).toMatchObject({
       canConfirm: false,
-      hint: 'Vez do Jogador 1.',
+      hint: 'Vez de Ana.',
     })
   })
 
   it('conta a mesma jogada do ponto de vista de cada um', () => {
     match.send({ player: 0, command: { type: 'yield' } })
     expect(viewFrom(0).message).toBe('Você passou a vez.')
-    expect(viewFrom(1).message).toBe('Jogador 1 passou a vez.')
-    expect(viewFrom(1).history).toEqual([{ step: 1, text: 'Jogador 1 passou a vez.' }])
+    expect(viewFrom(1).message).toBe('Ana passou a vez.')
+    expect(viewFrom(1).history).toEqual([{ step: 1, text: 'Ana passou a vez.' }])
   })
 })

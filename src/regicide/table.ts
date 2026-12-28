@@ -1,0 +1,179 @@
+import type { Match, Reply } from '../journal'
+import type { SavedMatches } from '../saved-match'
+import {
+  type GameEvent,
+  type GameState,
+  MAX_PLAYERS,
+  type Move,
+  type Rejection,
+} from './engine'
+import { answerRequest, type RequestRejection } from './request'
+import { type SeatMatch, seenFrom } from './seat'
+
+const MIN_PLAYERS = 2
+const MAX_NAME_LENGTH = 20
+
+export interface Seat {
+  readonly userId: string
+  readonly name: string
+}
+
+export interface TablePlayer {
+  readonly name: string
+  readonly online: boolean
+}
+
+/** O que cada pessoa na sala recebe. `seat` é -1 para quem ainda não se sentou. */
+export type TableUpdate =
+  | {
+      readonly stage: 'lobby'
+      readonly seat: number
+      readonly players: readonly TablePlayer[]
+    }
+  | {
+      readonly stage: 'playing'
+      readonly players: readonly TablePlayer[]
+      readonly match: SeatMatch
+    }
+  /** A partida começou sem esta pessoa. */
+  | { readonly stage: 'closed' }
+
+export type TableRequest =
+  | { readonly type: 'sit'; readonly name: string }
+  /** Começa a partida ou, se já houver uma, outra com os mesmos jogadores. */
+  | { readonly type: 'start' }
+
+export type TableRejection =
+  | RequestRejection
+  | 'invalid-name'
+  | 'name-taken'
+  | 'table-full'
+  | 'already-started'
+  | 'not-started'
+  | 'host-only'
+  | 'too-few-players'
+
+type RegicideMatch = Match<GameState, Move, GameEvent, Rejection>
+
+export interface TableSetup {
+  /** Quem conduz a mesa vem primeiro. */
+  readonly seats: readonly [Seat, ...Seat[]]
+  readonly started: boolean
+  matchesFor(playerCount: number): SavedMatches<GameState, Move, GameEvent, Rejection>
+  /** Algo mudou para alguém: hora de guardar a mesa e enviar as atualizações. */
+  onChange(): void
+}
+
+export interface Table {
+  readonly seats: readonly Seat[]
+  readonly started: boolean
+  /** Quem está conectado agora, sentado ou não. */
+  readonly online: ReadonlySet<string>
+  connect(userId: string): void
+  disconnect(userId: string): void
+  receive(userId: string, message: unknown): Reply<TableRejection>
+  updateFor(userId: string): TableUpdate
+}
+
+const refuse = (reason: TableRejection): Reply<TableRejection> => ({ ok: false, reason })
+
+const cleanName = (name: unknown): string | null => {
+  if (typeof name !== 'string') return null
+  const cleaned = name.replace(/\s+/g, ' ').trim()
+  return cleaned.length > 0 && cleaned.length <= MAX_NAME_LENGTH ? cleaned : null
+}
+
+const sameName = (a: string, b: string): boolean =>
+  a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }) === 0
+
+/** A mesa no navegador de quem a conduz: quem está sentado, a partida e o que cada um vê. */
+export const createTable = (setup: TableSetup): Table => {
+  const hostId = setup.seats[0].userId
+  const online = new Set([hostId])
+  let seats: readonly Seat[] = setup.seats
+  let match: RegicideMatch | null = setup.started
+    ? setup.matchesFor(seats.length).open()
+    : null
+
+  const seatOf = (userId: string) => seats.findIndex((seat) => seat.userId === userId)
+
+  const sit = (userId: string, wanted: unknown): Reply<TableRejection> => {
+    if (match) return refuse('already-started')
+    const name = cleanName(wanted)
+    if (!name) return refuse('invalid-name')
+    const taken = seats.find((s) => s.userId !== userId && sameName(s.name, name))
+    if (taken && online.has(taken.userId)) return refuse('name-taken')
+    if (seatOf(userId) !== -1) {
+      seats = seats
+        .filter((s) => s !== taken)
+        .map((s) => (s.userId === userId ? { userId, name } : s))
+      return { ok: true }
+    }
+    // Antes de começar, quem saiu guarda o lugar só enquanto ninguém precisar dele.
+    const full = seats.length - (taken ? 1 : 0) >= MAX_PLAYERS
+    const kept = seats.filter((s) => s !== taken && (!full || online.has(s.userId)))
+    if (kept.length >= MAX_PLAYERS) return refuse('table-full')
+    seats = [...kept, { userId, name }]
+    return { ok: true }
+  }
+
+  const start = (userId: string): Reply<TableRejection> => {
+    if (userId !== hostId) return refuse('host-only')
+    if (!match) {
+      const present = seats.filter((s) => online.has(s.userId))
+      if (present.length < MIN_PLAYERS) return refuse('too-few-players')
+      seats = present
+    }
+    match = setup.matchesFor(seats.length).restart()
+    return { ok: true }
+  }
+
+  const answer = (userId: string, message: unknown): Reply<TableRejection> => {
+    const { type, name } = (message ?? {}) as Record<string, unknown>
+    if (type === 'sit') return sit(userId, name)
+    if (type === 'start') return start(userId)
+    if (!match) return refuse('not-started')
+    return answerRequest(
+      match,
+      seats.map((s) => s.userId),
+      userId,
+      message,
+    )
+  }
+
+  const players = (): TablePlayer[] =>
+    seats.map(({ userId, name }) => ({ name, online: online.has(userId) }))
+
+  return {
+    get seats() {
+      return seats
+    },
+    get started() {
+      return match !== null
+    },
+    online,
+    connect: (userId) => {
+      online.add(userId)
+      setup.onChange()
+    },
+    disconnect: (userId) => {
+      online.delete(userId)
+      setup.onChange()
+    },
+    receive: (userId, message) => {
+      const reply = answer(userId, message)
+      if (reply.ok) setup.onChange()
+      return reply
+    },
+    updateFor: (userId) => {
+      const seat = seatOf(userId)
+      if (!match) return { stage: 'lobby', seat, players: players() }
+      if (seat === -1) return { stage: 'closed' }
+      return {
+        stage: 'playing',
+        players: players(),
+        match: seenFrom(seat, match.moment.state, match.journal.entries),
+      }
+    },
+  }
+}

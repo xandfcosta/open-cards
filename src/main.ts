@@ -4,17 +4,29 @@ import './styles.css'
 import './components/playing-card'
 import './game-menu'
 import './regicide/regicide-game'
+import './regicide/regicide-table'
 import './scoundrel/scoundrel-game'
 import './scoundrel/scoundrel-mirror'
-import { roomToWatch } from './net/watch-link'
+import { roomIn } from './net/room-link'
 
 const open = (tag: string, title: string): HTMLElement => {
   document.title = title
   return document.createElement(tag)
 }
 
+const openRegicide = (tag: string): HTMLElement => {
+  document.documentElement.dataset.game = 'regicide'
+  return open(tag, 'Regicide')
+}
+
 const screenFor = (hash: string): HTMLElement => {
-  const room = roomToWatch(hash)
+  const table = roomIn(hash, 'join')
+  if (table) {
+    const guest = openRegicide('regicide-table')
+    guest.setAttribute('room', table)
+    return guest
+  }
+  const room = roomIn(hash, 'watch')
   if (room) {
     const mirror = open('scoundrel-mirror', 'Scoundrel ao vivo')
     mirror.setAttribute('room', room)
@@ -24,8 +36,9 @@ const screenFor = (hash: string): HTMLElement => {
     case '#scoundrel':
       return open('scoundrel-game', 'Scoundrel')
     case '#regicide':
-      document.documentElement.dataset.game = 'regicide'
-      return open('regicide-game', 'Regicide')
+      return openRegicide('regicide-game')
+    case '#regicide-table':
+      return openRegicide('regicide-table')
     default:
       return open('game-menu', 'Jogos de cartas')
   }

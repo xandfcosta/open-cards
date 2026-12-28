@@ -20,7 +20,9 @@ const solo = (hand: PlayingCard[], rest: Partial<GameState> = {}): GameState => 
 })
 
 const viewOf = (state: GameState, selected: readonly string[]) =>
-  toView(seenFrom(0, state, []), selected, previewAttack(state, selected))
+  toView(seenFrom(0, state, []), selected, {
+    attackPreview: previewAttack(state, selected),
+  })
 
 const previewOf = (state: GameState, ...cards: PlayingCard[]) =>
   viewOf(
@@ -75,6 +77,26 @@ describe('prévia da jogada', () => {
 })
 
 describe('tela', () => {
+  it('fora da vez, mostra a mão mas não oferece jogadas', () => {
+    const state = newGame(2, seededRandom(1))
+    const view = toView(seenFrom(1, state, []), [], { names: ['Ana', 'Bia'] })
+    expect(view.hand).toHaveLength(7)
+    expect(view).toMatchObject({ canSelect: false, canYield: false, hint: 'Vez de Ana.' })
+  })
+
+  it('só quem jogou o Coringa escolhe o próximo', () => {
+    const state: GameState = { ...newGame(2, seededRandom(1)), phase: 'choose-next' }
+    const choosing = (seat: number) => toView(seenFrom(seat, state, []), []).choosingNext
+    expect([choosing(0), choosing(1)]).toEqual([true, false])
+  })
+
+  it('com vários jogadores, a vitória não tem medalha, mas é anunciada', () => {
+    const state: GameState = { ...newGame(2, seededRandom(1)), status: 'won' }
+    expect(toView(seenFrom(0, state, []), []).ending).toBe(
+      'Vitória! Os doze nobres caíram.',
+    )
+  })
+
   it('ao sofrer dano, só confirma quando o ataque está coberto', () => {
     const state = solo([C(4), H(6)], { phase: 'suffer' })
     const partial = viewOf(state, [H(6).id])

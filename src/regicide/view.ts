@@ -54,6 +54,9 @@ export interface GameView {
   readonly discardCount: number
   readonly jesters: number
   readonly canFlipJester: boolean
+  readonly canSelect: boolean
+  readonly canYield: boolean
+  readonly choosingNext: boolean
   readonly hint: string
   readonly confirmLabel: string
   readonly canConfirm: boolean
@@ -105,8 +108,10 @@ export const countCards = (count: number): string =>
 const listCards = (cards: readonly PlayingCard[]): string =>
   new Intl.ListFormat('pt-BR').format(cards.map(nameOf))
 
-/** Até a sala ter nomes, cada um é o seu lugar na mesa. */
-const playerName = (player: number): string => `Jogador ${player + 1}`
+type Names = readonly string[]
+
+const nameAt = (names: Names, player: number): string =>
+  names[player] ?? `Jogador ${player + 1}`
 
 const cardView = (c: PlayingCard): CardView => ({
   id: c.id,
@@ -151,10 +156,10 @@ const canConfirm = (state: SeatState, chosen: readonly PlayingCard[]): boolean =
   return state.phase === 'suffer' && totalStrength(chosen) >= attackOf(state.enemy)
 }
 
-const hintOf = (state: SeatState): string => {
+const hintOf = (state: SeatState, names: Names): string => {
   const { hand, seat, current, phase } = state
   if (state.status !== 'playing') return ''
-  if (current !== seat) return `Vez do ${playerName(current)}.`
+  if (current !== seat) return `Vez de ${nameAt(names, current)}.`
   if (phase === 'choose-next') return 'Escolha quem joga em seguida.'
   if (phase === 'play') {
     if (hand.length > 0) return 'Escolha uma carta ou um combo para atacar.'
@@ -171,6 +176,7 @@ const hintOf = (state: SeatState): string => {
 const endingOf = (state: SeatState): string => {
   const medal = medalOf(state)
   if (medal) return MEDAL_TEXT[medal]
+  if (state.status === 'won') return 'Vitória! Os doze nobres caíram.'
   if (state.status !== 'lost') return ''
   return `Inimigos derrotados: ${defeatedCount(state)} de ${CASTLE_RANKS.length}.`
 }
@@ -178,6 +184,7 @@ const endingOf = (state: SeatState): string => {
 const describeLoss = (
   { player, reason }: Extract<SeatEvent, { type: 'game-lost' }>,
   seat: number,
+  names: Names,
 ): string => {
   if (player === seat) {
     return reason === 'cannot-act'
@@ -185,12 +192,12 @@ const describeLoss = (
       : 'Sua mão não cobre o ataque. Você morreu.'
   }
   return reason === 'cannot-act'
-    ? `${playerName(player)} ficou sem cartas para jogar. Todos perdem.`
-    : `A mão do ${playerName(player)} não cobre o ataque. Todos perdem.`
+    ? `${nameAt(names, player)} ficou sem cartas para jogar. Todos perdem.`
+    : `A mão de ${nameAt(names, player)} não cobre o ataque. Todos perdem.`
 }
 
-const describeEvent = (event: SeatEvent, seat: number): string => {
-  const who = (player: number) => (player === seat ? 'Você' : playerName(player))
+const describeEvent = (event: SeatEvent, seat: number, names: Names): string => {
+  const who = (player: number) => (player === seat ? 'Você' : nameAt(names, player))
   switch (event.type) {
     case 'game-started':
       return WELCOME
@@ -225,7 +232,7 @@ const describeEvent = (event: SeatEvent, seat: number): string => {
     case 'game-won':
       return 'O castelo é seu.'
     case 'game-lost':
-      return describeLoss(event, seat)
+      return describeLoss(event, seat, names)
     // O restante já aparece na mesa ou na dica da vez.
     case 'turn-started':
     case 'shield-raised':
@@ -234,24 +241,36 @@ const describeEvent = (event: SeatEvent, seat: number): string => {
   }
 }
 
-const describeEvents = (events: readonly SeatEvent[], seat: number): string =>
+const describeEvents = (
+  events: readonly SeatEvent[],
+  seat: number,
+  names: Names,
+): string =>
   events
-    .map((event) => describeEvent(event, seat))
+    .map((event) => describeEvent(event, seat, names))
     .filter(Boolean)
     .join(' ')
 
 const byStrength = (a: PlayingCard, b: PlayingCard): number =>
   strengthOf(a) - strengthOf(b) || a.id.localeCompare(b.id)
 
-/** `attackPreview` só existe no solo; na sala, a tela mostra a dica da vez. */
+export interface ViewOptions {
+  /** Só existe no solo; na mesa, a tela mostra a dica da vez. */
+  readonly attackPreview?: string
+  /** Os nomes na ordem dos lugares. */
+  readonly names?: Names
+}
+
 export const toView = (
   { state, entries }: SeatMatch,
   selected: readonly string[],
-  attackPreview = '',
+  { attackPreview = '', names = [] }: ViewOptions = {},
 ): GameView => {
   const chosen = state.hand.filter((c) => selected.includes(c.id))
   const suffering = state.phase === 'suffer'
-  const describe = (events: readonly SeatEvent[]) => describeEvents(events, state.seat)
+  const myTurn = state.status === 'playing' && state.current === state.seat
+  const describe = (events: readonly SeatEvent[]) =>
+    describeEvents(events, state.seat, names)
   return {
     status: state.status,
     enemy: enemyView(state.enemy),
@@ -264,7 +283,10 @@ export const toView = (
     discardCount: state.discardCount,
     jesters: state.soloJesters,
     canFlipJester: state.status === 'playing' && state.soloJesters > 0,
-    hint: hintOf(state),
+    canSelect: myTurn && state.phase !== 'choose-next',
+    canYield: myTurn && state.phase === 'play' && canYield(state),
+    choosingNext: myTurn && state.phase === 'choose-next',
+    hint: hintOf(state, names),
     confirmLabel: suffering ? 'Descartar' : 'Atacar',
     canConfirm: canConfirm(state, chosen),
     preview:

@@ -1,9 +1,10 @@
 import { inspectReceived } from '../inspection'
-import { canConnect, type WatchStatus, watchBroadcast } from '../net/mirror'
+import { canConnect, type HostStatus } from '../net/host-room'
+import { watchBroadcast } from '../net/mirror'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { board } from './board'
 
-const STATUS_TEXT: Record<WatchStatus, string> = {
+const STATUS_TEXT: Record<HostStatus, string> = {
   searching: 'Procurando a partida. Confirme que o jogador está transmitindo.',
   live: 'Ao vivo',
   'host-away': 'O jogador saiu. A partida volta sozinha se ele retornar.',

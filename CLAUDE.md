@@ -3,8 +3,8 @@
 Jogos de cartas no navegador, jogados entre aparelhos **sem servidor nosso**. Os navegadores se
 conectam direto por WebRTC, com o Trystero; servidores públicos servem só para eles se encontrarem.
 
-**Estado atual:** Scoundrel para 1 jogador, com transmissão ao vivo por link. Regicide com as regras
-para 1 a 4 jogadores, mas tela só para jogar sozinho. A sala do Regicide ainda não existe.
+**Estado atual:** Scoundrel para 1 jogador, com transmissão ao vivo por link. Regicide sozinho ou numa
+mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 
 ## Organização
 
@@ -16,6 +16,8 @@ para 1 a 4 jogadores, mas tela só para jogar sozinho. A sala do Regicide ainda 
 | `src/<jogo>/view.ts` | o que a tela mostra, calculado dos eventos e do estado | tela, rede |
 | `src/<jogo>/*-game.ts` | componente do Rocket: liga a partida à tela | regra do jogo |
 | `src/journal.ts` | diário da partida, comum aos jogos | um jogo específico |
+| `src/regicide/table.ts` | a mesa: quem está sentado, a partida e o que cada um recebe | tela, rede |
+| `src/regicide/table-session.ts` | liga a mesa à rede, para quem a conduz e para os convidados | regra do jogo, tela |
 | `src/saved-match.ts` | a partida guardada no navegador de quem a conduz | um jogo específico, tela |
 | `src/net` | conexão entre navegadores | regra do jogo |
 | `src/vendor` | Datastar 1.0.5 com Rocket beta, cópia oficial | não edite |
@@ -66,7 +68,9 @@ para 1 a 4 jogadores, mas tela só para jogar sozinho. A sala do Regicide ainda 
 
 **Rede**
 - O WebRTC do Trystero exige HTTPS ou localhost. Para outro aparelho, use `pnpm dev:tailscale`.
-- Só o dono da sala escreve o estado dela.
+- Só o dono da sala escreve o estado dela. O convidado ignora atualização que não venha dele.
+- Mensagem do Trystero sem `target` vai para a sala inteira. O que é de um jogador sai sempre com destino.
+- Uma aba só conduz a mesa (`claimTable`): duas seriam duas partidas na mesma sala.
 - Recarregar a página não pode invalidar um link já enviado nem acabar com a partida.
 
 ## Idioma

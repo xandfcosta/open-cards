@@ -1,4 +1,5 @@
 import './regicide.css'
+import { historyPanel } from '../history'
 import { inspectMatch } from '../inspection'
 import { type Match, startNewMatch } from '../journal'
 import { rocket } from '../vendor/datastar-rocket.js'
@@ -9,8 +10,13 @@ import {
   type Move,
   rulesFor,
 } from './engine'
+import { previewAttack } from './preview'
+import { seenFrom } from './seat'
 import { commandFor, toggleCard } from './selection'
 import { toView } from './view'
+
+/** O jogo solo tem um lugar só. */
+const SEAT = 0
 
 rocket('regicide-game', {
   mode: 'light',
@@ -18,8 +24,10 @@ rocket('regicide-game', {
     let match: Match<GameState, Move, GameEvent>
     let selected: readonly string[] = []
 
+    const seen = () => seenFrom(SEAT, match.moment.state, match.journal.entries)
+
     const show = () => {
-      $$.view = toView(match.moment, selected)
+      $$.view = toView(seen(), selected, previewAttack(match.moment.state, selected))
     }
 
     const restart = () => {
@@ -31,13 +39,13 @@ rocket('regicide-game', {
 
     const send = (command: Command) => {
       // Só um clique atrasado é recusado: a tela oferece apenas jogadas válidas.
-      if (!match.send({ player: match.moment.state.current, command })) return
+      if (!match.send({ player: SEAT, command })) return
       selected = []
       show()
     }
 
     action('toggle', (_context, cardId: string) => {
-      const { state } = match.moment
+      const { state } = seen()
       if (state.status !== 'playing') return
       selected = toggleCard(state, selected, cardId)
       show()
@@ -138,6 +146,8 @@ rocket('regicide-game', {
         <p><strong data-text="$$view.tavernCount"></strong> na taverna</p>
         <p><strong data-text="$$view.discardCount"></strong> no descarte</p>
       </section>
+
+      ${historyPanel(html)}
     </main>
   `,
 })

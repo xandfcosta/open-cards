@@ -19,7 +19,7 @@ rocket('scoundrel-game', {
     const sharing = setupSharing({ $$, action, cleanup })
 
     const show = () => {
-      const view = toView(match.moment)
+      const view = toView(match.moment, match.journal)
       $$.view = view
       sharing.publish(toBroadcast(view, match.journal))
     }

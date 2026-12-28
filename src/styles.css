@@ -313,6 +313,27 @@ button,
   outline: 2px solid var(--stone);
 }
 
+.history summary {
+  cursor: pointer;
+}
+
+.history ul {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 20rem;
+  margin-top: 0.75rem;
+  padding: 1rem;
+  overflow-y: auto;
+  border-radius: 0.625rem;
+  list-style: none;
+  background: var(--stone-deep);
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+}
+
 .sharing .quiet {
   background: var(--stone);
 }

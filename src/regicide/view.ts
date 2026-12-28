@@ -1,18 +1,19 @@
 import { rankOf, type Suit } from '../cards'
-import type { Moment } from '../journal'
+import { type HistoryLine, historyOf } from '../history'
 import {
-  applyCommand,
   attackOf,
-  type GameEvent,
+  canYield,
+  type Enemy,
   type GameState,
   healthOf,
+  isValidPlay,
   type Medal,
   medalOf,
   type PlayingCard,
   strengthOf,
   totalStrength,
 } from './engine'
-import { commandFor } from './selection'
+import type { SeatEvent, SeatMatch, SeatState } from './seat'
 
 export interface CardView {
   readonly id: string
@@ -40,7 +41,7 @@ export interface CastleMark {
 }
 
 /**
- * Tudo o que a tela do jogo solo mostra. Sem `null`: nos signals do Datastar, `null`
+ * Tudo o que a tela mostra a um jogador. Sem `null`: nos signals do Datastar, `null`
  * significa "remover a chave".
  */
 export interface GameView {
@@ -58,6 +59,7 @@ export interface GameView {
   readonly canConfirm: boolean
   readonly preview: string
   readonly message: string
+  readonly history: readonly HistoryLine[]
   readonly ending: string
 }
 
@@ -65,7 +67,7 @@ const WELCOME = 'Derrote os doze nobres do castelo antes que sua mão acabe.'
 
 const CASTLE_RANKS = [...'JJJJQQQQKKKK']
 
-const SUIT_NAMES: Record<Suit, string> = {
+export const SUIT_NAMES: Record<Suit, string> = {
   clubs: 'paus',
   spades: 'espadas',
   diamonds: 'ouros',
@@ -94,10 +96,17 @@ const nameOf = (c: PlayingCard): string => {
 const withArticle = (c: PlayingCard): string =>
   `${c.value === 12 ? 'a' : 'o'} ${nameOf(c)}`
 
-const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+export const capitalize = (text: string): string =>
+  text.charAt(0).toUpperCase() + text.slice(1)
 
-const countCards = (count: number): string =>
+export const countCards = (count: number): string =>
   count === 1 ? '1 carta' : `${count} cartas`
+
+const listCards = (cards: readonly PlayingCard[]): string =>
+  new Intl.ListFormat('pt-BR').format(cards.map(nameOf))
+
+/** Até a sala ter nomes, cada um é o seu lugar na mesa. */
+const playerName = (player: number): string => `Jogador ${player + 1}`
 
 const cardView = (c: PlayingCard): CardView => ({
   id: c.id,
@@ -107,20 +116,12 @@ const cardView = (c: PlayingCard): CardView => ({
   name: nameOf(c),
 })
 
-type Draws = Extract<GameEvent, { type: 'cards-drawn' }>['draws']
-
-const totalDrawn = (draws: Draws): number =>
-  draws.reduce((sum, { cards }) => sum + cards.length, 0)
-
-const currentHand = (state: GameState): readonly PlayingCard[] =>
-  state.players[state.current]?.hand ?? []
-
-const immuneSuit = ({ enemy }: GameState): Suit | null =>
+/** O naipe cujo poder o inimigo anula, se ainda houver. */
+export const immuneSuit = (enemy: Enemy): Suit | null =>
   enemy.immunityCancelled ? null : enemy.card.suit
 
-const enemyView = (state: GameState): EnemyView => {
-  const { enemy } = state
-  const suit = immuneSuit(state)
+const enemyView = (enemy: Enemy): EnemyView => {
+  const suit = immuneSuit(enemy)
   const health = healthOf(enemy)
   return {
     card: cardView(enemy.card),
@@ -131,12 +132,12 @@ const enemyView = (state: GameState): EnemyView => {
   }
 }
 
-const defeatedCount = ({ castle, status }: GameState): number => {
-  const standing = status === 'won' ? 0 : castle.length + 1
+const defeatedCount = ({ castleCount, status }: SeatState): number => {
+  const standing = status === 'won' ? 0 : castleCount + 1
   return CASTLE_RANKS.length - standing
 }
 
-const castleView = (state: GameState): CastleMark[] => {
+const castleView = (state: SeatState): CastleMark[] => {
   const defeated = defeatedCount(state)
   return CASTLE_RANKS.map((rank, index) => {
     if (index < defeated) return { rank, progress: 'defeated' }
@@ -144,59 +145,22 @@ const castleView = (state: GameState): CastleMark[] => {
   })
 }
 
-const previewEvent = (event: GameEvent): string => {
-  switch (event.type) {
-    case 'enemy-damaged':
-      return `${event.damage} de dano`
-    case 'tavern-healed':
-      return `${countCards(event.cards.length)} do descarte para a taverna`
-    case 'cards-drawn':
-      return `compra ${countCards(totalDrawn(event.draws))}`
-    case 'enemy-defeated':
-      return event.exact
-        ? 'derrota exata, e o inimigo vai para o topo da taverna'
-        : 'derrota o inimigo'
-    default:
-      return ''
-  }
+const canConfirm = (state: SeatState, chosen: readonly PlayingCard[]): boolean => {
+  if (state.status !== 'playing' || state.current !== state.seat) return false
+  if (state.phase === 'play') return isValidPlay(chosen)
+  return state.phase === 'suffer' && totalStrength(chosen) >= attackOf(state.enemy)
 }
 
-/** Testa a escolha no próprio motor. O sorteio fixo não muda nada do que a tela mostra. */
-const simulate = (state: GameState, selected: readonly string[]) =>
-  applyCommand(state, state.current, commandFor(state, selected), () => 0)
-
-/** O que o ataque escolhido faria, sem nunca mencionar o próximo inimigo. */
-const previewAttack = (state: GameState, selected: readonly string[]): string => {
-  const result = simulate(state, selected)
-  if (!result.ok) return ''
-  const effects = result.events.map(previewEvent).filter(Boolean)
-  const defeated = result.events.some((e) => e.type === 'enemy-defeated')
-  const attack = attackOf(result.state.enemy)
-  if (!defeated && attack < attackOf(state.enemy)) {
-    effects.push(`o ataque do inimigo cai para ${attack}`)
-  }
-  const suit = immuneSuit(state)
-  const wasted = currentHand(state).some(
-    (c) => selected.includes(c.id) && c.suit === suit,
-  )
-  if (suit && wasted) effects.push(`sem o poder de ${SUIT_NAMES[suit]}`)
-  return `${capitalize(effects.join(', '))}.`
-}
-
-const previewOf = (state: GameState, selected: readonly string[]): string => {
-  if (state.status !== 'playing' || selected.length === 0) return ''
-  if (state.phase !== 'suffer') return previewAttack(state, selected)
-  const chosen = currentHand(state).filter((c) => selected.includes(c.id))
-  return `As cartas escolhidas somam ${totalStrength(chosen)} de ${attackOf(state.enemy)}.`
-}
-
-const hintOf = (state: GameState): string => {
+const hintOf = (state: SeatState): string => {
+  const { hand, seat, current, phase } = state
   if (state.status !== 'playing') return ''
-  const hand = currentHand(state)
-  if (state.phase !== 'suffer') {
-    return hand.length === 0
-      ? 'Sua mão acabou. Vire um Coringa para continuar.'
-      : 'Escolha uma carta ou um combo para atacar.'
+  if (current !== seat) return `Vez do ${playerName(current)}.`
+  if (phase === 'choose-next') return 'Escolha quem joga em seguida.'
+  if (phase === 'play') {
+    if (hand.length > 0) return 'Escolha uma carta ou um combo para atacar.'
+    return canYield(state)
+      ? 'Sua mão acabou. Passe a vez.'
+      : 'Sua mão acabou. Vire um Coringa para continuar.'
   }
   const attack = attackOf(state.enemy)
   return totalStrength(hand) < attack
@@ -204,75 +168,111 @@ const hintOf = (state: GameState): string => {
     : `O inimigo ataca com ${attack}. Descarte cartas que somem pelo menos ${attack}.`
 }
 
-const endingOf = (state: GameState): string => {
+const endingOf = (state: SeatState): string => {
   const medal = medalOf(state)
   if (medal) return MEDAL_TEXT[medal]
   if (state.status !== 'lost') return ''
   return `Inimigos derrotados: ${defeatedCount(state)} de ${CASTLE_RANKS.length}.`
 }
 
-const describeEvent = (event: GameEvent): string => {
+const describeLoss = (
+  { player, reason }: Extract<SeatEvent, { type: 'game-lost' }>,
+  seat: number,
+): string => {
+  if (player === seat) {
+    return reason === 'cannot-act'
+      ? 'Você ficou sem cartas para jogar.'
+      : 'Sua mão não cobre o ataque. Você morreu.'
+  }
+  return reason === 'cannot-act'
+    ? `${playerName(player)} ficou sem cartas para jogar. Todos perdem.`
+    : `A mão do ${playerName(player)} não cobre o ataque. Todos perdem.`
+}
+
+const describeEvent = (event: SeatEvent, seat: number): string => {
+  const who = (player: number) => (player === seat ? 'Você' : playerName(player))
   switch (event.type) {
     case 'game-started':
       return WELCOME
+    case 'cards-played':
+      return `${who(event.player)} jogou ${listCards(event.cards)}.`
+    case 'yielded':
+      return `${who(event.player)} passou a vez.`
+    case 'immunity-cancelled':
+      return 'O inimigo perdeu a imunidade.'
     case 'tavern-healed':
-      return event.cards.length === 0
+      return event.count === 0
         ? 'Não havia descarte para devolver à taverna.'
-        : `Do descarte para a taverna: ${countCards(event.cards.length)}.`
-    case 'cards-drawn': {
-      const drawn = totalDrawn(event.draws)
-      return drawn === 0
+        : `Do descarte para a taverna: ${countCards(event.count)}.`
+    case 'cards-drawn':
+      return event.draws.length === 0
         ? 'Nenhuma carta comprada.'
-        : `Você comprou ${countCards(drawn)}.`
-    }
+        : event.draws
+            .map((draw) => `${who(draw.player)} comprou ${countCards(draw.count)}.`)
+            .join(' ')
     case 'enemy-damaged':
-      return `Você causou ${event.damage} de dano.`
+      return `O inimigo sofreu ${event.damage} de dano.`
     case 'enemy-defeated':
       return event.exact
         ? `Dano exato: ${withArticle(event.card)} foi para o topo da taverna.`
         : `${capitalize(withArticle(event.card))} caiu.`
     case 'enemy-revealed':
-      return `Agora enfrente ${withArticle(event.card)}.`
+      return `O próximo inimigo é ${withArticle(event.card)}.`
     case 'damage-suffered':
-      return `Você descartou ${totalStrength(event.cards)} para cobrir ${event.attack}.`
+      return `${who(event.player)} descartou ${totalStrength(event.cards)} para cobrir ${event.attack}.`
     case 'jester-flipped':
       return 'O Coringa trocou sua mão.'
     case 'game-won':
       return 'O castelo é seu.'
     case 'game-lost':
-      return event.reason === 'cannot-act'
-        ? 'Você ficou sem cartas para jogar.'
-        : 'Sua mão não cobre o ataque. Você morreu.'
-    default:
+      return describeLoss(event, seat)
+    // O restante já aparece na mesa ou na dica da vez.
+    case 'turn-started':
+    case 'shield-raised':
+    case 'enemy-attacked':
       return ''
   }
 }
 
-const describeEvents = (events: readonly GameEvent[]): string =>
-  events.map(describeEvent).filter(Boolean).join(' ')
+const describeEvents = (events: readonly SeatEvent[], seat: number): string =>
+  events
+    .map((event) => describeEvent(event, seat))
+    .filter(Boolean)
+    .join(' ')
 
 const byStrength = (a: PlayingCard, b: PlayingCard): number =>
   strengthOf(a) - strengthOf(b) || a.id.localeCompare(b.id)
 
+/** `attackPreview` só existe no solo; na sala, a tela mostra a dica da vez. */
 export const toView = (
-  { state, events }: Moment<GameState, GameEvent>,
+  { state, entries }: SeatMatch,
   selected: readonly string[],
-): GameView => ({
-  status: state.status,
-  enemy: enemyView(state),
-  castle: castleView(state),
-  table: state.table.map(cardView),
-  hand: [...currentHand(state)]
-    .sort(byStrength)
-    .map((c) => ({ ...cardView(c), selected: selected.includes(c.id) })),
-  tavernCount: state.tavern.length,
-  discardCount: state.discard.length,
-  jesters: state.soloJesters,
-  canFlipJester: state.status === 'playing' && state.soloJesters > 0,
-  hint: hintOf(state),
-  confirmLabel: state.phase === 'suffer' ? 'Descartar' : 'Atacar',
-  canConfirm: simulate(state, selected).ok,
-  preview: previewOf(state, selected),
-  message: describeEvents(events),
-  ending: endingOf(state),
-})
+  attackPreview = '',
+): GameView => {
+  const chosen = state.hand.filter((c) => selected.includes(c.id))
+  const suffering = state.phase === 'suffer'
+  const describe = (events: readonly SeatEvent[]) => describeEvents(events, state.seat)
+  return {
+    status: state.status,
+    enemy: enemyView(state.enemy),
+    castle: castleView(state),
+    table: state.table.map(cardView),
+    hand: [...state.hand]
+      .sort(byStrength)
+      .map((c) => ({ ...cardView(c), selected: selected.includes(c.id) })),
+    tavernCount: state.tavernCount,
+    discardCount: state.discardCount,
+    jesters: state.soloJesters,
+    canFlipJester: state.status === 'playing' && state.soloJesters > 0,
+    hint: hintOf(state),
+    confirmLabel: suffering ? 'Descartar' : 'Atacar',
+    canConfirm: canConfirm(state, chosen),
+    preview:
+      suffering && chosen.length > 0
+        ? `As cartas escolhidas somam ${totalStrength(chosen)} de ${attackOf(state.enemy)}.`
+        : attackPreview,
+    message: describe(entries.at(-1) ?? []),
+    history: historyOf(entries, describe),
+    ending: endingOf(state),
+  }
+}

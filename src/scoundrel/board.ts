@@ -1,3 +1,4 @@
+import { historyPanel } from '../history'
 import type { TaggedLiteral } from '../vendor/datastar-rocket.js'
 import { MAX_HEALTH } from './engine'
 
@@ -100,5 +101,7 @@ export const board = (html: TaggedLiteral, role: 'player' | 'viewer') => {
         <p class="reach" data-text="$$view.weaponReach"></p>
       </div>
     </section>
+
+    ${historyPanel(html)}
   `
 }

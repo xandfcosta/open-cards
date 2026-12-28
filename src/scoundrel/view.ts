@@ -1,4 +1,5 @@
 import { type Card, rankOf, type Suit } from '../cards'
+import { type HistoryLine, historyOf } from '../history'
 import type { Journal, Moment } from '../journal'
 import {
   CARDS_PER_TURN,
@@ -51,6 +52,7 @@ export interface GameView {
   readonly canAvoid: boolean
   readonly turnHint: string
   readonly message: string
+  readonly history: readonly HistoryLine[]
   readonly score: number
 }
 
@@ -157,7 +159,10 @@ const describeEvent = (event: GameEvent): string => {
 const describeEvents = (events: readonly GameEvent[]): string =>
   events.map(describeEvent).filter(Boolean).join(' ')
 
-export const toView = ({ state, events }: Moment<GameState, GameEvent>): GameView => ({
+export const toView = (
+  { state, events }: Moment<GameState, GameEvent>,
+  { entries }: Journal<GameEvent>,
+): GameView => ({
   status: state.status,
   health: state.health,
   dungeonCount: state.dungeon.length,
@@ -174,6 +179,7 @@ export const toView = ({ state, events }: Moment<GameState, GameEvent>): GameVie
   canAvoid: canAvoid(state),
   turnHint: turnHint(state),
   message: describeEvents(events),
+  history: historyOf(entries, describeEvents),
   score: scoreOf(state),
 })
 

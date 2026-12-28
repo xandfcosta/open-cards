@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { card, seededRandom } from '../cards'
 import { type GameState, jester, newGame, type PlayingCard } from './engine'
-import { toggleCard } from './selection'
+import { previewAttack } from './preview'
+import { seenFrom } from './seat'
+import { toggleCard as toggle } from './selection'
 import { toView } from './view'
 
 const C = (value: number) => card('clubs', value)
@@ -18,7 +20,7 @@ const solo = (hand: PlayingCard[], rest: Partial<GameState> = {}): GameState => 
 })
 
 const viewOf = (state: GameState, selected: readonly string[]) =>
-  toView({ state, events: [] }, selected)
+  toView(seenFrom(0, state, []), selected, previewAttack(state, selected))
 
 const previewOf = (state: GameState, ...cards: PlayingCard[]) =>
   viewOf(
@@ -29,6 +31,8 @@ const previewOf = (state: GameState, ...cards: PlayingCard[]) =>
 describe('escolher cartas', () => {
   const hand = [C(3), D(3), S(9), C(14)]
   const ids = (...cards: PlayingCard[]) => cards.map((c) => c.id)
+  const toggleCard = (state: GameState, selected: readonly string[], cardId: string) =>
+    toggle(seenFrom(0, state, []).state, selected, cardId)
 
   it('junta o que combina e desmarca no segundo toque', () => {
     const state = solo(hand)

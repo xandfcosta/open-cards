@@ -19,7 +19,8 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 | `src/components/card-mat.ts` | as cartas sobre qualquer mesa: lugar, viagem, golpe e tremor | regra ou view de um jogo |
 | `src/components/game-screen.ts` | o que há em volta da mesa: menu, som, tela cheia e fim | regra ou texto de um jogo |
 | `src/<jogo>/card-help.ts` | o que cada carta faz agora, a partir da view | dado que o jogador não vê |
-| `src/<jogo>/how-to-play.ts` | as regras em texto, com os números do motor | dado da partida |
+| `src/<jogo>/how-to-play.md` | as regras em texto; o formato está em `src/components/read-rules.ts` | número do motor escrito à mão: use `{nome}` |
+| `src/<jogo>/how-to-play.ts` | os números do motor e as cartas que o texto das regras cita | dado da partida |
 | `src/effects` | som, faíscas, arraste, explicação das cartas, sequências de animação e troca de tela | um jogo específico |
 | `src/scoundrel/dungeon-table.ts` | a mesa do Scoundrel, igual para quem joga e para quem assiste | o motor, a rede |
 | `src/regicide/castle-table.ts` | a mesa do Regicide, igual no solo e entre amigos; no modo sofá, dividida entre a TV e o celular | o motor, a rede |

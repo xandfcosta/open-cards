@@ -19,6 +19,23 @@ export const card = (suit: Suit, value: number): Card => ({
 
 export const rankOf = ({ value }: Card): string => FACES[value] ?? String(value)
 
+const SUITS: Readonly<Record<string, Suit>> = {
+  '♣': 'clubs',
+  '♠': 'spades',
+  '♦': 'diamonds',
+  '♥': 'hearts',
+}
+
+/** A carta escrita como `5♦` ou `J♠`. */
+export const cardLabeled = (label: string): Card => {
+  const suit = SUITS[label.slice(-1)]
+  const value = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].find(
+    (each) => (FACES[each] ?? String(each)) === label.slice(0, -1),
+  )
+  if (!suit || !value) throw new Error(`Não existe a carta ${label}`)
+  return card(suit, value)
+}
+
 /** Gerador determinístico (mulberry32): a mesma semente repete a mesma partida. */
 export const seededRandom = (seed: number): Random => {
   let state = seed >>> 0

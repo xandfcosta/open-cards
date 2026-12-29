@@ -22,7 +22,8 @@ export interface HostedRoom {
   readonly hostId: string
   /** Envia só a este usuário. */
   send(userId: string, update: unknown): void
-  leave(): void
+  /** Termina quando a sala fecha, e só então dá para reabri-la. */
+  leave(): Promise<void>
 }
 
 export interface HostHandlers {
@@ -63,7 +64,9 @@ export const openTableRoom = async (
         .send(JSON.stringify(update), { target: userId })
         .catch((error) => console.error('Falha ao enviar a atualização', error))
     },
-    leave: () => void room.leave(),
+    leave: async () => {
+      await room.leave()
+    },
   }
 }
 

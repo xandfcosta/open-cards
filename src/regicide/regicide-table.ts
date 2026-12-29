@@ -78,6 +78,7 @@ rocket('regicide-table', {
     let players: readonly TablePlayer[] = []
     let selected: readonly string[] = []
     let cueIsNew = false
+    let left = false
 
     $$.view = WAITING
     $$.hosting = hosting
@@ -167,6 +168,7 @@ rocket('regicide-table', {
         return
       }
       const hosted = await hostTable(name, handlers)
+      if (left) return hosted.leave()
       session = hosted
       $$.link = linkTo(location.href, 'join', hosted.roomId)
       if ($$.couch) cleanup(stayAwake())
@@ -212,7 +214,10 @@ rocket('regicide-table', {
     action('chooseNext', (_context, player: number) =>
       request({ type: 'choose-next', player }),
     )
-    cleanup(() => session?.leave())
+    cleanup(() => {
+      left = true
+      session?.leave()
+    })
 
     if (!canConnect()) {
       $$.status =

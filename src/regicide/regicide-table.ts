@@ -331,6 +331,14 @@ rocket('regicide-table', {
             data-attr:disabled="$$seats.filter((seat) => seat.name !== '').length < 2"
             data-on:click="@start()"
           >Começar</button>
+          <button
+            type="button"
+            class="quiet"
+            data-attr:hidden="!$$hosting || $$stage !== 'lobby'"
+            data-on:click="@closeTable()"
+            data-on:blur="$$closing = false"
+            data-text="${CLOSE_LABEL}"
+          ></button>
           ${rulesButton(html)}
           <a class="button-link quiet" href="#">Outros jogos</a>
         </div>

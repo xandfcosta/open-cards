@@ -36,7 +36,7 @@ rocket('game-details', {
     $$.facts = recordOf(game.id, [], new Date()).facts
     $$.notice = ''
     $$.erasing = false
-    $$.giving_up = false
+    $$.confirming = ''
 
     const load = async () => {
       try {
@@ -83,7 +83,7 @@ rocket('game-details', {
           <section class="about">
             <h1>${name}</h1>
             <p><strong>${game.players}.</strong> ${game.progress}</p>
-            <div class="game-links">${playLink(html, game, 0)}${playLink(html, game, 1)}</div>
+            <div class="game-links">${game.links.map((_link, index) => playLink(html, game, index))}</div>
             <p>${game.pitch}</p>
             ${factSheet(html)}
             <a class="rules-link" href="${game.rules}">Como jogar</a>

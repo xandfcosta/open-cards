@@ -43,12 +43,20 @@ describe('hub', () => {
     expect(fresh).toMatchObject({
       label: 'Nova partida',
       restarts: true,
-      givesUp: true,
+      confirm: 'Desistir da atual?',
     })
     expect(entry({ regicide: castle() }, 'regicide').links[0]).toMatchObject({
       label: 'Continuar sozinho',
       restarts: false,
     })
+  })
+
+  it('tudo que pode ser continuado também pode ser largado, com confirmação', () => {
+    const all = toHub({ scoundrel: dungeon(), regicide: castle(), table: true })
+    const kept = all.flatMap(({ links }) => links.filter(({ restarts }) => !restarts))
+    const fresh = all.flatMap(({ links }) => links.filter(({ confirm }) => confirm))
+    expect(fresh.map(({ href }) => href)).toEqual(kept.map(({ href }) => href))
+    expect(fresh.every(({ restarts }) => restarts)).toBe(true)
   })
 
   it('diz em que nobre a partida solo parou', () => {
@@ -69,7 +77,12 @@ describe('hub', () => {
 
   it('a mesa que este navegador conduz vem antes da partida solo', () => {
     const both = { table: true, regicide: castle() }
-    expect(labels(both, 'regicide')).toEqual(['Voltar à mesa', 'Continuar sozinho'])
+    expect(labels(both, 'regicide')).toEqual([
+      'Voltar à mesa',
+      'Nova mesa',
+      'Continuar sozinho',
+      'Nova partida sozinho',
+    ])
     expect(entry(both, 'regicide').progress).toContain('mesa')
   })
 
@@ -80,10 +93,12 @@ describe('hub', () => {
     expect(done({ scoundrel: dungeon() }, 'scoundrel')).toEqual([0, undefined])
     expect(done({ scoundrel: half }, 'scoundrel')).toEqual([0.5, undefined])
     const last = { ...castle(), castle: [] }
-    expect(done({ regicide: last }, 'regicide')).toEqual([11 / 12, undefined])
+    expect(done({ regicide: last }, 'regicide')).toEqual([11 / 12, undefined, undefined])
     expect(done({ regicide: last, table: true }, 'regicide')).toEqual([
       undefined,
+      undefined,
       11 / 12,
+      undefined,
     ])
     expect(done({}, 'regicide')).toEqual([undefined, undefined])
   })

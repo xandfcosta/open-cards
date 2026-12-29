@@ -1,6 +1,7 @@
 import type { Page } from 'playwright-core'
 import { describe, expect, it } from 'vitest'
-import { DESKTOP, openPage, overflows, PHONE } from './browser'
+import { DESKTOP, matchOf, openPage, overflows, PHONE } from './browser'
+import { inviteOf } from './regicide-room'
 import { playBest } from './scoundrel-turn'
 
 const SIZES = [
@@ -58,5 +59,34 @@ describe('hub', () => {
     await go(page, '')
     await expect.poll(() => page.textContent('.catalog')).toContain('faltam 43 cartas')
     await expect.poll(() => page.locator('match-list li').count()).toBe(1)
+  })
+
+  it('larga a mesa da TV e cria uma comum no lugar', async () => {
+    const page = await openPage('#regicide-table')
+    await page.check('.modes [value=couch]')
+    await page.click('.lobby form button')
+    const old = await inviteOf(page)
+
+    await go(page, '')
+    await page.click('.hero a:has-text("Nova mesa")')
+    await page.click('.hero a:has-text("Encerrar a atual?")')
+    await page.fill('.lobby input[name=player]', 'Ana')
+    await page.click('.lobby form button')
+    expect(await inviteOf(page)).not.toBe(old)
+    await expect.poll(() => page.textContent('.seats')).toContain('Ana')
+
+    // Na sala de espera também dá para desistir da mesa.
+    await page.click('.lobby >> text=Encerrar mesa')
+    await page.click('.lobby >> text=Encerrar para todos?')
+    await page.locator('.lobby form').waitFor()
+  })
+
+  it('larga a partida sozinho e começa outra', async () => {
+    const page = await openPage('#regicide')
+    const { id } = await matchOf(page)
+    await go(page, '')
+    await page.click('.hero a:has-text("Nova partida sozinho")')
+    await page.click('.hero a:has-text("Desistir da atual?")')
+    await expect.poll(async () => (await matchOf(page)).id).not.toBe(id)
   })
 })

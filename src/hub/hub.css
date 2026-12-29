@@ -156,8 +156,10 @@
   max-width: 40ch;
 }
 
+/* Cabem dois por linha; com três, o que sobra ocupa a linha toda. */
 .game-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
   max-width: 27rem;
 }
@@ -165,7 +167,7 @@
 .game-links a {
   position: relative;
   display: flex;
-  flex: 1;
+  flex: 1 1 40%;
   gap: 0.5rem;
   align-items: center;
   justify-content: center;

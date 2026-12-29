@@ -18,6 +18,7 @@ const feature = (html: TaggedLiteral, game: GameEntry) => html`
       <p>${game.progress || game.pitch}</p>
       <div class="game-links">
         ${playLink(html, game, 0)}
+        ${game.links[1]?.confirm ? playLink(html, game, 1) : ''}
         <a class="other" href="${game.details}">Detalhes</a>
       </div>
     </div>
@@ -52,6 +53,7 @@ rocket('game-menu', {
   setup: ({ $$, action }) => {
     const games = loadGames()
     $$.rows = []
+    $$.confirming = ''
     action('follow', (_context, id: GameEntry['id'], index: number) => {
       const game = games.find((entry) => entry.id === id)
       if (game) followLink(game, index)

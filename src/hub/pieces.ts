@@ -18,22 +18,25 @@ export const progressBar = (html: TaggedLiteral, link: GameLink | undefined) =>
     ? ''
     : html`<i class="progress" style="${`--done: ${link.done}`}"></i>`
 
-/** Usa `$$giving_up`, de quem o desenha. */
-const giveUpLink = (html: TaggedLiteral, link: GameLink, follow: string) => html`
+/** Usa `$$confirming`, de quem o desenha: o endereço do link que espera o segundo toque. */
+const confirmLink = (html: TaggedLiteral, link: GameLink, follow: string) => {
+  const asked = `$$confirming === '${link.href}'`
+  return html`
   <a
     class="other"
     href="${link.href}"
-    data-text="${`$$giving_up ? 'Desistir da atual?' : '${link.label}'`}"
-    data-on:click="${`$$giving_up ? ${follow} : (evt.preventDefault(), $$giving_up = true)`}"
-    data-on:blur="$$giving_up = false"
+    data-text="${`${asked} ? '${link.confirm}' : '${link.label}'`}"
+    data-on:click="${`${asked} ? ${follow} : (evt.preventDefault(), $$confirming = '${link.href}')`}"
+    data-on:blur="$$confirming = ''"
   ></a>
 `
+}
 
 export const playLink = (html: TaggedLiteral, game: GameEntry, index: number) => {
   const link = game.links[index]
   if (!link) return ''
   const follow = `@follow('${game.id}', ${index})`
-  if (link.givesUp) return giveUpLink(html, link, follow)
+  if (link.confirm) return confirmLink(html, link, follow)
   return html`
     <a
       class="${index === 0 ? 'lead' : 'other'}"

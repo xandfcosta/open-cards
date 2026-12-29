@@ -1,5 +1,6 @@
 import { seededRandom } from './cards'
 import {
+  hasPlays,
   type Journal,
   type Match,
   type Moment,
@@ -22,7 +23,7 @@ export interface SavedMatches<State, Command, Event, Reason extends string> {
   saved(): Moment<State, Event> | null
   /** Continua a partida guardada ou, se não houver uma que sirva, começa outra. */
   open(): Match<State, Command, Event, Reason>
-  /** Começa outra partida no lugar da guardada. */
+  /** Começa outra partida no lugar da guardada. Largar uma no meio é desistir dela. */
   restart(): Match<State, Command, Event, Reason>
   /** Põe a partida guardada, se houver, entre as passadas. */
   keep(): Promise<void>
@@ -82,19 +83,27 @@ export const savedMatches = <State, Command, Event, Reason extends string>(
     }
   }
 
-  const restart = () => {
+  const begin = () => {
     const match = startMatch(rules, crypto.randomUUID(), freshRandom())
     save(match.journal)
     return saving(match)
+  }
+
+  const giveUp = () => {
+    const match = load()
+    if (match && hasPlays(match.journal)) saving(match).send(rules.giveUp)
   }
 
   return {
     saved: () => load()?.moment ?? null,
     open: () => {
       const match = load()
-      return match ? saving(match) : restart()
+      return match ? saving(match) : begin()
     },
-    restart,
+    restart: () => {
+      giveUp()
+      return begin()
+    },
     keep: async () => {
       const match = load()
       if (match) await archive(match.journal)

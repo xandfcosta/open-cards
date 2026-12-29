@@ -1,5 +1,5 @@
 import { type Random, shuffle } from '../cards'
-import type { Journal, Match, Reply } from '../journal'
+import { hasPlays, type Journal, type Match, type Reply } from '../journal'
 import type { SavedMatches } from '../saved-match'
 import {
   type GameEvent,
@@ -128,6 +128,13 @@ export const createTable = (setup: TableSetup): Table => {
     return { ok: true }
   }
 
+  /** Todos recebem a partida largada antes da próxima, e assim cada um pode revê-la. */
+  const giveUp = () => {
+    if (!match || !hasPlays(match.journal)) return
+    const move: Move = { player: seatOf(hostId), command: { type: 'give-up' } }
+    if (match.send(move).ok) setup.onChange()
+  }
+
   const start = (userId: string): Reply<TableRejection> => {
     if (userId !== hostId) return refuse('host-only')
     if (!match) {
@@ -135,6 +142,7 @@ export const createTable = (setup: TableSetup): Table => {
       if (present.length < MIN_PLAYERS) return refuse('too-few-players')
       seats = present
     }
+    giveUp()
     seats = shuffle(seats, setup.random)
     match = setup.matchesFor(seats.length).restart()
     return { ok: true }

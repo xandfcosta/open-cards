@@ -75,6 +75,16 @@ describe('resposta ao pedido', () => {
     expect(match.journal).toBe(journal)
   })
 
+  it('pela rede ninguém desiste por todos, nem quem conduz a mesa', () => {
+    const match = newMatch()
+    for (const sender of SEATS)
+      expect(answerRequest(match, SEATS, sender, { type: 'give-up' })).toEqual({
+        ok: false,
+        reason: 'malformed',
+      })
+    expect(match.moment.state.status).toBe('playing')
+  })
+
   it('não trava ao escolher o próximo jogador com um lugar inexistente', () => {
     const match = startMatch(
       {

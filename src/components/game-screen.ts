@@ -54,6 +54,7 @@ export const setupGameScreen = ({
 
   $$.ended = false
   $$.paused = false
+  $$.giving_up = false
   $$.muted = isMuted()
   $$.can_fill_screen = document.fullscreenEnabled === true
   $$.unsaved = false
@@ -72,6 +73,7 @@ export const setupGameScreen = ({
   action('closeRules', () => rules()?.close())
   action('unpause', () => {
     $$.paused = false
+    $$.giving_up = false
   })
   action('toggleSound', () => {
     $$.muted = toggleMuted()
@@ -116,6 +118,26 @@ export const deviceControls = (html: TaggedLiteral) => html`
     data-attr:hidden="!$$can_fill_screen"
     data-on:click="@fillScreen()"
   >Tela cheia</button>
+`
+
+/**
+ * Larga a partida e começa outra com `restart`. Não há como desfazer, então pede um segundo toque;
+ * com a partida encerrada, não há o que largar.
+ */
+export const giveUpButton = (
+  html: TaggedLiteral,
+  restart: string,
+  shown = 'true',
+) => html`
+  <button
+    type="button"
+    class="quiet give-up"
+    data-attr:hidden="${`!(${shown})`}"
+    data-class:sure="$$giving_up"
+    data-text="$$view.status !== 'playing' ? 'Nova partida' : $$giving_up ? 'Toque de novo para desistir' : 'Desistir e recomeçar'"
+    data-on:click="${`$$view.status !== 'playing' || $$giving_up ? ${restart} : ($$giving_up = true)`}"
+    data-on:blur="$$giving_up = false"
+  ></button>
 `
 
 /** Quem não sabe que as cartas se explicam não descobriria sozinho. */

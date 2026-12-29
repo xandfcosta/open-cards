@@ -3,6 +3,7 @@ import './scoundrel.css'
 import {
   deviceControls,
   endingScreen,
+  giveUpButton,
   helpHint,
   setupGameScreen,
   unsavedNotice,
@@ -84,7 +85,6 @@ rocket('scoundrel-game', {
         <h2>Pausa</h2>
         <button type="button" class="primary" data-on:click="@closeMenu()">Continuar</button>
         ${rulesButton(html)}
-        <button type="button" class="quiet" data-on:click="@restart()">Nova partida</button>
         ${deviceControls(html)}
         <button
           type="button"
@@ -93,6 +93,7 @@ rocket('scoundrel-game', {
           data-on:click="@share()"
         >Transmitir</button>
         ${sharingPanel(html)}
+        ${giveUpButton(html, '@restart()')}
         <a class="button-link quiet" href="#">Outros jogos</a>
         ${helpHint(html)}
         ${historyPanel(html)}

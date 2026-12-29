@@ -325,6 +325,8 @@ const describeEvent = (event: SeatEvent, seat: number, names: Names): string => 
       return 'O castelo é seu.'
     case 'game-lost':
       return describeLoss(event, seat, names)
+    case 'game-abandoned':
+      return `${who(event.player)} desistiu da partida.`
     // O restante já aparece na mesa ou na dica da vez.
     case 'turn-started':
     case 'shield-raised':

@@ -532,3 +532,15 @@ describe('partidas aleatórias', () => {
     expect(defeated).toBeGreaterThan(0)
   })
 })
+
+describe('desistência', () => {
+  it('vale na vez de outro e em qualquer fase, e a partida é perdida', () => {
+    for (const phase of ['play', 'suffer', 'choose-next'] as const) {
+      const state = table({ hands: [[C(2)], [C(3)]], phase })
+      const result = applyCommand(state, 1, { type: 'give-up' }, random)
+      if (!result.ok) throw new Error(result.reason)
+      expect(result.state.status).toBe('lost')
+      expect(result.events).toEqual([{ type: 'game-abandoned', player: 1 }])
+    }
+  })
+})

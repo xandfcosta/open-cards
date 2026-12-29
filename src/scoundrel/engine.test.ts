@@ -194,3 +194,15 @@ it('partidas aleatórias sempre terminam e nunca perdem cartas', () => {
   }
   expect(outcomes).toEqual(new Set(['won', 'lost']))
 })
+
+describe('desistência', () => {
+  it('encerra a partida como derrota, com os pontos de quem perde ali', () => {
+    const { state, events } = run(newGame(seededRandom(3)), { type: 'give-up' })
+    expect(state.status).toBe('lost')
+    expect(events).toEqual([{ type: 'game-abandoned', score: scoreOf(state) }])
+    expect(applyCommand(state, { type: 'give-up' })).toEqual({
+      ok: false,
+      reason: 'game-over',
+    })
+  })
+})

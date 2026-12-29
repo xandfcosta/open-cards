@@ -205,6 +205,8 @@ const describeEvent = (event: GameEvent): string => {
       return 'Você atravessou a masmorra.'
     case 'game-lost':
       return 'Você morreu na masmorra.'
+    case 'game-abandoned':
+      return 'Você desistiu da partida.'
     case 'game-started':
       return WELCOME
     case 'room-dealt':

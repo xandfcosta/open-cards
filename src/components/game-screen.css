@@ -130,6 +130,10 @@
   font-size: 3.2rem;
 }
 
+.game-screen .give-up.sure {
+  color: #ff9b8a;
+}
+
 .game-screen .help-hint {
   padding-block: 0.4rem;
   font-weight: 500;

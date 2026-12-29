@@ -1,4 +1,4 @@
-import type { Journal } from './journal'
+import { hasPlays, type Journal } from './journal'
 import { FORMAT } from './saved-match'
 import { reportUnsaved } from './unsaved'
 
@@ -63,7 +63,7 @@ const storeFor = async (mode: IDBTransactionMode): Promise<IDBObjectStore> => {
 export const keepMatch = async (match: Omit<PastMatch, 'playedAt'>): Promise<void> => {
   const { id, entries } = match.journal
   const plays = entries.length
-  if (plays < 2) return
+  if (!hasPlays(match.journal)) return
   try {
     const store = await storeFor('readwrite')
     const kept: Kept | undefined = await resultOf(store.get(id))

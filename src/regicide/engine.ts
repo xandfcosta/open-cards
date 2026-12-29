@@ -69,6 +69,8 @@ export interface GameState {
 export type Command =
   | { readonly type: 'play'; readonly cardIds: readonly string[] }
   | { readonly type: 'yield' }
+  /** Vale a qualquer momento, mesmo na vez de outro. Quem pode pedir é a mesa que decide. */
+  | { readonly type: 'give-up' }
   | { readonly type: 'discard'; readonly cardIds: readonly string[] }
   | { readonly type: 'choose-next'; readonly player: number }
   | { readonly type: 'flip-jester' }
@@ -126,6 +128,8 @@ export type GameEvent =
       readonly player: number
       readonly reason: 'cannot-cover-damage' | 'cannot-act'
     }
+  /** O jogador desistiu por toda a mesa. Vale como derrota. */
+  | { readonly type: 'game-abandoned'; readonly player: number }
 
 export type Rejection =
   | 'game-over'
@@ -337,6 +341,7 @@ export const evolve = (state: GameState | null, event: GameEvent): GameState => 
     case 'game-won':
       return { ...state, status: 'won' }
     case 'game-lost':
+    case 'game-abandoned':
       return { ...state, status: 'lost' }
   }
 }
@@ -530,6 +535,9 @@ export const applyCommand = (
   random: Random,
 ): Result => {
   if (state.status !== 'playing') return reject('game-over')
+  if (command.type === 'give-up') {
+    return accept(happen(state, { type: 'game-abandoned', player }))
+  }
   if (player !== state.current) return reject('not-your-turn')
   switch (command.type) {
     case 'play':
@@ -591,4 +599,5 @@ export const rulesFor = (
   apply: (state, { player, command }, random) =>
     applyCommand(state, player, command, random),
   evolve,
+  giveUp: { player: 0, command: { type: 'give-up' } },
 })

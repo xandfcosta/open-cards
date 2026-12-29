@@ -305,6 +305,7 @@ export const createStage = (parts: StageParts): Stage => {
       }
       case 'game-won':
       case 'game-lost':
+      case 'game-abandoned':
         return finish(event.type === 'game-won')
     }
     const piece = pieces.get(event.card.id)

@@ -19,6 +19,8 @@ export interface Rules<State, Command, Event, Reason extends string = string> {
   ): ({ readonly ok: true } & Moment<State, Event>) | Refusal<Reason>
   /** Soma um fato ao estado, sem decidir nada. O primeiro fato parte de `null`. */
   evolve(state: State | null, event: Event): State
+  /** O comando de quem larga a partida no meio. */
+  readonly giveUp: Command
 }
 
 /**
@@ -30,6 +32,9 @@ export interface Journal<Event> {
   readonly id: string
   readonly entries: readonly (readonly Event[])[]
 }
+
+/** A preparação sozinha não é uma partida: ninguém jogou ainda. */
+export const hasPlays = ({ entries }: Journal<unknown>): boolean => entries.length > 1
 
 export type Reply<Reason> = { readonly ok: true } | Refusal<Reason>
 

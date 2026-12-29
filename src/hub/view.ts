@@ -15,6 +15,8 @@ export interface GameLink {
   readonly href: string
   /** Troca a partida guardada por outra antes de abrir o jogo. */
   readonly restarts: boolean
+  /** Larga uma partida no meio, então pede um segundo toque. */
+  readonly givesUp?: boolean
   /** Quanto da partida que ele continua já passou, de 0 a 1. Só existe quando dá para medir. */
   readonly done?: number
 }
@@ -65,7 +67,7 @@ const scoundrelEntry = (saved: Scoundrel | null): GameEntry => {
     links: playing
       ? [
           resume('Continuar', '#scoundrel', 1 - left / DUNGEON),
-          link('Nova partida', '#scoundrel', true),
+          { ...link('Nova partida', '#scoundrel', true), givesUp: true },
         ]
       : [link('Jogar', '#scoundrel', true)],
   }

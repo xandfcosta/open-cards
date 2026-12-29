@@ -55,6 +55,21 @@ describe('partida guardada', () => {
     expect(matches.open().journal).toEqual(second.journal)
   })
 
+  it('começar outra no meio é desistir da atual, se alguém jogou', () => {
+    const kept = new Map<string, string | undefined>()
+    const matches = savedMatches(KEY, scoundrel.rules, memory(), async (journal) => {
+      kept.set(journal.id, journal.entries.at(-1)?.at(-1)?.type)
+    })
+    const untouched = matches.open()
+    const played = matches.restart()
+    expect(kept.get(untouched.journal.id)).toBe('room-dealt')
+    const cardId = scoundrel.cardsInRoom(played.moment.state)[0]?.id ?? ''
+    played.send({ type: 'take', cardId })
+    const next = matches.restart()
+    expect(kept.get(played.journal.id)).toBe('game-abandoned')
+    expect(next.moment.state.status).toBe('playing')
+  })
+
   it('consultar a partida guardada não começa nem grava nada', () => {
     const storage = memory()
     const matches = savedMatches(KEY, scoundrel.rules, storage)

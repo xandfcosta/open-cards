@@ -154,6 +154,24 @@ describe('ficha e histórico de um jogo', () => {
     ])
   })
 
+  it('diz quem desistiu, e conta como partida perdida', () => {
+    const solo = startMatch(scoundrel.rules, 's', seededRandom(1))
+    solo.send({ type: 'avoid' })
+    solo.send({ type: 'give-up' })
+    const left = openPast(past('scoundrel', solo.journal))
+    expect(left).toMatchObject({ status: 'lost', result: 'Você desistiu' })
+    expect(left.plays.at(-1)).toMatchObject({
+      label: 'Desistiu',
+      text: 'Você desistiu da partida.',
+    })
+    const shared = startMatch(regicide.rulesFor(3), 'r', seededRandom(1))
+    shared.send({ player: 1, command: { type: 'give-up' } })
+    const table = openPast(past('regicide', shared.journal, NAMES, 0))
+    expect(table).toMatchObject({ status: 'lost', result: 'Vocês desistiram' })
+    expect(table.plays.at(-1)?.text).toBe('Bia desistiu da partida.')
+    expect(table.hands).toHaveLength(3)
+  })
+
   it('mostra no hub só as últimas partidas, cada uma com o nome do jogo', () => {
     const matches = [
       past('regicide', castle(1, 1)),

@@ -3,6 +3,7 @@ import './regicide.css'
 import {
   deviceControls,
   endingScreen,
+  giveUpButton,
   helpHint,
   setupGameScreen,
   unsavedNotice,
@@ -46,6 +47,11 @@ const WAITING: Pick<GameView, 'status' | 'history' | 'ending'> = {
   ending: { title: '', text: '' },
 }
 
+const RESTARTED = 'Quem criou a mesa desistiu da partida e começou outra.'
+
+const wasAbandoned = ({ entries }: SeatMatch): boolean =>
+  entries.at(-1)?.some(({ type }) => type === 'game-abandoned') ?? false
+
 /** A mesa de 2 a 4 jogadores. Sem `room`, este navegador a conduz. */
 rocket('regicide-table', {
   mode: 'light',
@@ -88,15 +94,23 @@ rocket('regicide-table', {
       onUpdate: (update: TableUpdate) => {
         inspectReceived(update)
         if (update.stage === 'playing') {
+          // A partida largada só vai para o histórico: a próxima chega logo atrás.
+          if (wasAbandoned(update.match)) return
+          const another = match !== null && update.match.id !== match.id
+          const interrupted = another && match?.state.status === 'playing'
           // Alguém pode só ter saído ou voltado: a escolha em andamento continua.
           const sameTurn =
             update.match.id === match?.id &&
             update.match.entries.length === match.entries.length
-          if (!sameTurn) selected = []
+          if (!sameTurn) {
+            selected = []
+            $$.notice = ''
+          }
+          if (interrupted && !hosting) $$.notice = RESTARTED
           match = update.match
           players = update.players
           // Quem conduz a mesa começou outra partida.
-          if ($$.ended && match.state.status === 'playing') screen.renew(show)
+          if (another) screen.renew(show)
           else show()
         }
         if (update.stage === 'lobby')
@@ -149,6 +163,7 @@ rocket('regicide-table', {
     action('copyLink', () => copy($$.link))
     action('toggle', (_context, cardId: string) => {
       if (!match) return
+      $$.notice = ''
       selected = toggleCard(match.state, selected, cardId)
       show()
     })
@@ -272,6 +287,7 @@ rocket('regicide-table', {
         <button type="button" class="primary" data-on:click="@closeMenu()">Voltar à partida</button>
         ${rulesButton(html)}
         ${deviceControls(html)}
+        ${giveUpButton(html, '@start()', '$$hosting')}
         <button
           type="button"
           class="quiet"

@@ -33,6 +33,7 @@ export interface GameState {
 export type Command =
   | { readonly type: 'avoid' }
   | { readonly type: 'take'; readonly cardId: string; readonly fight?: FightMode }
+  | { readonly type: 'give-up' }
 
 /**
  * Fatos completos: bastam para refazer a partida. `game-started` revela a ordem do baralho.
@@ -53,6 +54,8 @@ export type GameEvent =
     }
   | { readonly type: 'game-won'; readonly score: number }
   | { readonly type: 'game-lost'; readonly score: number }
+  /** Quem jogava desistiu. Vale como derrota. */
+  | { readonly type: 'game-abandoned'; readonly score: number }
 
 export type Rejection =
   'game-over' | 'cannot-avoid' | 'card-not-in-room' | 'weapon-unusable'
@@ -198,6 +201,7 @@ export const evolve = (state: GameState | null, event: GameEvent): GameState => 
     case 'game-won':
       return { ...state, status: 'won' }
     case 'game-lost':
+    case 'game-abandoned':
       return { ...state, status: 'lost' }
   }
 }
@@ -253,11 +257,13 @@ const outcomeOf = (state: GameState, faced: Card, fight: FightMode): GameEvent =
   }
 }
 
+/** Os pontos de quem perde agora: os monstros que restam no baralho. */
+const lossScore = (state: GameState): number => scoreOf({ ...state, status: 'lost' })
+
 /** Encerra a partida ou o turno, se a última carta enfrentada levou a isso. */
 const finishTurn = (state: GameState): Accepted => {
   if (state.health === 0) {
-    const score = scoreOf({ ...state, status: 'lost' })
-    return happen(state, { type: 'game-lost', score })
+    return happen(state, { type: 'game-lost', score: lossScore(state) })
   }
   if (cardsInRoom(state).length === 0 && state.dungeon.length === 0) {
     return happen(state, { type: 'game-won', score: scoreOf(state) })
@@ -281,13 +287,19 @@ const takeCard = (state: GameState, cardId: string, fight: FightMode): Result =>
 
 export const applyCommand = (state: GameState, command: Command): Result => {
   if (state.status !== 'playing') return { ok: false, reason: 'game-over' }
-  return command.type === 'avoid'
-    ? avoidRoom(state)
-    : takeCard(state, command.cardId, command.fight ?? 'barehanded')
+  switch (command.type) {
+    case 'avoid':
+      return avoidRoom(state)
+    case 'take':
+      return takeCard(state, command.cardId, command.fight ?? 'barehanded')
+    case 'give-up':
+      return happen(state, { type: 'game-abandoned', score: lossScore(state) })
+  }
 }
 
 export const rules: Rules<GameState, Command, GameEvent, Rejection> = {
   start: (random) => openGame(shuffle(buildDeck(), random)),
   apply: applyCommand,
   evolve,
+  giveUp: { type: 'give-up' },
 }

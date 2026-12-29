@@ -31,8 +31,13 @@ const faceOf = (card: Card): CardFace => ({
 const cardsFaced = (events: readonly GameEvent[]): Card[] =>
   events.flatMap((event) => ('card' in event ? [event.card] : []))
 
-const labelOf = (events: readonly GameEvent[]): string =>
-  events.some(({ type }) => type === 'room-avoided') ? 'Evitou' : 'Início'
+const gaveUp = (events: readonly GameEvent[] = []): boolean =>
+  events.some(({ type }) => type === 'game-abandoned')
+
+const labelOf = (events: readonly GameEvent[]): string => {
+  if (gaveUp(events)) return 'Desistiu'
+  return events.some(({ type }) => type === 'room-avoided') ? 'Evitou' : 'Início'
+}
 
 const detailOf = (state: GameState): string =>
   state.status === 'playing'
@@ -53,7 +58,7 @@ export const pastScoundrel = (journal: Journal<GameEvent>): PastGame => {
   if (!end || !cover) throw new Error('A partida não tem cartas')
   return {
     status: end.status,
-    result: RESULT[end.status],
+    result: gaveUp(journal.entries.at(-1)) ? 'Você desistiu' : RESULT[end.status],
     detail: detailOf(end),
     score: scoreOf(end),
     company: '',

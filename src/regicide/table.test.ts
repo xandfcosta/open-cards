@@ -3,7 +3,7 @@ import { type Random, seededRandom } from '../cards'
 import { savedMatches } from '../saved-match'
 import { type GameState, rulesFor } from './engine'
 import { isRevealed } from './revealed'
-import { createTable, type TableUpdate } from './table'
+import { createTable, type Table, type TableUpdate } from './table'
 
 const ANA = { userId: 'id-ana', name: 'Ana' }
 
@@ -17,15 +17,22 @@ const newTable = (random = inArrivalOrder) => {
     getItem: (key: string) => items.get(key) ?? null,
     setItem: (key: string, value: string) => void items.set(key, value),
   }
-  const open = (seats: Parameters<typeof createTable>[0]['seats'], started: boolean) => {
+  const open = (
+    seats: Parameters<typeof createTable>[0]['seats'],
+    started: boolean,
+    onChange: (table: Table) => void = () => {},
+  ) => {
     let changes = 0
-    const table = createTable({
+    const table: Table = createTable({
       hostId: ANA.userId,
       random,
       seats,
       started,
       matchesFor: (count) => savedMatches('mesa', rulesFor(count), storage),
-      onChange: () => changes++,
+      onChange: () => {
+        changes++
+        onChange(table)
+      },
     })
     return { table, changes: () => changes }
   }
@@ -246,4 +253,44 @@ it('partidas inteiras chegam ao fim só com o que cada jogador recebe', () => {
       expect(isRevealed(received.journal, received.match)).toBe(true)
     }
   }
+})
+
+describe('desistir no meio', () => {
+  it('entrega a cada um a partida largada inteira, e logo depois a nova', () => {
+    const { table: first, open } = newTable()
+    enter(first, 'Bia')
+    first.receive(ANA.userId, { type: 'start' })
+    const { hand } = playing(first.updateFor(ANA.userId)).match.state
+    // Alguma carta da mão serve sozinha contra o primeiro inimigo.
+    first.receive(ANA.userId, { type: 'play', cardIds: [hand[0]?.id] })
+
+    const sent: TableUpdate[] = []
+    const { table } = open(first.seats, true, (current) => {
+      sent.push(current.updateFor('id-bia'))
+    })
+    expect(table.receive('id-bia', { type: 'start' })).toEqual({
+      ok: false,
+      reason: 'host-only',
+    })
+    expect(sent).toEqual([])
+    table.receive(ANA.userId, { type: 'start' })
+
+    const [left, fresh] = sent.map(playing)
+    if (!left || !fresh) throw new Error('faltou uma das partidas')
+    expect(left.match.state.status).toBe('lost')
+    expect(left.match.entries.at(-1)).toEqual([{ type: 'game-abandoned', player: 0 }])
+    expect(isRevealed(left.journal, left.match)).toBe(true)
+    expect(fresh.match.id).not.toBe(left.match.id)
+    expect(fresh.match.state.status).toBe('playing')
+    expect(fresh.journal).toBeUndefined()
+  })
+
+  it('antes da primeira jogada, só troca a partida', () => {
+    const { table: first, open } = newTable()
+    enter(first, 'Bia')
+    first.receive(ANA.userId, { type: 'start' })
+    let sent = 0
+    open(first.seats, true, () => sent++).table.receive(ANA.userId, { type: 'start' })
+    expect(sent).toBe(1)
+  })
 })

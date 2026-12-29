@@ -23,6 +23,8 @@ const labelOf = (events: readonly GameEvent[]): string => {
         return 'Passou'
       case 'jester-flipped':
         return 'Trocou'
+      case 'game-abandoned':
+        return 'Desistiu'
       case 'turn-started':
         return 'Escolheu'
     }
@@ -30,7 +32,13 @@ const labelOf = (events: readonly GameEvent[]): string => {
   return 'Fim'
 }
 
-const resultOf = (status: GameState['status'], alone: boolean): string => {
+const resultOf = (
+  status: GameState['status'],
+  alone: boolean,
+  lastPlay: readonly GameEvent[] = [],
+): string => {
+  if (lastPlay.some(({ type }) => type === 'game-abandoned'))
+    return alone ? 'Você desistiu' : 'Vocês desistiram'
   if (status === 'won') return 'Castelo tomado'
   if (status === 'playing') return 'Sem fim'
   return alone ? 'Você caiu' : 'Vocês caíram'
@@ -80,7 +88,7 @@ export const pastRegicide = (
   const others = names.filter((_, index) => index !== seat)
   return {
     status: end.status,
-    result: resultOf(end.status, alone),
+    result: resultOf(end.status, alone, journal.entries.at(-1)),
     detail: `${defeated(end)} de ${NOBLES} nobres`,
     score: defeated(end),
     company: alone

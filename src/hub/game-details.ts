@@ -36,6 +36,7 @@ rocket('game-details', {
     $$.facts = recordOf(game.id, [], new Date()).facts
     $$.notice = ''
     $$.erasing = false
+    $$.giving_up = false
 
     const load = async () => {
       try {

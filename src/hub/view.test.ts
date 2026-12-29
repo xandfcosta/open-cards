@@ -40,7 +40,11 @@ describe('hub', () => {
   it('continuar não troca a partida guardada, e começar outra troca', () => {
     const [resume, fresh] = entry({ scoundrel: dungeon() }, 'scoundrel').links
     expect(resume).toMatchObject({ label: 'Continuar', restarts: false })
-    expect(fresh).toMatchObject({ label: 'Nova partida', restarts: true })
+    expect(fresh).toMatchObject({
+      label: 'Nova partida',
+      restarts: true,
+      givesUp: true,
+    })
     expect(entry({ regicide: castle() }, 'regicide').links[0]).toMatchObject({
       label: 'Continuar sozinho',
       restarts: false,

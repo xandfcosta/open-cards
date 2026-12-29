@@ -458,6 +458,7 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
           : null
       case 'game-won':
       case 'game-lost':
+      case 'game-abandoned':
         return {
           lasts: 0,
           run: () => {

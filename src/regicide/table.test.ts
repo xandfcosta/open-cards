@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type Random, seededRandom } from '../cards'
+import { startMatch } from '../journal'
 import { savedMatches } from '../saved-match'
 import { type GameState, rulesFor } from './engine'
 import { isRevealed } from './revealed'
@@ -63,10 +64,12 @@ describe('antes de começar', () => {
     expect(table.updateFor('id-bia')).toEqual({
       stage: 'lobby',
       couch: false,
+      leads: false,
+      leader: 'Ana',
       seat: 1,
       players: [
-        { name: 'Ana', online: true },
-        { name: 'Bia Lu', online: true },
+        { name: 'Ana', online: true, bot: false },
+        { name: 'Bia Lu', online: true, bot: false },
       ],
     })
   })
@@ -130,7 +133,7 @@ describe('durante a partida', () => {
   it('não mostra nada a quem chegou depois', () => {
     const { table } = started()
     table.connect('id-eva')
-    expect(table.updateFor('id-eva')).toEqual({ stage: 'closed' })
+    expect(table.updateFor('id-eva')).toEqual({ stage: 'closed', waiting: false })
     expect(table.receive('id-eva', { type: 'sit', name: 'Eva' })).toEqual({
       ok: false,
       reason: 'already-started',
@@ -148,6 +151,7 @@ describe('durante a partida', () => {
     expect(playing(table.updateFor('id-ana')).players[1]).toEqual({
       name: 'Bia',
       online: false,
+      bot: false,
     })
     table.connect('id-bia')
     expect(handOf(table.updateFor('id-bia'))).toEqual(before)
@@ -365,6 +369,133 @@ describe('modo sofá, com quem conduz a mesa sem jogar', () => {
     const { table } = couchTable()
     table.receive(HOST, { type: 'start' })
     table.connect('id-davi')
-    expect(table.updateFor('id-davi')).toEqual({ stage: 'closed' })
+    expect(table.updateFor('id-davi')).toEqual({ stage: 'closed', waiting: false })
+  })
+})
+
+describe('quem sai da mesa', () => {
+  const HOST = ANA.userId
+  const gone = (table: Table, userId: string) => {
+    table.disconnect(userId)
+    table.handOver(userId)
+  }
+  const names = (table: Table) => table.seats.map(({ name }) => name).toSorted()
+  const threeAtTable = () => {
+    const { table } = newTable()
+    enter(table, 'Bia', 'Caio')
+    table.receive(HOST, { type: 'start' })
+    return table
+  }
+
+  it('um bot joga no lugar, até a pessoa voltar', () => {
+    const start = () => startMatch(rulesFor(3), 'x', seededRandom(1))
+    const table = createTable({
+      hostId: HOST,
+      random: inArrivalOrder,
+      seats: ['Bia', 'Caio', 'Ana'].map((name) => ({
+        userId: `id-${name.toLowerCase()}`,
+        name,
+      })),
+      started: true,
+      matchesFor: () => ({ open: start, restart: start }),
+      onChange: () => {},
+    })
+    for (const id of ['id-bia', 'id-caio']) table.handOver(id)
+    expect(playing(table.updateFor(HOST)).players[0]).toMatchObject({ bot: true })
+
+    // Os bots jogam até chegar a vez da Ana ou a partida acabar.
+    let plays = 0
+    while (table.botTurn && plays < 50) {
+      table.playBot()
+      plays++
+    }
+    expect(plays).toBeGreaterThan(0)
+    expect(table.botTurn).toBe(false)
+    expect(playing(table.updateFor(HOST)).match.entries).toHaveLength(plays + 1)
+
+    table.connect('id-bia')
+    expect(playing(table.updateFor(HOST)).players[0]).toMatchObject({ bot: false })
+  })
+
+  it('quem está presente não é trocado por um bot', () => {
+    const table = threeAtTable()
+    table.handOver('id-bia')
+    expect(table.bots.size).toBe(0)
+  })
+
+  it('a partida nova começa sem quem saiu, e ele entra na seguinte', () => {
+    const table = threeAtTable()
+    gone(table, 'id-bia')
+    expect(table.receive(HOST, { type: 'start' })).toEqual({ ok: true })
+    expect(names(table)).toEqual(['Ana', 'Caio'])
+    expect(playing(table.updateFor(HOST)).match.state.players).toHaveLength(2)
+
+    table.connect('id-bia')
+    expect(table.updateFor('id-bia')).toEqual({ stage: 'closed', waiting: true })
+    table.receive(HOST, { type: 'start' })
+    expect(names(table)).toEqual(['Ana', 'Bia', 'Caio'])
+  })
+
+  it('quem acabou de cair não perde o lugar na partida nova', () => {
+    const table = threeAtTable()
+    table.disconnect('id-bia')
+    table.receive(HOST, { type: 'start' })
+    expect(names(table)).toEqual(['Ana', 'Bia', 'Caio'])
+  })
+
+  it('se sobra uma pessoa, a mesa volta a esperar gente', () => {
+    const table = threeAtTable()
+    gone(table, 'id-bia')
+    gone(table, 'id-caio')
+    expect(table.receive(HOST, { type: 'start' })).toEqual({ ok: true })
+    expect(table.updateFor(HOST)).toMatchObject({
+      stage: 'lobby',
+      players: [{ name: 'Ana' }],
+    })
+    enter(table, 'Davi')
+    expect(table.receive(HOST, { type: 'start' })).toEqual({ ok: true })
+    expect(names(table)).toEqual(['Ana', 'Davi'])
+  })
+})
+
+describe('quem lidera no modo sofá', () => {
+  const HOST = ANA.userId
+  const couch = () => {
+    const { open } = newTable()
+    const { table } = open([], false)
+    enter(table, 'Bia', 'Caio', 'Davi')
+    return table
+  }
+
+  it('é quem se sentou primeiro, e ele começa pelo celular', () => {
+    const table = couch()
+    expect(table.updateFor('id-bia')).toMatchObject({ leads: true, leader: 'Bia' })
+    expect(table.updateFor('id-caio')).toMatchObject({ leads: false, leader: 'Bia' })
+    expect(table.updateFor(HOST)).toMatchObject({ leads: true, leader: 'Bia' })
+    expect(table.receive('id-caio', { type: 'start' })).toEqual({
+      ok: false,
+      reason: 'host-only',
+    })
+    expect(table.receive('id-bia', { type: 'start' })).toEqual({ ok: true })
+    // A ordem da partida é sorteada, e a liderança não muda com ela.
+    expect(table.receive('id-bia', { type: 'start' })).toEqual({ ok: true })
+  })
+
+  it('passa a outro quando ele sai, e a mesa continua', () => {
+    const table = couch()
+    table.receive('id-bia', { type: 'start' })
+    table.disconnect('id-bia')
+    expect(table.updateFor('id-caio')).toMatchObject({ leads: true, leader: 'Caio' })
+    expect(table.receive('id-caio', { type: 'start' })).toEqual({ ok: true })
+  })
+
+  it('sem ninguém presente, os bots param', () => {
+    const table = couch()
+    table.receive(HOST, { type: 'start' })
+    for (const { userId } of table.seats) {
+      table.disconnect(userId)
+      table.handOver(userId)
+    }
+    expect(table.botTurn).toBe(false)
   })
 })

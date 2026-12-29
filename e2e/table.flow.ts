@@ -1,5 +1,6 @@
 import type { Page } from 'playwright-core'
 import { expect, it } from 'vitest'
+import { qrShape } from '../src/components/qr-shape'
 import { DESKTOP, giveUp, openPage } from './browser'
 import { playTurn } from './regicide-turn'
 
@@ -122,8 +123,11 @@ const leaked = (page: Page) =>
 it('três pessoas jogam pelo link, uma recarrega, e a mesa recomeça para todos', async () => {
   const host = await openPage('#regicide-table')
   await sit(host, 'Ana')
-  await expect.poll(() => host.inputValue('.invite input'), MEETING).toContain('join')
-  const link = new URL(await host.inputValue('.invite input')).hash
+  const invited = () => host.getAttribute('.invite copy-link', 'link')
+  await expect.poll(invited, MEETING).toContain('join')
+  const invite = (await invited()) ?? ''
+  expect(await host.getAttribute('qr-code path', 'd')).toBe(qrShape(invite).path)
+  const link = new URL(invite).hash
   const guests = [await openPage(link, { viewport: DESKTOP }), await openPage(link)]
   for (const [index, guest] of guests.entries()) await sit(guest, NAMES[index + 1] ?? '')
   const pages = [host, ...guests]

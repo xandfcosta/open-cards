@@ -1,4 +1,6 @@
-import { linkCopier } from '../copy-link'
+import '../components/copy-link'
+import '../components/qr-code'
+import { findPart } from '../components/game-screen'
 import { canConnect } from '../net/host-room'
 import { startBroadcast } from '../net/mirror'
 import type {
@@ -9,18 +11,18 @@ import type {
 } from '../vendor/datastar-rocket.js'
 import { createSharing, type Sharing } from './sharing'
 
-type PanelContext = Pick<SetupContext<InferProps<PropDefs>>, '$$' | 'action' | 'cleanup'>
+type PanelContext = Pick<
+  SetupContext<InferProps<PropDefs>>,
+  '$$' | 'action' | 'cleanup' | 'host'
+>
 
 /** Liga a transmissão aos signals e às ações que `sharingPanel` usa. */
 export const setupSharing = ({
   $$,
   action,
   cleanup,
+  host,
 }: PanelContext): Pick<Sharing, 'publish' | 'resume'> => {
-  $$.copy_notice = ''
-  const copy = linkCopier((notice) => {
-    $$.copy_notice = notice
-  })
   const sharing = createSharing({
     open: startBroadcast,
     canConnect,
@@ -35,26 +37,39 @@ export const setupSharing = ({
   })
   action('share', () => sharing.start())
   action('unshare', () => sharing.stop())
-  action('copyLink', () => copy($$.link))
+  const sheet = () => findPart<HTMLDialogElement>(host, '.qr-sheet')
+  action('openQr', () => sheet().showModal())
+  action('closeQr', () => sheet().close())
   cleanup(() => sharing.leave())
   return sharing
 }
 
+/** O código abre numa janela própria: dentro do menu ele empurraria os outros botões. */
+const qrSheet = (html: TaggedLiteral) => html`
+  <dialog class="menu qr-sheet" aria-label="QR code da transmissão">
+    <qr-code label="QR code do link para assistir" data-attr:link="$$link"></qr-code>
+    <div>
+      <p>Aponte a câmera de outro celular para assistir por lá.</p>
+      <button type="button" class="primary" data-on:click="@closeQr()">Voltar</button>
+    </div>
+  </dialog>
+`
+
 export const sharingPanel = (html: TaggedLiteral) => html`
   <section class="sharing" aria-label="Transmissão" data-show="$$sharing">
-    <label>
-      Link para assistir
-      <input readonly data-attr:value="$$link" placeholder="Abrindo a sala…" />
-    </label>
+    <p>Assistindo agora: <strong data-text="$$viewers"></strong></p>
+    <copy-link
+      data-attr:link="$$link"
+      data-attr:label="$$link ? 'Copiar link' : 'Abrindo a sala…'"
+    ></copy-link>
     <button
       type="button"
-      class="primary"
+      class="quiet"
       data-attr:disabled="!$$link"
-      data-on:click="@copyLink()"
-    >Copiar link</button>
-    <button type="button" class="quiet" data-on:click="@unshare()">Parar</button>
-    <p role="status" data-show="$$copy_notice" data-text="$$copy_notice"></p>
-    <p>Assistindo agora: <strong data-text="$$viewers"></strong></p>
+      data-on:click="@openQr()"
+    >QR code</button>
+    <button type="button" class="quiet stop" data-on:click="@unshare()">Parar de transmitir</button>
+    ${qrSheet(html)}
   </section>
   <p role="status" data-show="$$share_notice" data-text="$$share_notice"></p>
 `

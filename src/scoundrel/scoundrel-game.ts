@@ -24,7 +24,7 @@ rocket('scoundrel-game', {
   setup: ({ $$, action, cleanup, host }) => {
     const matches = scoundrelMatches()
     let match = matches.open()
-    const sharing = setupSharing({ $$, action, cleanup })
+    const sharing = setupSharing({ $$, action, cleanup, host })
 
     const screen = setupGameScreen({ $$, action, cleanup, host })
 

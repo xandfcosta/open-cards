@@ -1,12 +1,11 @@
 /** Tempo de sobra para ler; depois disso, "copiado" já não diz respeito a nada na tela. */
 const NOTICE_MS = 4000
 
-/**
- * Copia o link e avisa por `show`, que recebe '' quando o aviso deve sumir. A falha fica na
- * tela, porque pede uma ação da pessoa.
- */
+export type CopyState = 'ready' | 'copied' | 'failed'
+
+/** Copia o link e conta por `show` como foi. A falha fica na tela, porque pede uma ação da pessoa. */
 export const linkCopier = (
-  show: (notice: string) => void,
+  show: (state: CopyState) => void,
   writeText = (text: string) => navigator.clipboard.writeText(text),
 ): ((link: string) => Promise<void>) => {
   let hiding: ReturnType<typeof setTimeout> | undefined
@@ -15,11 +14,11 @@ export const linkCopier = (
     try {
       await writeText(link)
     } catch {
-      show('Não deu para copiar. Selecione o link e copie à mão.')
+      show('failed')
       return
     }
-    show('Link copiado.')
+    show('copied')
     clearTimeout(hiding)
-    hiding = setTimeout(() => show(''), NOTICE_MS)
+    hiding = setTimeout(() => show('ready'), NOTICE_MS)
   }
 }

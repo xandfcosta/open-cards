@@ -41,6 +41,7 @@ mesa. Elas ficam só no navegador de cada um. Entre amigos, a partida completa v
 | [Vite](https://vite.dev/) | desenvolvimento e build |
 | [Datastar](https://data-star.dev/) com Rocket (beta) | telas reativas em componentes web |
 | [Trystero](https://github.com/dmotz/trystero) | conexão entre navegadores por WebRTC, com relays Nostr públicos para o encontro |
+| [uqr](https://github.com/unjs/uqr) | QR code do convite, desenhado no navegador: o link dá acesso à sala e não vai a nenhum serviço |
 | [Vitest](https://vitest.dev/) | testes das regras, dos eventos e do que cada jogador pode ver |
 | [Biome](https://biomejs.dev/) | formatação e lint |
 | GitHub Actions e GitHub Pages | verificação e publicação da `main` |

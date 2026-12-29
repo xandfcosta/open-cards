@@ -115,8 +115,6 @@
   line-height: 1;
 }
 
-.rules .share {
-  display: grid;
-  gap: 0.5rem;
+.rules copy-link {
   margin-top: 2rem;
 }

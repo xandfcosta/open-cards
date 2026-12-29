@@ -20,17 +20,12 @@
 
   .sharing {
     display: grid;
-    grid-template-columns: 1fr auto auto;
-    align-items: end;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
     gap: 0.5rem;
     padding: 1rem;
     border-radius: 0.625rem;
     background: var(--stone-deep);
-  }
-
-  .sharing label {
-    display: grid;
-    gap: 0.25rem;
   }
 
   input {
@@ -43,7 +38,7 @@
     background: var(--ink);
   }
 
-  .sharing p {
+  .sharing :is(p, .stop) {
     grid-column: 1 / -1;
   }
 
@@ -124,15 +119,5 @@
 
   .primary:hover:not(:disabled) {
     background: #f0c566;
-  }
-
-  @media (max-width: 40rem) {
-    .sharing {
-      grid-template-columns: 1fr 1fr;
-    }
-
-    .sharing label {
-      grid-column: 1 / -1;
-    }
   }
 }

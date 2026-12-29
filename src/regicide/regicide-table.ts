@@ -1,5 +1,7 @@
 import './castle-table'
 import './regicide.css'
+import '../components/copy-link'
+import '../components/qr-code'
 import {
   deviceControls,
   endingScreen,
@@ -9,7 +11,6 @@ import {
   unsavedNotice,
 } from '../components/game-screen'
 import { rulesButton, rulesSheet } from '../components/rules-sheet'
-import { linkCopier } from '../copy-link'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
 import { canConnect } from '../net/host-room'
@@ -78,11 +79,6 @@ rocket('regicide-table', {
     $$.link = ''
     $$.status = ''
     $$.notice = ''
-    $$.copy_notice = ''
-
-    const copy = linkCopier((notice) => {
-      $$.copy_notice = notice
-    })
 
     const show = () => {
       if (!match) return
@@ -175,7 +171,6 @@ rocket('regicide-table', {
       forgetTable()
       location.reload()
     })
-    action('copyLink', () => copy($$.link))
     action('toggle', (_context, cardId: string) => {
       if (!match) return
       $$.notice = ''
@@ -271,12 +266,9 @@ rocket('regicide-table', {
         </ul>
 
         <div class="invite" data-attr:hidden="!$$link || $$stage !== 'lobby'">
-          <label>
-            Link para convidar até três pessoas
-            <input readonly data-attr:value="$$link" />
-          </label>
-          <button type="button" class="quiet" data-on:click="@copyLink()">Copiar link</button>
-          <p role="status" data-attr:hidden="!$$copy_notice" data-text="$$copy_notice"></p>
+          <qr-code label="QR code do convite para a mesa" data-attr:link="$$link"></qr-code>
+          <p>Para entrar, aponte a câmera de outro celular ou mande o link.</p>
+          <copy-link data-attr:link="$$link"></copy-link>
         </div>
 
         <p

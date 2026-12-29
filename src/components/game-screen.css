@@ -146,16 +146,40 @@
   background: var(--well);
 }
 
-.game-screen .sharing input {
-  border-color: var(--iron);
-  color: inherit;
-  background: var(--ink);
-  user-select: text;
-}
-
 .game-screen .sharing :is(.primary, .quiet) {
   min-height: 2.75rem;
-  padding-inline: 0.75rem;
+  padding-inline: 0.4rem;
+}
+
+.game-screen .qr-sheet {
+  width: min(20rem, 90vw);
+}
+
+.game-screen .qr-sheet[open] {
+  gap: 1rem;
+}
+
+.qr-sheet qr-code {
+  width: 100%;
+}
+
+.qr-sheet div {
+  display: grid;
+  gap: 1rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Deitado falta altura: o texto e a saída ficam ao lado do código. */
+@media (max-height: 500px) {
+  .game-screen .qr-sheet {
+    width: min(34rem, 94vw);
+  }
+
+  .game-screen .qr-sheet[open] {
+    grid-template-columns: min(17rem, 78dvh) 1fr;
+    align-items: center;
+  }
 }
 
 .game-screen .history {

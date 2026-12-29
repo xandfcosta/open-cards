@@ -1,9 +1,9 @@
 import '../regicide/regicide.css'
 import '../scoundrel/scoundrel.css'
 import '../components/game-screen.css'
+import '../components/copy-link'
 import '../components/table-card'
 import { rulesText } from '../components/rules-sheet'
-import { linkCopier } from '../copy-link'
 import { linkToDetails } from '../past/link'
 import { howToPlay as regicideRules } from '../regicide/how-to-play'
 import { howToPlay as scoundrelRules } from '../scoundrel/how-to-play'
@@ -18,13 +18,6 @@ const PAGES = {
 rocket('rules-page', {
   mode: 'light',
   props: ({ oneOf }) => ({ game: oneOf('scoundrel', 'regicide') }),
-  setup: ({ $$, action }) => {
-    $$.copy_notice = ''
-    const copy = linkCopier((notice) => {
-      $$.copy_notice = notice
-    })
-    action('copyLink', () => copy(location.href))
-  },
   render: ({ html, props: { game } }) => html`
     <main class="${`${game} game-screen`}">
       <h1 class="sr-only">${PAGES[game].name}</h1>
@@ -34,10 +27,7 @@ rocket('rules-page', {
           <a class="button-link primary" href="${linkToDetails(game)}">Jogar</a>
         </header>
         ${rulesText(html, PAGES[game].rules)}
-        <div class="share">
-          <button type="button" class="quiet" data-on:click="@copyLink()">Copiar o link destas regras</button>
-          <p role="status" data-text="$$copy_notice"></p>
-        </div>
+        <copy-link label="Copiar o link destas regras" link="${location.href}"></copy-link>
       </article>
     </main>
   `,

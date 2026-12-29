@@ -1,0 +1,25 @@
+copy-link {
+  position: relative;
+  display: grid;
+  gap: 0.6rem;
+}
+
+/* O aviso é o próprio botão: quem tocou está olhando para ele. */
+.game-screen copy-link .copied,
+.game-screen copy-link .copied:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--fire);
+  box-shadow: none;
+}
+
+copy-link label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 500;
+}
+
+.game-screen copy-link input {
+  color: inherit;
+  background: var(--ink);
+  user-select: text;
+}

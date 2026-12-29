@@ -54,8 +54,8 @@ export type TableUpdate =
       /** Só depois do fim, quando não há mais segredo: é o que deixa cada um rever a partida. */
       readonly journal?: Journal<GameEvent>
     })
-  /** A partida começou sem esta pessoa. `waiting`: ela entra na próxima. */
-  | { readonly stage: 'closed'; readonly waiting: boolean }
+  /** A partida começou sem esta pessoa. `waiting`: ela entra na próxima. `ended`: não há próxima. */
+  | { readonly stage: 'closed'; readonly waiting: boolean; readonly ended?: true }
 
 export type TableRequest =
   | { readonly type: 'sit'; readonly name: string }

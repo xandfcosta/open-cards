@@ -1,5 +1,5 @@
+import { tables } from '../regicide/browser-tables'
 import { soloMatches } from '../regicide/solo-matches'
-import { forgetTable, loadTable } from '../regicide/table-session'
 import { scoundrelMatches } from '../scoundrel/matches'
 import { rememberGame } from './last-game'
 import { type GameEntry, toHub } from './view'
@@ -8,7 +8,7 @@ import { type GameEntry, toHub } from './view'
 const restartAt: Record<string, () => unknown> = {
   '#scoundrel': () => scoundrelMatches().restart(),
   '#regicide': () => soloMatches().restart(),
-  '#regicide-table': forgetTable,
+  '#regicide-table': () => tables.forget(),
 }
 
 /** Os jogos do catálogo, com o que este navegador guardou de cada um. */
@@ -16,7 +16,7 @@ export const loadGames = (): readonly GameEntry[] =>
   toHub({
     scoundrel: scoundrelMatches().saved()?.state ?? null,
     regicide: soloMatches().saved()?.state ?? null,
-    table: loadTable() !== null,
+    table: tables.hasSaved(),
   })
 
 /** Roda antes de o link abrir o jogo, que então encontra a partida nova. */

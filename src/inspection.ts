@@ -4,7 +4,7 @@
  */
 const inspection = { matches: [] as unknown[], received: [] as unknown[] }
 
-if (import.meta.env.DEV) Object.assign(window, { inspection })
+if (import.meta.env.DEV) Object.assign(globalThis, { inspection })
 
 export const inspectMatch = (match: unknown): void => {
   if (import.meta.env.DEV) inspection.matches.push(match)

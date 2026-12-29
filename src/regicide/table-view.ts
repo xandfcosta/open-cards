@@ -1,7 +1,7 @@
-import type { GuestStatus } from '../net/table-room'
 import { MAX_PLAYERS, type Phase } from './engine'
 import { NOBODY, type SeatState } from './seat'
-import type { Leadership, TablePlayer, TableRejection } from './table'
+import type { Leadership, TablePlayer, TableRejection, TableUpdate } from './table'
+import type { SessionStatus } from './table-session'
 import { countCards, nameAt } from './view'
 
 const CUES: Record<Phase, string> = {
@@ -129,7 +129,17 @@ export const adviceFor = (
   return `Você está na mesa. A partida começa quando ${leader} quiser.`
 }
 
-export const STATUS_TEXT: Record<GuestStatus, string> = {
+/** Por que esta pessoa está de fora. */
+export const closedText = ({
+  waiting,
+  ended,
+}: Extract<TableUpdate, { stage: 'closed' }>): string => {
+  if (ended) return 'Quem criou a mesa a encerrou.'
+  if (waiting) return 'A partida começou sem você. Você entra na próxima.'
+  return 'A partida já começou sem você. Peça para entrar na próxima mesa.'
+}
+
+export const STATUS_TEXT: Record<SessionStatus, string> = {
   searching: 'Procurando a mesa. Confirme que quem a criou está com ela aberta.',
   live: '',
   'host-away': 'Quem criou a mesa saiu. A partida continua quando a pessoa voltar.',
@@ -139,6 +149,9 @@ export const STATUS_TEXT: Record<GuestStatus, string> = {
     'Você está sem internet. A mesa abre sozinha quando a conexão voltar. Enquanto isso, dá para jogar sozinho.',
   'own-table':
     'Esta mesa é sua. Envie o link a outra pessoa e jogue por “Regicide com amigos”.',
+  'other-tab': 'Sua mesa já está aberta em outra aba. Continue por lá.',
+  failed: 'A mesa não abriu. Tente de novo.',
+  'invalid-link': 'Este link não é válido. Peça um novo a quem criou a mesa.',
 }
 
 export const REFUSAL_TEXT: Record<TableRejection | 'no-answer', string> = {

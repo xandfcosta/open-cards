@@ -1,12 +1,25 @@
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { offlineFiles } from './offline-files.ts'
+
+/** O Datastar é uma cópia nossa, e não um pacote: o Vite não acha a licença dele sozinho. */
+const datastarLicense = (): Plugin => ({
+  name: 'datastar-license',
+  apply: 'build',
+  async generateBundle() {
+    const source = await this.fs.readFile('src/vendor/datastar-LICENSE.txt')
+    this.emitFile({ type: 'asset', fileName: 'datastar-LICENSE.txt', source })
+  },
+})
 
 // `pnpm dev:tailscale` publica esta porta em HTTPS na rede Tailscale. O WebRTC do
 // Trystero exige HTTPS fora do localhost.
 export default defineConfig({
   // O site funciona em qualquer pasta, seja qual for o endereço em que for publicado.
   base: './',
-  plugins: [offlineFiles()],
+  plugins: [datastarLicense(), offlineFiles()],
+  // O texto das licenças de terceiros precisa acompanhar o código e as fontes deles no site.
+  build: { license: { fileName: 'licenses.txt' } },
   server: {
     host: '127.0.0.1',
     port: 5173,

@@ -1,7 +1,7 @@
 import type { GuestStatus } from '../net/table-room'
 import { MAX_PLAYERS, type Phase } from './engine'
 import { NOBODY, type SeatState } from './seat'
-import type { TablePlayer, TableRejection } from './table'
+import type { Leadership, TablePlayer, TableRejection } from './table'
 import { countCards, nameAt } from './view'
 
 const CUES: Record<Phase, string> = {
@@ -29,11 +29,11 @@ export const lobbyPlayers = (
   players: readonly TablePlayer[],
   seat: number,
 ): PlayerView[] =>
-  players.map(({ name, online }, index) => ({
+  players.map(({ name, online, bot }, index) => ({
     seat: index,
-    name: index === seat ? `${name} (você)` : name,
+    name: index === seat ? `${name} (você)` : `${name}${bot ? ' (bot)' : ''}`,
     cards: '',
-    note: online ? '' : 'Saiu',
+    note: online || bot ? '' : 'Saiu',
     current: false,
   }))
 
@@ -78,6 +78,19 @@ export const cueOf = (
   return seat === current ? CUES[phase] : ''
 }
 
+/** O que dizer a quem já está na sala e espera a partida. */
+export const adviceFor = (
+  { leads, leader }: Leadership,
+  /** A tela que todos veem no modo sofá: ela pode começar, mas ninguém está perto dela. */
+  isScreen: boolean,
+): string => {
+  if (isScreen && leader)
+    return `${leader} começa pelo celular quando todos tiverem entrado. São de 2 a 4 jogadores.`
+  if (leads || !leader)
+    return 'Comece quando todos tiverem entrado. São de 2 a 4 jogadores.'
+  return `Você está na mesa. A partida começa quando ${leader} quiser.`
+}
+
 export const STATUS_TEXT: Record<GuestStatus, string> = {
   searching: 'Procurando a mesa. Confirme que quem a criou está com ela aberta.',
   live: '',
@@ -105,7 +118,7 @@ export const REFUSAL_TEXT: Record<TableRejection | 'no-answer', string> = {
   'table-full': 'A mesa já tem quatro jogadores.',
   'already-started': 'A partida já começou.',
   'not-started': 'A partida ainda não começou.',
-  'host-only': 'Só quem criou a mesa pode fazer isso.',
+  'host-only': 'Só quem lidera a mesa pode fazer isso.',
   'too-few-players': 'É preciso ao menos mais uma pessoa na mesa.',
   'no-answer': 'A mesa não respondeu. Tente de novo.',
 }

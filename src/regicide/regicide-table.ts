@@ -34,6 +34,7 @@ import {
   type TableSession,
 } from './table-session'
 import {
+  adviceFor,
   cueOf,
   lobbyPlayers,
   lobbySeats,
@@ -54,14 +55,7 @@ const WAITING: Pick<GameView, 'status' | 'history' | 'ending'> = {
 
 const TITLE = 'Regicide'
 const CLOSE_LABEL = "$$closing ? 'Encerrar para todos?' : 'Encerrar mesa'"
-const RESTARTED = 'Quem criou a mesa desistiu da partida e começou outra.'
-
-/** O que dizer a quem já está na sala e espera a partida. */
-const adviceFor = (hosting: boolean, couch: boolean): string => {
-  if (hosting) return 'Comece quando todos tiverem entrado. São de 2 a 4 jogadores.'
-  const start = couch ? 'pela tela que todos veem' : 'quando quem a criou quiser'
-  return `Você está na mesa. A partida começa ${start}.`
-}
+const RESTARTED = 'Quem lidera a mesa desistiu da partida e começou outra.'
 
 const wasAbandoned = ({ entries }: SeatMatch): boolean =>
   entries.at(-1)?.some(({ type }) => type === 'game-abandoned') ?? false
@@ -79,11 +73,15 @@ rocket('regicide-table', {
     let selected: readonly string[] = []
     let cueIsNew = false
     let left = false
+    let awake = false
 
     $$.view = WAITING
     $$.hosting = hosting
     $$.couch = false
     $$.wants_couch = false
+    $$.leads = false
+    $$.leader = ''
+    $$.waiting = false
     $$.advice = ''
     $$.stage = 'waiting'
     $$.needs_name = false
@@ -114,46 +112,71 @@ rocket('regicide-table', {
       $$.players = matchPlayers(players, match.state)
     }
 
+    /** Celular que apaga sai da sala, e um bot assumiria o lugar. */
+    const keepAwake = () => {
+      if (awake || left) return
+      awake = true
+      cleanup(stayAwake())
+    }
+
+    /** Volta para a sala de espera, que aparece quando não há partida para esta pessoa. */
+    const waitOutside = (update: Exclude<TableUpdate, { stage: 'playing' }>) => {
+      $$.stage = update.stage
+      $$.waiting = update.stage === 'closed' && update.waiting
+      if (update.stage !== 'lobby') return
+      $$.seats = lobbySeats(lobbyPlayers(update.players, update.seat))
+      $$.advice = adviceFor(update, hosting && update.couch)
+      $$.needs_name = update.seat === NOBODY && !hosting
+    }
+
+    const followMatch = (update: Extract<TableUpdate, { stage: 'playing' }>) => {
+      keepAwake()
+      // A partida largada só vai para o histórico: a próxima chega logo atrás.
+      if (wasAbandoned(update.match)) return
+      const another = match !== null && update.match.id !== match.id
+      const interrupted = another && match?.state.status === 'playing'
+      // Alguém pode só ter saído ou voltado: a escolha em andamento continua.
+      const sameTurn =
+        update.match.id === match?.id &&
+        update.match.entries.length === match.entries.length
+      if (!sameTurn) {
+        selected = []
+        $$.notice = ''
+        const shown = match && !another ? cueIn(match) : ''
+        players = update.players
+        const cue = cueIn(update.match)
+        // Sem antessala nem partida antes, a página acabou de abrir, e o aviso já tinha sido dado.
+        const reopened = !match && $$.stage !== 'lobby'
+        cueIsNew = !reopened && cue !== '' && cue !== shown
+      }
+      if (interrupted && !update.leads) $$.notice = RESTARTED
+      match = update.match
+      players = update.players
+      // Quem lidera a mesa começou outra partida.
+      if (another) screen.renew(show)
+      else show()
+      $$.needs_name = false
+      $$.stage = 'playing'
+    }
+
     const handlers: SessionHandlers = {
       onStatus: (status) => {
         $$.status = STATUS_TEXT[status]
       },
       onUpdate: (update: TableUpdate) => {
         inspectReceived(update)
-        if (update.stage !== 'closed') $$.couch = update.couch
-        if (update.stage === 'playing') {
-          // A partida largada só vai para o histórico: a próxima chega logo atrás.
-          if (wasAbandoned(update.match)) return
-          const another = match !== null && update.match.id !== match.id
-          const interrupted = another && match?.state.status === 'playing'
-          // Alguém pode só ter saído ou voltado: a escolha em andamento continua.
-          const sameTurn =
-            update.match.id === match?.id &&
-            update.match.entries.length === match.entries.length
-          if (!sameTurn) {
-            selected = []
-            $$.notice = ''
-            const shown = match && !another ? cueIn(match) : ''
-            players = update.players
-            const cue = cueIn(update.match)
-            // Sem antessala nem partida antes, a página acabou de abrir, e o aviso já tinha sido dado.
-            const reopened = !match && $$.stage !== 'lobby'
-            cueIsNew = !reopened && cue !== '' && cue !== shown
-          }
-          if (interrupted && !hosting) $$.notice = RESTARTED
-          match = update.match
-          players = update.players
-          // Quem conduz a mesa começou outra partida.
-          if (another) screen.renew(show)
-          else show()
+        if (update.stage !== 'closed') {
+          $$.couch = update.couch
+          $$.leads = update.leads
+          $$.leader = update.leader
         }
-        if (update.stage === 'lobby') {
-          $$.seats = lobbySeats(lobbyPlayers(update.players, update.seat))
-          $$.advice = adviceFor(hosting, update.couch)
-        }
-        const seated = update.stage !== 'lobby' || update.seat !== NOBODY
-        $$.needs_name = !seated && !hosting
-        $$.stage = update.stage
+        if (update.stage === 'playing') followMatch(update)
+        else if (match) {
+          match = null
+          selected = []
+          $$.notice = ''
+          screen.renew(() => waitOutside(update))
+        } else waitOutside(update)
       },
     }
 
@@ -171,7 +194,7 @@ rocket('regicide-table', {
       if (left) return hosted.leave()
       session = hosted
       $$.link = linkTo(location.href, 'join', hosted.roomId)
-      if ($$.couch) cleanup(stayAwake())
+      if ($$.couch) keepAwake()
     }
 
     action('enter', async (_context, typed: string) => {
@@ -266,23 +289,24 @@ rocket('regicide-table', {
             <button
               type="button"
               class="primary"
-              data-attr:hidden="!$$hosting"
+              data-attr:hidden="!$$leads"
               data-on:click="@start()"
             >Jogar de novo</button>
             <a class="button-link quiet" href="#">Outros jogos</a>
           </div>
           <p
-            data-attr:hidden="$$hosting"
-            data-text="$$couch ? 'Para jogar outra, comecem pela tela que todos veem.' : 'Quem criou a mesa pode começar outra.'"
+            data-attr:hidden="$$leads"
+            data-text="$$leader ? $$leader + ' pode começar outra.' : ''"
           ></p>`,
       )}
 
       <section class="lobby" aria-label="Antes da partida" data-attr:hidden="$$stage === 'playing'">
         <h2>Regicide</h2>
         <p role="status" data-attr:hidden="!$$status" data-text="$$status"></p>
-        <p data-attr:hidden="$$stage !== 'closed'">
-          A partida já começou sem você. Peça para entrar na próxima mesa.
-        </p>
+        <p
+          data-attr:hidden="$$stage !== 'closed'"
+          data-text="$$waiting ? 'A partida começou sem você. Você entra na próxima.' : 'A partida já começou sem você. Peça para entrar na próxima mesa.'"
+        ></p>
 
         <form
           data-attr:hidden="!$$needs_name"
@@ -332,7 +356,7 @@ rocket('regicide-table', {
           <button
             type="button"
             class="primary"
-            data-attr:hidden="!$$hosting || $$stage !== 'lobby'"
+            data-attr:hidden="!$$leads || $$stage !== 'lobby'"
             data-attr:disabled="$$seats.filter((seat) => seat.name !== '').length < 2"
             data-on:click="@start()"
           >Começar</button>
@@ -354,7 +378,7 @@ rocket('regicide-table', {
         <button type="button" class="primary" data-on:click="@closeMenu()">${menuIcon(html, 'resume')}<span>Voltar à partida</span></button>
         ${rulesButton(html)}
         ${deviceControls(html)}
-        ${giveUpButton(html, '@start()', '$$hosting')}
+        ${giveUpButton(html, '@start()', '$$leads')}
         <button
           type="button"
           class="quiet"

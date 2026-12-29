@@ -8,6 +8,7 @@ import {
   openTableRoom,
 } from '../net/table-room'
 import { freshRandom, savedMatches } from '../saved-match'
+import { type Absences, coverAbsences } from './absences'
 import { type Command, type GameEvent, rulesFor } from './engine'
 import { isRevealed } from './revealed'
 import {
@@ -38,6 +39,8 @@ interface SavedTable {
   /** Na ordem em que jogam, para que recarregar não troque ninguém de lugar. */
   readonly seats: readonly Seat[]
   readonly started: boolean
+  readonly waiting?: readonly Seat[]
+  readonly leaderId?: string | null
 }
 
 export const loadTable = (): SavedTable | null => {
@@ -108,6 +111,7 @@ export const hostTable = async (
   const saved = loadTable()
   const roomName = saved?.roomName ?? crypto.randomUUID()
   let table: Table | null = null
+  let absences: Absences | null = null
 
   const room: HostedRoom = await openTableRoom(roomName, {
     onRequest: (userId, message) =>
@@ -120,13 +124,15 @@ export const hostTable = async (
 
   const publish = () => {
     if (!table) return
-    saveTable({ roomName, seats: table.seats, started: table.started })
+    const { seats, started, waiting, leaderId } = table
+    saveTable({ roomName, seats, started, waiting, leaderId })
     if (table.journal) keep(table.updateFor(hostId), table.journal)
     for (const userId of table.online) {
       const update = table.updateFor(userId)
       if (userId === hostId) onUpdate(update)
       else room.send(userId, update)
     }
+    absences?.follow()
   }
 
   const opened = createTable({
@@ -134,6 +140,8 @@ export const hostTable = async (
     random: freshRandom(),
     seats: saved?.seats ?? (name === null ? [] : [{ userId: hostId, name }]),
     started: saved?.started ?? false,
+    waiting: saved?.waiting ?? [],
+    leaderId: saved?.leaderId ?? null,
     matchesFor: (playerCount) => {
       const matches = savedMatches(MATCH_KEY, rulesFor(playerCount))
       const inspected = <T>(match: T): T => {
@@ -148,6 +156,7 @@ export const hostTable = async (
     onChange: publish,
   })
   table = opened
+  absences = coverAbsences(opened)
   onStatus('live')
   publish()
   return {
@@ -156,6 +165,7 @@ export const hostTable = async (
     leave: () => {
       // Quem sai da sala por último ainda gera avisos, e eles não podem gravar uma mesa esquecida.
       table = null
+      absences?.stop()
       leaving = room
         .leave()
         .catch((error) => console.error('Falha ao fechar a sala', error))

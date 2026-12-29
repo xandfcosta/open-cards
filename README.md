@@ -29,7 +29,8 @@ mesa. Elas ficam só no navegador de cada um. Entre amigos, a partida completa v
 
 ### Limites
 
-- Se quem criou a mesa fechar a página, os outros esperam até a pessoa voltar.
+- Se quem criou a mesa fechar a página, os outros esperam até a pessoa voltar. Se outro jogador sair, um bot joga
+  no lugar dele até ele voltar.
 - Quem criou a mesa consegue ver o baralho pelas ferramentas do navegador. Jogue com quem você confia.
 - Algumas redes bloqueiam a conexão direta. Não há servidor de retransmissão (TURN) para contornar isso.
 

@@ -119,7 +119,7 @@ export const pastRegicide = (
     },
     playersAt: (step) => {
       if (alone) return []
-      const players = names.map((name) => ({ name, online: true }))
+      const players = names.map((name) => ({ name, online: true, bot: false }))
       return matchPlayers(players, seenAt(step, seat).state)
     },
   }

@@ -27,6 +27,8 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 | `src/<jogo>/*-game.ts` | componente do Rocket: liga a partida à tela | regra do jogo |
 | `src/journal.ts` | diário da partida, comum aos jogos | um jogo específico |
 | `src/regicide/table.ts` | a mesa: quem está sentado, a partida e o que cada um recebe | tela, rede |
+| `src/regicide/bot.ts` | o que joga no lugar de quem saiu, só com o que essa pessoa veria | a partida completa, tela, rede |
+| `src/regicide/absences.ts` | o relógio da mesa: quando dar alguém como ausente e quando o bot joga | regra do jogo, tela, rede |
 | `src/regicide/table-session.ts` | liga a mesa à rede, para quem a conduz e para os convidados | regra do jogo, tela |
 | `src/scoundrel/sharing.ts` | a transmissão: abrir, reabrir e encerrar a sala | tela |
 | `src/saved-match.ts` | a partida atual, guardada no navegador de quem a conduz | um jogo específico, tela |
@@ -112,7 +114,9 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 - O WebRTC do Trystero exige HTTPS ou localhost. Para outro aparelho, use `pnpm dev:tailscale`.
 - Só o dono da sala escreve o estado dela. O convidado ignora atualização que não venha dele.
 - Mensagem do Trystero sem `target` vai para a sala inteira. O que é de um jogador sai sempre com destino.
-- Uma aba só conduz a mesa (`claimTable`): duas seriam duas partidas na mesma sala.
+- Uma aba só conduz a mesa (`claimTable`): duas seriam duas partidas na mesma sala. Sair da mesa solta a reserva.
+- Quem conduz a mesa e quem a lidera podem ser pessoas diferentes: no modo sofá, um celular começa e recomeça.
+- Cair não é sair: o lugar só passa a um bot depois de um tempo, e volta à pessoa assim que ela reaparece.
 - Recarregar a página não pode invalidar um link já enviado nem acabar com a partida.
 
 ## Idioma

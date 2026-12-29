@@ -29,7 +29,12 @@ it('a TV mostra a mesa, dois celulares jogam, e recarregar a TV não acaba com a
   const phones = [await openPage(link), await openPage(link)]
   for (const [index, phone] of phones.entries()) await sit(phone, NAMES[index] ?? '')
   for (const name of NAMES) await tv.locator('.lobby', { hasText: name }).waitFor(MEETING)
-  await tv.click('.lobby .actions .primary')
+  // Quem se sentou primeiro começa pelo celular, sem ninguém ir até a TV.
+  const leader = phones[0]
+  if (!leader) throw new Error('Falta o celular da Ana')
+  await expect.poll(() => tv.textContent('.lobby')).toContain('Ana começa pelo celular')
+  expect(await phones[1]?.isVisible('.lobby .actions .primary')).toBe(false)
+  await leader.click('.lobby .actions .primary')
   await Promise.all([tv, ...phones].map(inMatch))
 
   expect(await tv.isVisible('.orders')).toBe(false)
@@ -55,7 +60,7 @@ it('a TV mostra a mesa, dois celulares jogam, e recarregar a TV não acaba com a
         .toEqual([id, entries.length + 1])
     expect((await seenBy(tv)).state.hand).toEqual([])
     await expect.poll(() => secretsOn(tv)).toBeLessThanOrEqual(0)
-    await restartIfOver(tv)
+    await restartIfOver(leader)
   }
 
   for (let play = 0; play < PLAYS; play++) await playOnce()
@@ -69,7 +74,7 @@ it('a TV mostra a mesa, dois celulares jogam, e recarregar a TV não acaba com a
   await playOnce()
 
   const { id } = await seenBy(tv)
-  await giveUp(tv)
+  await giveUp(leader)
   for (const page of [tv, ...phones])
     await expect.poll(async () => (await seenBy(page)).id).not.toBe(id)
 })

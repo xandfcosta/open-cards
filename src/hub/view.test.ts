@@ -24,6 +24,13 @@ describe('hub', () => {
     expect(firstChoice(entries, 'regicide')?.id).toBe('regicide')
   })
 
+  it('credita quem criou cada jogo', () => {
+    expect(entry({}, 'scoundrel').credit).toContain('Zach Gage e Kurt Bieg')
+    expect(entry({}, 'regicide').credit).toContain(
+      'Paul Abrahams, Luke Badger e Andy Richdale',
+    )
+  })
+
   it('sem nada guardado, só oferece começar', () => {
     expect(labels({}, 'scoundrel')).toEqual(['Jogar'])
     expect(labels({}, 'regicide')).toEqual(['Chamar amigos', 'Jogar sozinho'])

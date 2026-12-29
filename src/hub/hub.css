@@ -280,6 +280,22 @@
   margin-top: 1rem;
 }
 
+.credits {
+  display: grid;
+  gap: 0.4rem;
+  padding: 2.4rem var(--side) 0;
+}
+
+.credits h2 {
+  margin-bottom: 0.4rem;
+}
+
+.credits p,
+.credit {
+  font-size: 0.875rem;
+  color: #c9c1b8;
+}
+
 .poster {
   position: relative;
   flex: none;

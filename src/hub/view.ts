@@ -1,6 +1,8 @@
 import { linkToDetails } from '../past/link'
 import type { GameState as Regicide } from '../regicide/engine'
+import { CREDIT as REGICIDE_CREDIT } from '../regicide/how-to-play'
 import type { GameState as Scoundrel } from '../scoundrel/engine'
+import { CREDIT as SCOUNDREL_CREDIT } from '../scoundrel/how-to-play'
 
 /** O que este navegador tem guardado de cada jogo. */
 export interface Saved {
@@ -25,6 +27,8 @@ export interface GameEntry {
   readonly id: 'scoundrel' | 'regicide'
   readonly players: string
   readonly pitch: string
+  /** Quem criou o jogo. */
+  readonly credit: string
   /** Vazio quando não há partida a continuar. */
   readonly progress: string
   /** O primeiro é o principal: continua o que ficou pela metade, se houver. */
@@ -67,6 +71,7 @@ const scoundrelEntry = (saved: Scoundrel | null): GameEntry => {
     players: '1 jogador',
     pitch:
       'Uma masmorra, vinte de vida e nenhuma saída fácil. Enfrente, equipe ou fuja: cada sala cobra uma escolha.',
+    credit: SCOUNDREL_CREDIT,
     progress: playing
       ? `Você parou com ${playing.health} de vida, e ${left === 1 ? 'falta 1 carta' : `faltam ${left} cartas`}.`
       : '',
@@ -113,6 +118,7 @@ const regicideEntry = (saved: Regicide | null, table: boolean): GameEntry => {
     id: 'regicide',
     players: '1 a 4 jogadores',
     pitch: 'Doze nobres corrompidos. Derrubem todos, ou ninguém sai vivo.',
+    credit: REGICIDE_CREDIT,
     progress: regicideProgress(playing, table),
     rules: '#regicide-rules',
     details: linkToDetails('regicide'),

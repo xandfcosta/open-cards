@@ -23,6 +23,8 @@ const WEAPON = 5
 const MONSTER = 11
 const WEAKER = 6
 
+export const CREDIT = 'Scoundrel foi criado por Zach Gage e Kurt Bieg.'
+
 /** Escritas por nós, de acordo com o que o motor faz. */
 export const howToPlay: GameRules = {
   sections: [
@@ -85,6 +87,6 @@ export const howToPlay: GameRules = {
       ],
     },
   ],
-  credit: 'Scoundrel foi criado por Zach Gage e Kurt Bieg.',
+  credit: CREDIT,
   manual: 'http://www.stfj.net/art/2011/Scoundrel.pdf',
 }

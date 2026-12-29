@@ -86,6 +86,11 @@ rocket('game-menu', {
           <h2>Partidas recentes</h2>
           <match-list data-attr:rows="$$rows"></match-list>
         </section>
+        <footer class="credits">
+          <h2>Créditos</h2>
+          ${games.map(({ credit }) => html`<p>${credit}</p>`)}
+          <p>O Open Cards é um projeto de estudo, sem vínculo com os criadores dos jogos.</p>
+        </footer>
       </main>
     `
   },

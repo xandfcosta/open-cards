@@ -100,6 +100,9 @@ const MODE_SECTIONS: Readonly<Record<Audience, readonly RuleSection[]>> = {
   both: [...tableSections, ...soloSections],
 }
 
+export const CREDIT =
+  'Regicide foi criado por Paul Abrahams, Luke Badger e Andy Richdale.'
+
 /** Escritas por nós, de acordo com o que o motor faz. Sozinho e entre amigos as regras mudam. */
 export const howToPlay = (audience: Audience): GameRules => ({
   sections: [
@@ -163,6 +166,6 @@ export const howToPlay = (audience: Audience): GameRules => ({
     },
     ...MODE_SECTIONS[audience],
   ],
-  credit: 'Regicide foi criado por Paul Abrahams, Luke Badger e Andy Richdale.',
+  credit: CREDIT,
   manual: 'https://www.badgersfrommars.com/assets/RegicideRulesA4.pdf',
 })

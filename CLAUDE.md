@@ -167,5 +167,6 @@ pnpm e2e            # joga no Chromium: os dois jogos, a mesa com três pessoas,
   gravação usa uma chave de deploy que só alcança aquele repositório, num ambiente que só aceita a `main`.
 - O domínio é só deste projeto, porque o navegador guarda os dados por domínio.
 - Nenhum endereço pode partir da raiz (`/`): o site tem de funcionar em qualquer pasta.
-- Dependência nova precisa de motivo.
+- Dependência nova precisa de motivo e de licença compatível com a AGPL 3.0, que é a do projeto. O build junta os avisos
+  dos pacotes em `licenses.txt`. O que for copiado para `src/vendor` leva a licença ao lado e entra no build à parte.
 - Diga o que não foi testado.

@@ -76,3 +76,18 @@ A organização do código e as regras do projeto estão em [CLAUDE.md](CLAUDE.m
 
 Scoundrel é de Zach Gage e Kurt Bieg. Regicide é da Badgers from Mars. Este é um projeto de estudo, sem
 vínculo com os autores.
+
+## Licença
+
+Copyright (C) 2026 xandfcosta. O código está sob a [GNU AGPL 3.0](LICENSE), sem garantia nenhuma. Você pode usar,
+mudar e distribuir. Quem distribui uma versão modificada, ou a oferece pela rede, precisa abrir o código dela sob a
+mesma licença.
+
+O que é de terceiros mantém a própria licença:
+
+- o Datastar, em `src/vendor`: [MIT](src/vendor/datastar-LICENSE.txt)
+- o Trystero e o uqr: MIT
+- as fontes Big Shoulders Display e Schibsted Grotesk: OFL 1.1
+
+No site publicado, os textos completos estão em [licenses.txt](https://open-cards.github.io/licenses.txt) e
+[datastar-LICENSE.txt](https://open-cards.github.io/datastar-LICENSE.txt).

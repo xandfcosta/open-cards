@@ -112,7 +112,7 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 - A animação conta o que já aconteceu e nunca segura a próxima jogada. View transition trava os toques,
   então só serve para trocar de tela.
 - Em aba escondida o relógio das animações para. Som que precisa chamar alguém de volta não espera por ele.
-- Respeite `prefers-reduced-motion`.
+- Respeite `prefers-reduced-motion`: ele tira o movimento, e não a espera que deixa ver a última jogada.
 - `src/styles.css` fica em `@layer base`, para nunca vencer o CSS de um jogo.
 
 **Rede**

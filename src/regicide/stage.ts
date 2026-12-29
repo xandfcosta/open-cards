@@ -6,6 +6,7 @@ import {
 } from '../components/card-mat'
 import type { DuelPlateElement } from '../components/duel-plate'
 import { calm } from '../effects/calm'
+import { tellEnding } from '../effects/ending'
 import { playSound } from '../effects/sound'
 import type { Point, Sparks } from '../effects/sparks'
 import { faceOf, LIGHT } from './art'
@@ -55,7 +56,6 @@ interface Gesture {
 const TRAVEL_MS = 380
 const DEAL_MS = 80
 const ENTRANCE_MS = 480
-const ENDING_MS = 1100
 const CUE_MS = 1700
 /** Dano a partir do qual o golpe tem a força máxima. */
 const HEAVY_BLOW = 20
@@ -498,14 +498,7 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
       case 'game-abandoned':
         return {
           lasts: 0,
-          run: () => {
-            timeline.after(pace(ENDING_MS), () => {
-              const won = move.type === 'game-won'
-              playSound(won ? sounds.victory : sounds.defeat)
-              navigator.vibrate?.(won ? [40, 60, 40, 60, 120] : 400)
-              parts.onOver()
-            })
-          },
+          run: () => tellEnding(timeline, move.type === 'game-won', parts.onOver),
         }
     }
   }

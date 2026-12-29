@@ -6,6 +6,7 @@ import {
 } from '../components/card-mat'
 import type { LifeBarElement } from '../components/life-bar'
 import { calm } from '../effects/calm'
+import { tellEnding } from '../effects/ending'
 import { playSound } from '../effects/sound'
 import type { Point, Sparks } from '../effects/sparks'
 import { BACK, figureOf, lightOf, nameOf } from './art'
@@ -44,7 +45,6 @@ export interface Stage {
 const DEAL_MS = 110
 const TRAVEL_MS = 380
 const ENTRANCE_MS = 480
-const ENDING_MS = 1050
 const RETIRE_MS = 700
 /** Dano a partir do qual o golpe tem a força máxima. */
 const HEAVY_BLOW = 14
@@ -280,15 +280,6 @@ export const createStage = (parts: StageParts): Stage => {
     return 460
   }
 
-  const finish = (won: boolean) => {
-    timeline.after(calm.matches ? 200 : ENDING_MS, () => {
-      playSound(won ? sounds.victory : sounds.defeat)
-      navigator.vibrate?.(won ? [40, 60, 40, 60, 120] : 400)
-      parts.onOver()
-    })
-    return 0
-  }
-
   const perform = (
     event: Move,
     before: GameView,
@@ -311,7 +302,8 @@ export const createStage = (parts: StageParts): Stage => {
       case 'game-won':
       case 'game-lost':
       case 'game-abandoned':
-        return finish(event.type === 'game-won')
+        tellEnding(timeline, event.type === 'game-won', parts.onOver)
+        return 0
     }
     const piece = pieces.get(event.card.id)
     if (!piece) return 0

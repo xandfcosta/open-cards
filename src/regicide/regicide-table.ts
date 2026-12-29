@@ -22,14 +22,20 @@ import { rocket } from '../vendor/datastar-rocket.js'
 import { tables } from './browser-tables'
 import type { Command } from './engine'
 import { howToPlay } from './how-to-play'
-import { NOBODY, type SeatMatch } from './seat'
-import { commandFor, toggleCard } from './selection'
+import { NOBODY } from './seat'
+import { commandFor } from './selection'
 import type { TablePlayer, TableRequest, TableUpdate } from './table'
+import {
+  BLANK_SCREEN,
+  chooseCard,
+  followTable,
+  isRenewed,
+  type TableScreen,
+  titleOf,
+} from './table-screen'
 import type { HostedSession, SessionHandlers, TableSession } from './table-session'
 import {
   adviceFor,
-  closedText,
-  cueOf,
   lobbyPlayers,
   lobbySeats,
   matchPlayers,
@@ -50,12 +56,6 @@ const WAITING: Pick<GameView, 'status' | 'history' | 'ending'> = {
 
 const TITLE = 'Regicide'
 const CLOSE_LABEL = "$$closing ? 'Encerrar para todos?' : 'Encerrar mesa'"
-const RESTARTED = 'Quem lidera a mesa desistiu da partida e começou outra.'
-
-type LobbyUpdate = Extract<TableUpdate, { stage: 'lobby' }>
-
-const wasAbandoned = ({ entries }: SeatMatch): boolean =>
-  entries.at(-1)?.some(({ type }) => type === 'game-abandoned') ?? false
 
 /** A mesa de 2 a 4 jogadores. Sem `room`, este navegador a conduz. */
 rocket('regicide-table', {
@@ -67,13 +67,9 @@ rocket('regicide-table', {
     let session: TableSession | null = null
     /** A mesma sessão, quando é este navegador que conduz a mesa. */
     let hosted: HostedSession | null = null
-    let match: SeatMatch | null = null
-    let players: readonly TablePlayer[] = []
-    let selected: readonly string[] = []
-    let cueIsNew = false
+    let table = BLANK_SCREEN
     let left = false
     let awake = false
-    let lobby: LobbyUpdate | null = null
     /** Só um convidado perde de vista quem conduz a mesa. */
     let hostAway = false
 
@@ -95,36 +91,48 @@ rocket('regicide-table', {
     $$.status = ''
     $$.notice = ''
 
-    const cueIn = ({ state }: SeatMatch) =>
-      cueOf(
-        state,
-        players.map(({ name }) => name),
-      )
-
     /** No modo sofá quem conduz é a TV, que não tem lugar na mesa. */
     const present = (seated: readonly TablePlayer[]) =>
       hostAway && !$$.couch ? withoutHost(seated, $$.leader) : seated
 
-    const showLobby = () => {
-      if (!lobby) return
-      $$.seats = lobbySeats(lobbyPlayers(present(lobby.players), lobby.seat))
-    }
-
-    const showPlayers = () => {
+    const drawPeople = () => {
+      const { lobby, match, players } = table
+      if (lobby) $$.seats = lobbySeats(lobbyPlayers(present(lobby.players), lobby.seat))
       if (match) $$.players = matchPlayers(present(players), match.state)
     }
 
-    const show = () => {
-      if (!match) return
-      const cue = cueIn(match)
-      $$.view = toView(match, selected, {
-        names: players.map((p) => p.name),
-        cue,
-        cueIsNew,
-      })
-      // Quem está em outra aba vê pelo título que é com ele.
-      document.title = cue && match.state.seat !== NOBODY ? `${cue} | ${TITLE}` : TITLE
-      showPlayers()
+    const draw = () => {
+      const { stage, lobby, match, players, selected, cue, cueIsNew } = table
+      $$.couch = table.couch
+      $$.leads = table.leads
+      $$.leader = table.leader
+      $$.closed_text = table.closedText
+      $$.notice = table.notice
+      document.title = titleOf(table, TITLE)
+      if (match) {
+        const names = players.map(({ name }) => name)
+        $$.view = toView(match, selected, { names, cue, cueIsNew })
+        $$.needs_name = false
+      }
+      if (lobby) {
+        $$.advice = adviceFor(lobby, hosting && lobby.couch)
+        $$.needs_name = lobby.seat === NOBODY && !hosting
+      }
+      drawPeople()
+      $$.stage = stage
+    }
+
+    const show = (next: TableScreen) => {
+      const renewed = isRenewed(table, next)
+      table = next
+      // A animação começa depois, e desenha o que valer então.
+      if (renewed) screen.renew(draw)
+      else draw()
+    }
+
+    const say = (notice: string) => {
+      table = { ...table, notice }
+      $$.notice = notice
     }
 
     /** Celular que apaga sai da sala, e um bot assumiria o lugar. */
@@ -132,48 +140,6 @@ rocket('regicide-table', {
       if (awake || left) return
       awake = true
       cleanup(stayAwake())
-    }
-
-    /** Volta para a sala de espera, que aparece quando não há partida para esta pessoa. */
-    const waitOutside = (update: Exclude<TableUpdate, { stage: 'playing' }>) => {
-      $$.stage = update.stage
-      if (update.stage === 'closed') $$.closed_text = closedText(update)
-      lobby = update.stage === 'lobby' ? update : null
-      if (update.stage !== 'lobby') return
-      showLobby()
-      $$.advice = adviceFor(update, hosting && update.couch)
-      $$.needs_name = update.seat === NOBODY && !hosting
-    }
-
-    const followMatch = (update: Extract<TableUpdate, { stage: 'playing' }>) => {
-      keepAwake()
-      // A partida largada só vai para o histórico: a próxima chega logo atrás.
-      if (wasAbandoned(update.match)) return
-      const another = match !== null && update.match.id !== match.id
-      const interrupted = another && match?.state.status === 'playing'
-      // Alguém pode só ter saído ou voltado: a escolha em andamento continua.
-      const sameTurn =
-        update.match.id === match?.id &&
-        update.match.entries.length === match.entries.length
-      if (!sameTurn) {
-        selected = []
-        $$.notice = ''
-        const shown = match && !another ? cueIn(match) : ''
-        players = update.players
-        const cue = cueIn(update.match)
-        // Sem antessala nem partida antes, a página acabou de abrir, e o aviso já tinha sido dado.
-        const reopened = !match && $$.stage !== 'lobby'
-        cueIsNew = !reopened && cue !== '' && cue !== shown
-      }
-      if (interrupted && !update.leads) $$.notice = RESTARTED
-      match = update.match
-      lobby = null
-      players = update.players
-      // Quem lidera a mesa começou outra partida.
-      if (another) screen.renew(show)
-      else show()
-      $$.needs_name = false
-      $$.stage = 'playing'
     }
 
     const handlers: SessionHandlers = {
@@ -184,29 +150,18 @@ rocket('regicide-table', {
           session = null
           $$.needs_name = true
         }
-        showPlayers()
-        showLobby()
+        drawPeople()
       },
       onUpdate: (update: TableUpdate) => {
         inspectReceived(update)
-        if (update.stage !== 'closed') {
-          $$.couch = update.couch
-          $$.leads = update.leads
-          $$.leader = update.leader
-        }
-        if (update.stage === 'playing') followMatch(update)
-        else if (match) {
-          match = null
-          selected = []
-          $$.notice = ''
-          screen.renew(() => waitOutside(update))
-        } else waitOutside(update)
+        if (update.stage === 'playing') keepAwake()
+        show(followTable(table, update))
       },
     }
 
     const request = async (message: TableRequest | Command) => {
       const reply = await session?.request(message)
-      $$.notice = reply && !reply.ok ? REFUSAL_TEXT[reply.reason] : ''
+      say(reply && !reply.ok ? REFUSAL_TEXT[reply.reason] : '')
     }
 
     const host = (name: string | null) => {
@@ -235,11 +190,11 @@ rocket('regicide-table', {
       }
       const name = typed.trim()
       if (!name) {
-        $$.notice = REFUSAL_TEXT['invalid-name']
+        say(REFUSAL_TEXT['invalid-name'])
         return
       }
       localStorage.setItem(NAME_KEY, name)
-      $$.notice = ''
+      say('')
       if (session) return request({ type: 'sit', name })
       $$.needs_name = false
       return host(name)
@@ -257,13 +212,11 @@ rocket('regicide-table', {
       await hosted?.close()
       location.reload()
     })
-    action('toggle', (_context, cardId: string) => {
-      if (!match) return
-      $$.notice = ''
-      selected = toggleCard(match.state, selected, cardId)
-      show()
+    action('toggle', (_context, cardId: string) => show(chooseCard(table, cardId)))
+    action('confirm', () => {
+      const { match, selected } = table
+      return match && request(commandFor(match.state, selected))
     })
-    action('confirm', () => match && request(commandFor(match.state, selected)))
     action('yieldTurn', () => request({ type: 'yield' }))
     action('chooseNext', (_context, player: number) =>
       request({ type: 'choose-next', player }),

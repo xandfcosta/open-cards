@@ -147,14 +147,19 @@ export const createStage = (parts: StageParts): Stage => {
 
   /* Efeitos */
 
-  const hurt = (damage: number, at: Point, health: number) => {
+  /** A vida de agora, e não a da jogada: outra pode ter vindo enquanto o gesto esperava. */
+  const showHealth = () => {
+    if (last) lifeBar.value = last.health
+  }
+
+  const hurt = (damage: number, at: Point) => {
     const force = Math.min(1, damage / HEAVY_BLOW)
     playSound(sounds.blow, force)
     navigator.vibrate?.(Math.round(30 + 170 * force))
     popNumber(`−${damage}`, at, 'loss')
     mat.flash('flash', [{ opacity: 0.15 + 0.4 * force }, { opacity: 0 }], 360)
     shake(force)
-    lifeBar.value = health
+    showHealth()
   }
 
   /** Logo acima do meio da barra de vida, onde os golpes e as curas aparecem. */
@@ -165,7 +170,7 @@ export const createStage = (parts: StageParts): Stage => {
 
   /* O que aconteceu. Cada gesto devolve quando a próxima sala pode chegar. */
 
-  const cutDown = (piece: Piece, damage: number, before: GameView, view: GameView) => {
+  const cutDown = (piece: Piece, damage: number, before: GameView) => {
     const at = mat.centerOf(piece)
     const weapon = pieces.get(before.weapon.id)
     leaveRoom(piece)
@@ -178,7 +183,7 @@ export const createStage = (parts: StageParts): Stage => {
       piece.el.setAttribute('scarred', '')
       sparks.burst(at, 26, '#ffe2a8')
       if (damage > 0) {
-        hurt(damage, at, view.health)
+        hurt(damage, at)
         return
       }
       navigator.vibrate?.(15)
@@ -195,18 +200,18 @@ export const createStage = (parts: StageParts): Stage => {
     return 520
   }
 
-  const wrestle = (piece: Piece, damage: number, view: GameView) => {
+  const wrestle = (piece: Piece, damage: number) => {
     leaveRoom(piece)
     lunge(piece, centerOfBox(boxOf(lifeBar)), 1.12, TRAVEL_MS)
     timeline.after(pace(190), () => {
       sparks.burst(aboveLifeBar(), 10 + damage * 3, '#ff5a45')
-      hurt(damage, aboveLifeBar(90), view.health)
+      hurt(damage, aboveLifeBar(90))
     })
     toDiscard(piece, 390)
     return 480
   }
 
-  const drink = (piece: Piece, healed: number, view: GameView) => {
+  const drink = (piece: Piece, healed: number) => {
     leaveRoom(piece)
     move(piece, () => ({
       ...over(lifeBar, { scale: fitting(discard) * 1.2, shift: -24 }),
@@ -215,7 +220,7 @@ export const createStage = (parts: StageParts): Stage => {
     timeline.after(pace(260), () => {
       playSound(sounds.gulp, healed / 10)
       navigator.vibrate?.([12, 60, 12])
-      lifeBar.value = view.health
+      showHealth()
       sparks.burst(aboveLifeBar(), 24, '#ff9fb6')
       if (healed > 0) popNumber(`+${healed}`, aboveLifeBar(90), 'gain')
       if (!calm.matches)
@@ -313,10 +318,10 @@ export const createStage = (parts: StageParts): Stage => {
     switch (event.type) {
       case 'monster-slain':
         return event.fight === 'weapon'
-          ? cutDown(piece, event.damage, before, view)
-          : wrestle(piece, event.damage, view)
+          ? cutDown(piece, event.damage, before)
+          : wrestle(piece, event.damage)
       case 'potion-drunk':
-        return drink(piece, event.healed, view)
+        return drink(piece, event.healed)
       case 'potion-wasted':
         return waste(piece)
       case 'weapon-equipped':

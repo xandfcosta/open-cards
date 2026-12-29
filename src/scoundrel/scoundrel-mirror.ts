@@ -1,6 +1,11 @@
 import './dungeon-table'
 import './scoundrel.css'
-import { endingScreen, helpHint, setupGameScreen } from '../components/game-screen'
+import {
+  endingScreen,
+  helpHint,
+  otherGamesLink,
+  setupGameScreen,
+} from '../components/game-screen'
 import { menuIcon } from '../components/menu-icon'
 import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { historyPanel } from '../history'
@@ -18,6 +23,10 @@ const STATUS_TEXT: Record<HostStatus, string> = {
   blocked: 'A rede bloqueou a conexão direta com o jogador. Tente outra rede.',
   unreachable: 'Sem acesso aos servidores de encontro. Verifique a internet.',
   offline: 'Você está sem internet. A partida aparece quando a conexão voltar.',
+  'newer-version':
+    'Esta partida usa uma versão mais nova do app. Volte ao início e toque em Atualizar.',
+  'older-version':
+    'O jogador está com uma versão antiga do app. Peça para a pessoa atualizar.',
 }
 
 /** O que a tela lê enquanto a primeira view não chega. */
@@ -82,17 +91,15 @@ rocket('scoundrel-mirror', {
       <dialog class="menu" aria-label="Histórico da partida">
         <button type="button" class="primary" data-on:click="@closeMenu()">${menuIcon(html, 'resume')}<span>Voltar à mesa</span></button>
         ${rulesButton(html)}
+        ${otherGamesLink(html)}
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>
       ${rulesSheet(html, howToPlay)}
-      <p
-        class="watch-status"
-        role="status"
-        data-class:live="$$live"
-        data-class:alone="!$$has_view"
-        data-text="$$status"
-      ></p>
+      <div class="watch-status" data-class:live="$$live" data-class:alone="!$$has_view">
+        <p role="status" data-text="$$status"></p>
+        <a class="button-link quiet" href="#" data-attr:hidden="$$has_view">Outros jogos</a>
+      </div>
     </main>
   `,
 })

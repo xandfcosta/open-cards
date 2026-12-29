@@ -214,8 +214,12 @@ rocket('castle-table', {
             data-attr:disabled="!$$choosing_next"
             data-on:click="@requestNext(player.seat)"
           >
-            <strong data-text="player.name"></strong>
-            <span data-text="$$choosing_next ? 'Escolher' : player.current ? player.cards : player.note || player.cards"></span>
+            <strong>
+              <i class="link" role="img" data-attr:data-link="player.link" data-attr:aria-label="player.linkText"></i>
+              <b data-text="player.name"></b>
+            </strong>
+            <span class="note" data-text="$$choosing_next ? 'Escolher' : player.note"></span>
+            <span class="count" data-text="player.cards"></span>
           </button>
         </template>
       </div>

@@ -4,7 +4,7 @@ import { giveUp, openPage } from './browser'
 import { inMatch, inviteOf, MEETING, seenBy, sit } from './regicide-room'
 import { playTurn } from './regicide-turn'
 
-const bots = (page: Page) => page.locator('.players button', { hasText: '(bot)' }).count()
+const bots = (page: Page) => page.locator('.players [data-link=bot]').count()
 
 /** O bot espera um tempo antes de assumir, e outro antes de cada jogada. */
 const BOT = { timeout: 45_000 }

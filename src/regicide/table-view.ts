@@ -17,10 +17,31 @@ const CUES_ABOUT: Record<Phase, (name: string) => string> = {
   'choose-next': (name) => `${name} escolhe quem joga`,
 }
 
+/** A ligação de quem está sentado com a mesa. `bot`: a pessoa saiu, e ele joga por ela. */
+export type Link = 'online' | 'away' | 'bot'
+
+const linkOf = ({ online, bot }: TablePlayer): Link => {
+  if (bot) return 'bot'
+  return online ? 'online' : 'away'
+}
+
+/** Para quem não vê o sinal. */
+const LINK_TEXT: Record<Link, string> = {
+  online: 'Conectado',
+  away: 'Sem conexão',
+  bot: 'Um bot joga no lugar',
+}
+
+/** Com quatro na mesa, cabem poucas letras no celular. */
+const LINK_NOTE: Record<Link, string> = { online: '', away: 'Caiu', bot: 'Bot' }
+
 export interface PlayerView {
   readonly seat: number
   readonly name: string
   readonly cards: string
+  readonly link: Link
+  /** A ligação em palavras, para quem não vê o sinal. */
+  readonly linkText: string
   readonly note: string
   readonly current: boolean
 }
@@ -29,18 +50,34 @@ export const lobbyPlayers = (
   players: readonly TablePlayer[],
   seat: number,
 ): PlayerView[] =>
-  players.map(({ name, online, bot }, index) => ({
-    seat: index,
-    name: index === seat ? `${name} (você)` : `${name}${bot ? ' (bot)' : ''}`,
-    cards: '',
-    note: online || bot ? '' : 'Saiu',
-    current: false,
-  }))
+  players.map((player, index) => {
+    const link = linkOf(player)
+    return {
+      seat: index,
+      name: index === seat ? `${player.name} (você)` : player.name,
+      cards: '',
+      link,
+      linkText: LINK_TEXT[link],
+      note: LINK_NOTE[link],
+      current: false,
+    }
+  })
+
+/** Sem ligação com quem conduz a mesa, o que ela disse por último sobre ele não vale mais. */
+export const withoutHost = (
+  players: readonly TablePlayer[],
+  hostName: string,
+): readonly TablePlayer[] =>
+  players.map((player) =>
+    player.name === hostName ? { ...player, online: false } : player,
+  )
 
 export interface SeatView {
   /** Vazio quando o lugar está livre. */
   readonly name: string
   readonly note: string
+  readonly link: Link | 'free'
+  readonly linkText: string
 }
 
 /** Os quatro lugares da mesa, ocupados ou não. */
@@ -48,6 +85,8 @@ export const lobbySeats = (players: readonly PlayerView[]): SeatView[] =>
   Array.from({ length: MAX_PLAYERS }, (_, seat) => ({
     name: players[seat]?.name ?? '',
     note: players[seat]?.note ?? '',
+    link: players[seat]?.link ?? 'free',
+    linkText: players[seat]?.linkText ?? '',
   }))
 
 export const matchPlayers = (
@@ -60,7 +99,6 @@ export const matchPlayers = (
       ...player,
       name: player.seat === seat ? 'Você' : player.name,
       cards: countCards(seats[player.seat]?.cardCount ?? 0),
-      note: player.note || (isCurrent ? 'Na vez' : ''),
       current: isCurrent,
     }
   })

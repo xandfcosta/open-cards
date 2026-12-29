@@ -70,7 +70,9 @@ it('a TV mostra a mesa, dois celulares jogam, e recarregar a TV não acaba com a
   await inMatch(tv)
   expect(await seenBy(tv)).toEqual(before)
   // Os celulares levam um instante para reencontrar a mesa.
-  await expect.poll(() => tv.textContent('.players'), MEETING).not.toContain('Saiu')
+  await expect
+    .poll(() => tv.locator('.players [data-link=online]').count(), MEETING)
+    .toBe(phones.length)
   await playOnce()
 
   const { id } = await seenBy(tv)

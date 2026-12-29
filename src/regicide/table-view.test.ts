@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seededRandom } from '../cards'
 import { type GameState, newGame } from './engine'
 import { NOBODY, seenFrom } from './seat'
-import { cueOf } from './table-view'
+import { cueOf, lobbyPlayers, lobbySeats, withoutHost } from './table-view'
 
 const journal = { id: 'partida', entries: [] }
 
@@ -28,5 +28,24 @@ describe('aviso da vez', () => {
   it('fica vazio para os outros e depois do fim', () => {
     expect(cueFor(1)).toBe('')
     expect(cueFor(0, { status: 'lost' })).toBe('')
+  })
+})
+
+describe('ligação de cada jogador', () => {
+  const players = [
+    { name: 'Ana', online: true, bot: false },
+    { name: 'Bia', online: false, bot: false },
+    { name: 'Caio', online: false, bot: true },
+  ]
+  const links = (list: Parameters<typeof lobbyPlayers>[0]) =>
+    lobbySeats(lobbyPlayers(list, 0)).map(({ link }) => link)
+
+  it('distingue quem está, quem caiu, quem tem um bot no lugar e o lugar livre', () => {
+    expect(links(players)).toEqual(['online', 'away', 'bot', 'free'])
+    expect(lobbyPlayers(players, 0)[1]?.note).toBe('Caiu')
+  })
+
+  it('quem perde de vista a mesa não vê mais quem a conduz como conectado', () => {
+    expect(links(withoutHost(players, 'Ana'))[0]).toBe('away')
   })
 })

@@ -1,5 +1,6 @@
-import { joinRoom, roles } from 'trystero'
+import { joinRoom, type Room, roles } from 'trystero'
 import { followHost, type HostStatus, hostOf } from './host-room'
+import { listenPulse, type PulseSetup } from './pulse'
 
 const APP_ID = 'web-game-multiplayer-base/table'
 const UPDATE = 'update'
@@ -15,6 +16,33 @@ const parse = (text: unknown): unknown => {
   } catch {
     return undefined
   }
+}
+
+/**
+ * Acompanha quem está na sala e sai dela ao fechar a página. O Trystero já se despede no
+ * `beforeunload`, que o iPhone não dispara. Devolve como sair.
+ */
+const attend = (room: Room, pulse: Omit<PulseSetup, 'users' | 'ping'>) => {
+  const stopPulse = listenPulse({
+    ...pulse,
+    users: () =>
+      Object.fromEntries(
+        Object.entries(room.getUsers()).map(([userId, { peerIds }]) => [userId, peerIds]),
+      ),
+    ping: room.ping,
+  })
+  const leave = async () => {
+    stopPulse()
+    removeEventListener('pagehide', leaveForGood)
+    await room.leave()
+  }
+  const leaveForGood = ({ persisted }: PageTransitionEvent) => {
+    void leave()
+    // A página pode voltar de onde parou, mas a sala dela já foi fechada.
+    if (persisted) addEventListener('pageshow', () => location.reload(), { once: true })
+  }
+  addEventListener('pagehide', leaveForGood)
+  return leave
 }
 
 export interface HostedRoom {
@@ -54,18 +82,20 @@ export const openTableRoom = async (
   room.onError(({ code }) => {
     if (code === 'relay-failed') handlers.onUnreachable()
   })
+  const leave = attend(room, {
+    onSilent: handlers.onDisconnect,
+    onBack: handlers.onConnect,
+  })
   return {
     roomId,
     hostId,
+    leave,
     send: (userId, update) => {
       // Sem destino, o Trystero enviaria a todos, e a mensagem tem a mão de um jogador.
       if (!userId) throw new Error('A atualização precisa de um destino')
       updates
         .send(JSON.stringify(update), { target: userId })
         .catch((error) => console.error('Falha ao enviar a atualização', error))
-    },
-    leave: async () => {
-      await room.leave()
     },
   }
 }
@@ -99,6 +129,14 @@ export const joinTableRoom = (
     if (userId === hostId) onUpdate(parse(text))
   })
   followHost(room, hostId, onStatus)
+  const leave = attend(room, {
+    onSilent: (userId) => {
+      if (userId === hostId) onStatus('host-away')
+    },
+    onBack: (userId) => {
+      if (userId === hostId) onStatus('live')
+    },
+  })
   room
     .getSelf()
     .then(({ userId }) => {
@@ -113,6 +151,6 @@ export const joinTableRoom = (
           timeoutMs: REQUEST_TIMEOUT_MS,
         }),
       ),
-    leave: () => void room.leave(),
+    leave: () => void leave(),
   }
 }

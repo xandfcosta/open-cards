@@ -1,0 +1,111 @@
+import type { Page } from 'playwright-core'
+import { expect, it } from 'vitest'
+import { DESKTOP, giveUp, openPage } from './browser'
+import { playTurn } from './regicide-turn'
+
+const NAMES = ['Ana', 'Bia', 'Caio']
+const PLAYS = 5
+
+/** Encontrar a mesa depende dos servidores públicos. */
+const MEETING = { timeout: 60_000 }
+
+const sit = async (page: Page, name: string) => {
+  await page.locator('.lobby form').waitFor(MEETING)
+  await page.fill('.lobby input[name=player]', name)
+  await page.click('.lobby form button')
+}
+
+/** O que a mesa mandou por último a este jogador. */
+const seenBy = async (page: Page) => {
+  const update = await page.evaluate(() => window.inspection.received.at(-1))
+  if (update?.stage !== 'playing') throw new Error('Este jogador não está na partida')
+  return { ...update.match, players: update.players.map(({ name }) => name) }
+}
+
+const inMatch = (page: Page) =>
+  page.waitForFunction(
+    () => window.inspection?.received.at(-1)?.stage === 'playing',
+    null,
+    MEETING,
+  )
+
+/** Todos estão na mesma jogada da mesma partida, cada um no próprio lugar. */
+const expectSameMatch = async (pages: readonly Page[]) => {
+  const place = async (page: Page) => {
+    const { id, entries, players } = await seenBy(page)
+    return { id, plays: entries.length, players }
+  }
+  await expect
+    .poll(
+      async () =>
+        new Set((await Promise.all(pages.map(place))).map((p) => JSON.stringify(p))).size,
+    )
+    .toBe(1)
+  for (const [index, page] of pages.entries()) {
+    const { players, state } = await seenBy(page)
+    expect(players[state.seat]).toBe(NAMES[index])
+  }
+}
+
+/** Às vezes a mesa perde logo nas primeiras jogadas: quem a criou abre outra partida. */
+const restartIfOver = async (host: Page) => {
+  const { id, state } = await seenBy(host)
+  if (state.status === 'playing') return
+  await host.click('.ending >> text=Jogar de novo')
+  await expect.poll(async () => (await seenBy(host)).id).not.toBe(id)
+}
+
+/** Os diários que chegaram enquanto a partida ainda corria: revelariam as mãos. */
+const leaked = (page: Page) =>
+  page.evaluate(
+    () =>
+      window.inspection.received.filter(
+        (update) =>
+          update.stage === 'playing' &&
+          update.match.state.status === 'playing' &&
+          'journal' in update,
+      ).length,
+  )
+
+it('três pessoas jogam pelo link, uma recarrega, e a mesa recomeça para todos', async () => {
+  const host = await openPage('#regicide-table')
+  await sit(host, 'Ana')
+  await expect.poll(() => host.inputValue('.invite input'), MEETING).toContain('join')
+  const link = new URL(await host.inputValue('.invite input')).hash
+  const guests = [await openPage(link, { viewport: DESKTOP }), await openPage(link)]
+  for (const [index, guest] of guests.entries()) await sit(guest, NAMES[index + 1] ?? '')
+  const pages = [host, ...guests]
+  for (const name of NAMES)
+    await host.locator('.lobby', { hasText: name }).waitFor(MEETING)
+  await host.click('.lobby .actions .primary')
+  await Promise.all(pages.map(inMatch))
+  await expectSameMatch(pages)
+
+  for (let play = 0; play < PLAYS; play++) {
+    const players = await Promise.all(
+      pages.map(async (page) => (await seenBy(page)).state),
+    )
+    const index = players.findIndex(({ seat, current }) => seat === current)
+    const [page, player] = [pages[index], players[index]]
+    if (!page || !player) throw new Error('Ninguém está na vez')
+    const plays = (await seenBy(host)).entries.length
+    await playTurn(page, player)
+    await expect.poll(async () => (await seenBy(host)).entries.length).toBe(plays + 1)
+    await expectSameMatch(pages)
+    await restartIfOver(host)
+    await expectSameMatch(pages)
+  }
+
+  const [guest] = guests
+  if (!guest) throw new Error('Faltou um convidado')
+  const before = await seenBy(guest)
+  await guest.reload()
+  await inMatch(guest)
+  expect(await seenBy(guest)).toEqual(before)
+
+  await giveUp(host)
+  await expect.poll(async () => (await seenBy(host)).id).not.toBe(before.id)
+  await expectSameMatch(pages)
+  expect(await Promise.all(guests.map(leaked))).toEqual([0, 0])
+  await expect.poll(() => guest.textContent('.hint')).toContain('começou outra')
+})

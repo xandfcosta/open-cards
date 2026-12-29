@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "e2e": "vitest run --config e2e/vitest.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "check": "biome check --error-on-warnings . && tsc --noEmit",
@@ -17,6 +18,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "playwright-core": "^1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

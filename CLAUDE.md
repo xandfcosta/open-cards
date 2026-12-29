@@ -34,6 +34,7 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 | `src/past` | os números e as linhas do histórico de cada jogo, e a tela que revê uma partida | regra do jogo |
 | `src/hub` | o catálogo: o jogo em destaque, as fileiras, a página de cada jogo e as regras dele | regra do jogo |
 | `src/net` | conexão entre navegadores | regra do jogo |
+| `e2e` | os fluxos que jogam pela tela, com um navegador por jogador | regra copiada do motor: importe |
 | `src/vendor` | Datastar 1.0.5 com Rocket beta, cópia oficial | não edite |
 
 ## Regras
@@ -129,14 +130,17 @@ pnpm check          # Biome e tipos; aviso também reprova
 pnpm fix            # corrige o que o Biome sabe corrigir
 pnpm test           # regras, diário e views
 pnpm verify         # check, testes e build
+pnpm e2e            # joga no Chromium: os dois jogos, a mesa com três pessoas e o hub (1 minuto)
 ```
 
 ## Trabalho
 
 - **Rode `pnpm verify` antes de qualquer merge na `main`.** Falhou, não mergeia.
 - Regra de jogo nasce com teste. Diário também se testa refazendo partidas aleatórias inteiras.
-- Mudança de tela ou de rede se prova no navegador. Entre dois jogadores, use o Chrome de um lado e o
-  Playwright do outro, e compare os estados pelo diário (`window.inspection`, só em desenvolvimento).
+- Mudança de tela ou de rede se prova no navegador: rode `pnpm e2e` e confira as fotos do que mudou. Os estados se
+  comparam pelo diário (`window.inspection`, só em desenvolvimento). Fluxo que serve para sempre entra em `e2e`.
+- O `pnpm e2e` fica fora do `verify` e da CI: a mesa depende de servidores públicos de encontro. Ele usa o Chromium do
+  sistema, ou o de `CHROMIUM_PATH`.
 - A `main` é publicada no GitHub Pages por `.github/workflows/pages.yml`. O site fica numa subpasta, então
   nenhum endereço pode partir da raiz (`/`).
 - Dependência nova precisa de motivo.

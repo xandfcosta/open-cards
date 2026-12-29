@@ -1,6 +1,7 @@
 import '../components/copy-link'
 import '../components/qr-code'
 import { findPart } from '../components/game-screen'
+import { menuIcon } from '../components/menu-icon'
 import { canConnect } from '../net/host-room'
 import { startBroadcast } from '../net/mirror'
 import type {
@@ -67,8 +68,8 @@ export const sharingPanel = (html: TaggedLiteral) => html`
       class="quiet"
       data-attr:disabled="!$$link"
       data-on:click="@openQr()"
-    >QR code</button>
-    <button type="button" class="quiet stop" data-on:click="@unshare()">Parar de transmitir</button>
+    >${menuIcon(html, 'qr')}<span>QR code</span></button>
+    <button type="button" class="quiet" data-on:click="@unshare()">${menuIcon(html, 'stop')}<span>Parar de transmitir</span></button>
     ${qrSheet(html)}
   </section>
   <p role="status" data-show="$$share_notice" data-text="$$share_notice"></p>

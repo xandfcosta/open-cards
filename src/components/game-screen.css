@@ -130,6 +130,38 @@
   font-size: 3.2rem;
 }
 
+/* Fora do menu os botões dividem a linha com outros, e o ícone não caberia. */
+.menu-icon {
+  display: none;
+}
+
+.menu .menu-icon:not([hidden]) {
+  display: block;
+  width: 1.5rem;
+  fill: currentColor;
+}
+
+/* Os ícones formam uma coluna, para achar a ação sem ler cada botão. */
+.game-screen .menu :is(.primary, .quiet):has(> .menu-icon) {
+  grid-template-columns: 1.5rem 1fr;
+  place-content: center stretch;
+  align-items: center;
+  gap: 0.9rem;
+  padding-inline: 1.1rem;
+  text-align: left;
+}
+
+@media (max-width: 359px) {
+  .game-screen .menu :is(.primary, .quiet):has(> .menu-icon) {
+    gap: 0.6rem;
+    padding-inline: 0.8rem;
+  }
+}
+
+.menu .quiet:not(.sure, .copied) .menu-icon {
+  color: var(--fire);
+}
+
 .game-screen .give-up.sure {
   color: #ff9b8a;
 }
@@ -148,7 +180,6 @@
 
 .game-screen .sharing :is(.primary, .quiet) {
   min-height: 2.75rem;
-  padding-inline: 0.4rem;
 }
 
 .game-screen .qr-sheet {

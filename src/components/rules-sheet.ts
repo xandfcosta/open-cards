@@ -1,6 +1,7 @@
 import './rules-sheet.css'
 import type { TaggedLiteral } from '../vendor/datastar-rocket.js'
 import type { CardFace } from './card-mat'
+import { menuIcon } from './menu-icon'
 
 /** Uma carta do jogo ao lado do que ela faz. */
 export interface RuleExample {
@@ -24,7 +25,7 @@ export interface GameRules {
 
 /** O botão que abre as regras de dentro de um jogo. */
 export const rulesButton = (html: TaggedLiteral) => html`
-  <button type="button" class="quiet" data-on:click="@openRules()">Como jogar</button>
+  <button type="button" class="quiet" data-on:click="@openRules()">${menuIcon(html, 'rules')}<span>Como jogar</span></button>
 `
 
 const example = (html: TaggedLiteral, { face, title, text }: RuleExample) => html`

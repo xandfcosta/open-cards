@@ -5,9 +5,11 @@ import {
   endingScreen,
   giveUpButton,
   helpHint,
+  otherGamesLink,
   setupGameScreen,
   unsavedNotice,
 } from '../components/game-screen'
+import { menuIcon } from '../components/menu-icon'
 import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { historyPanel } from '../history'
 import { inspectMatch } from '../inspection'
@@ -96,11 +98,11 @@ rocket('regicide-game', {
 
       <dialog class="menu" aria-label="Pausa" data-on:close="@unpause()">
         <h2>Pausa</h2>
-        <button type="button" class="primary" data-on:click="@closeMenu()">Continuar</button>
+        <button type="button" class="primary" data-on:click="@closeMenu()">${menuIcon(html, 'resume')}<span>Continuar</span></button>
         ${rulesButton(html)}
         ${deviceControls(html)}
         ${giveUpButton(html, '@restart()')}
-        <a class="button-link quiet" href="#">Outros jogos</a>
+        ${otherGamesLink(html)}
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>

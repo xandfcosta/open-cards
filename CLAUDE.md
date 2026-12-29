@@ -14,7 +14,7 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 | `src/regicide/seat.ts` | o que cada jogador pode saber da partida | texto, tela, rede |
 | `src/regicide/request.ts` | a entrada dos pedidos que chegam pela rede | regra do jogo, tela |
 | `src/<jogo>/view.ts` | o que a tela mostra, calculado dos eventos e do estado | tela, rede |
-| `src/components` | peças Rocket que servem a qualquer jogo: carta, barra de vida, placa de ataque e vida, monte, marcas do turno, QR code, botão de copiar link | regra ou texto de um jogo |
+| `src/components` | peças Rocket que servem a qualquer jogo: carta, barra de vida, placa de ataque e vida, monte, marcas do turno, QR code, botão de copiar link, ícones dos menus | regra ou texto de um jogo |
 | `src/components/card-mat.ts` | as cartas sobre qualquer mesa: lugar, viagem, golpe e tremor | regra ou view de um jogo |
 | `src/components/game-screen.ts` | o que há em volta da mesa: menu, som, tela cheia e fim | regra ou texto de um jogo |
 | `src/<jogo>/card-help.ts` | o que cada carta faz agora, a partir da view | dado que o jogador não vê |

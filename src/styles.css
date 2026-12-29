@@ -20,8 +20,6 @@
 
   .sharing {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
     gap: 0.5rem;
     padding: 1rem;
     border-radius: 0.625rem;
@@ -36,10 +34,6 @@
     font: inherit;
     color: var(--chalk);
     background: var(--ink);
-  }
-
-  .sharing :is(p, .stop) {
-    grid-column: 1 / -1;
   }
 
   .sr-only {

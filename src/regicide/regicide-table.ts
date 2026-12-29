@@ -7,9 +7,11 @@ import {
   endingScreen,
   giveUpButton,
   helpHint,
+  otherGamesLink,
   setupGameScreen,
   unsavedNotice,
 } from '../components/game-screen'
+import { menuIcon } from '../components/menu-icon'
 import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
@@ -291,7 +293,7 @@ rocket('regicide-table', {
 
       <dialog class="menu" aria-label="Menu da mesa" data-on:close="@unpause()">
         <h2>Mesa</h2>
-        <button type="button" class="primary" data-on:click="@closeMenu()">Voltar à partida</button>
+        <button type="button" class="primary" data-on:click="@closeMenu()">${menuIcon(html, 'resume')}<span>Voltar à partida</span></button>
         ${rulesButton(html)}
         ${deviceControls(html)}
         ${giveUpButton(html, '@start()', '$$hosting')}
@@ -301,9 +303,11 @@ rocket('regicide-table', {
           data-attr:hidden="!$$hosting"
           data-on:click="@closeTable()"
           data-on:blur="$$closing = false"
-          data-text="$$closing ? 'Encerrar para todos?' : 'Encerrar mesa'"
-        ></button>
-        <a class="button-link quiet" href="#">Outros jogos</a>
+        >
+          ${menuIcon(html, 'leave')}
+          <span data-text="$$closing ? 'Encerrar para todos?' : 'Encerrar mesa'"></span>
+        </button>
+        ${otherGamesLink(html)}
         ${helpHint(html)}
         ${historyPanel(html)}
       </dialog>

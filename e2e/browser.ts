@@ -71,7 +71,7 @@ export const giveUp = async (page: Page): Promise<void> => {
   await page.click('.menu-button')
   const button = page.locator('dialog.menu .give-up')
   await button.click()
-  await expect.poll(() => button.textContent()).toContain('Toque de novo')
+  await expect.poll(() => button.textContent()).toContain('Desistir mesmo?')
   await button.click()
 }
 

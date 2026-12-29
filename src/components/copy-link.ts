@@ -1,6 +1,7 @@
 import './copy-link.css'
 import { linkCopier } from '../copy-link'
 import { rocket } from '../vendor/datastar-rocket.js'
+import { menuIcon } from './menu-icon'
 
 /**
  * Botão que copia um endereço e avisa nele mesmo que copiou. O endereço só aparece se o navegador
@@ -29,9 +30,11 @@ rocket('copy-link', {
       class="quiet"
       data-attr:disabled="!$$link"
       data-class:copied="$$state === 'copied'"
-      data-text="$$state === 'copied' ? 'Link copiado ✓' : $$label"
       data-on:click="@copy()"
-    ></button>
+    >
+      ${menuIcon(html, 'link')}
+      <span data-text="$$state === 'copied' ? 'Link copiado ✓' : $$label"></span>
+    </button>
     <span class="sr-only" role="status" data-text="$$state === 'copied' ? 'Link copiado' : ''"></span>
     <label data-attr:hidden="$$state !== 'failed'">
       O navegador não deixou copiar. Selecione o link e copie à mão.

@@ -11,6 +11,7 @@ import type {
   TaggedLiteral,
 } from '../vendor/datastar-rocket.js'
 import type { Artwork } from './artwork'
+import { menuIcon } from './menu-icon'
 
 type ScreenContext = Pick<
   SetupContext<InferProps<PropDefs>>,
@@ -109,15 +110,18 @@ export const deviceControls = (html: TaggedLiteral) => html`
   <button
     type="button"
     class="quiet"
-    data-text="$$muted ? 'Ligar o som' : 'Desligar o som'"
     data-on:click="@toggleSound()"
-  ></button>
+  >
+    ${menuIcon(html, 'unmute', '$$muted')}
+    ${menuIcon(html, 'mute', '!$$muted')}
+    <span data-text="$$muted ? 'Ligar o som' : 'Desligar o som'"></span>
+  </button>
   <button
     type="button"
     class="quiet"
     data-attr:hidden="!$$can_fill_screen"
     data-on:click="@fillScreen()"
-  >Tela cheia</button>
+  >${menuIcon(html, 'screen')}<span>Tela cheia</span></button>
 `
 
 /**
@@ -134,10 +138,18 @@ export const giveUpButton = (
     class="quiet give-up"
     data-attr:hidden="${`!(${shown})`}"
     data-class:sure="$$giving_up"
-    data-text="$$view.status !== 'playing' ? 'Nova partida' : $$giving_up ? 'Toque de novo para desistir' : 'Desistir e recomeçar'"
     data-on:click="${`$$view.status !== 'playing' || $$giving_up ? ${restart} : ($$giving_up = true)`}"
     data-on:blur="$$giving_up = false"
-  ></button>
+  >
+    ${menuIcon(html, 'giveUp', "$$view.status === 'playing'")}
+    ${menuIcon(html, 'restart', "$$view.status !== 'playing'")}
+    <span data-text="$$view.status !== 'playing' ? 'Nova partida' : $$giving_up ? 'Desistir mesmo?' : 'Desistir e recomeçar'"></span>
+  </button>
+`
+
+/** A última saída do menu: larga a tela, e a partida continua guardada. */
+export const otherGamesLink = (html: TaggedLiteral) => html`
+  <a class="button-link quiet" href="#">${menuIcon(html, 'games')}<span>Outros jogos</span></a>
 `
 
 /** Quem não sabe que as cartas se explicam não descobriria sozinho. */

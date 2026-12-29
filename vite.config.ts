@@ -4,7 +4,7 @@ import { offlineFiles } from './offline-files.ts'
 // `pnpm dev:tailscale` publica esta porta em HTTPS na rede Tailscale. O WebRTC do
 // Trystero exige HTTPS fora do localhost.
 export default defineConfig({
-  // O GitHub Pages publica em /open-cards/, e não na raiz do domínio.
+  // O site funciona em qualquer pasta, seja qual for o endereço em que for publicado.
   base: './',
   plugins: [offlineFiles()],
   server: {

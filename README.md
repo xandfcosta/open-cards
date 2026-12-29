@@ -4,7 +4,7 @@ Um hub de jogos de cartas no navegador, feito para testar até onde vai o **mult
 próprio**. Os aparelhos dos jogadores se conectam direto uns aos outros, e o site é só um conjunto de
 arquivos estáticos.
 
-**Jogue em https://xandfcosta.github.io/open-cards/**
+**Jogue em https://open-cards.github.io/**
 
 ## Jogos
 
@@ -50,7 +50,8 @@ abre sem internet, e dá para jogar sozinho. Mesas e transmissões continuam pre
 | [uqr](https://github.com/unjs/uqr) | QR code do convite, desenhado no navegador: o link dá acesso à sala e não vai a nenhum serviço |
 | [Vitest](https://vitest.dev/) | testes das regras, dos eventos e do que cada jogador pode ver |
 | [Biome](https://biomejs.dev/) | formatação e lint |
-| GitHub Actions e GitHub Pages | verificação e publicação da `main` |
+| GitHub Actions | verificação da `main` e dos pull requests |
+| [open-cards.github.io](https://github.com/Open-Cards/open-cards.github.io) | publicação da `main` no GitHub Pages, num domínio só deste projeto |
 
 ## Desenvolvimento
 

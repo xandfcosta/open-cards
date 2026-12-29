@@ -79,29 +79,55 @@ const EMBLEMS: Readonly<Record<string, { cover: string; pile: string }>> = {
 }
 
 interface Change {
-  readonly kind: 'enter' | 'leave' | 'read'
+  readonly kind: 'enter' | 'leave' | 'grow' | 'open' | 'close'
   readonly piece?: SharedPiece
 }
 
-const isHub = (hash: string) => hash === '' || hash === '#'
-/** As telas que não abrem sala nem partida. */
-const isReading = (hash: string) =>
-  hash.endsWith('-rules') || detailsIn(hash) !== null || matchIn(hash) !== null
-const isCalm = (hash: string) => isHub(hash) || isReading(hash)
+/** A cena em que a pessoa tocou, para a página do jogo crescer a partir dela. */
+let touched: Element | null = null
+addEventListener(
+  'click',
+  ({ target }) => {
+    const link = target instanceof Element ? target.closest('.poster, .tile') : null
+    touched = link?.querySelector('.still, .cover') ?? null
+  },
+  { capture: true },
+)
 
-const changeBetween = (from: string, to: string): Change | null => {
-  if (isCalm(from) && isCalm(to)) return { kind: 'read' }
-  const entered = EMBLEMS[to]
-  if (entered && (isHub(from) || detailsIn(from)))
-    return { kind: 'enter', piece: { from: entered.cover, to: entered.pile } }
-  const left = EMBLEMS[from]
-  if (left && to === '')
-    return { kind: 'leave', piece: { from: left.pile, to: left.cover } }
-  return null
+/** Quão longe do hub a tela está: ir mais fundo avança, e o contrário volta. */
+const depthOf = (hash: string): number => {
+  if (hash === '' || hash === '#') return 0
+  if (detailsIn(hash)) return 1
+  return matchIn(hash) ? 3 : 2
 }
 
-// Trocar de tela só muda o hash. Entre o hub, um jogo e as telas de leitura a troca é
-// animada; as outras abrem salas, então recomeçam do zero.
+const changeBetween = (from: string, to: string): Change | null => {
+  // Uma sala aberta por link tem o endereço dela: só recarregando se troca de sala.
+  if ([from, to].some((hash) => roomIn(hash, 'join') || roomIn(hash, 'watch')))
+    return null
+  const [before, after] = [depthOf(from), depthOf(to)]
+  const entered = EMBLEMS[to]
+  if (entered && before < 2)
+    return { kind: 'enter', piece: { from: entered.cover, to: entered.pile } }
+  const left = EMBLEMS[from]
+  if (left && after === 0)
+    return { kind: 'leave', piece: { from: left.pile, to: left.cover } }
+  // Do hub à página de um jogo e de volta, a capa é a mesma cena.
+  if (before + after === 1)
+    return {
+      kind: 'grow',
+      piece: { from: touched ?? '.scene', to: '.scene', quick: true },
+    }
+  return { kind: after > before ? 'open' : 'close' }
+}
+
+/** A partida passada vem do banco: a troca espera um pouco, para não mostrar a página vazia. */
+const settled = async () => {
+  for (let tries = 0; tries < 20 && document.querySelector('past-match'); tries++)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+}
+
+// Trocar de tela só muda o hash.
 addEventListener('hashchange', ({ oldURL }) => {
   const change = changeBetween(new URL(oldURL).hash, location.hash)
   if (!change) {
@@ -113,7 +139,9 @@ addEventListener('hashchange', ({ oldURL }) => {
     () => {
       document.body.replaceChildren(screenFor(location.hash))
       scrollTo(0, 0)
+      return settled()
     },
     change.piece,
   )
+  touched = null
 })

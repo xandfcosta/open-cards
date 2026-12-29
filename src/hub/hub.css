@@ -208,9 +208,49 @@
   --track: #0b0a1040;
 }
 
-/* Na volta de um jogo a cena cresce até o lugar dela, e o texto fica por cima. */
-[data-change="leave"] .about {
+/* Enquanto a cena cresce ou encolhe até o lugar dela, o texto fica por cima. */
+:is([data-change="leave"], [data-change="grow"]) .about {
   view-transition-name: about;
+}
+
+[data-change="grow"] :is(.back, .catalog > h1) {
+  view-transition-name: top;
+}
+
+[data-change="grow"]::view-transition-group(about),
+[data-change="grow"]::view-transition-group(top) {
+  animation: none;
+}
+
+[data-change="grow"]::view-transition-old(emblem),
+[data-change="grow"]::view-transition-new(emblem) {
+  animation-duration: 240ms;
+}
+
+[data-change="grow"]::view-transition-old(about),
+[data-change="grow"]::view-transition-old(top) {
+  animation: vanish 100ms both;
+}
+
+[data-change="grow"]::view-transition-new(about) {
+  animation: surface 340ms 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+[data-change="grow"]::view-transition-new(top) {
+  animation: vanish 200ms 120ms reverse both;
+}
+
+@keyframes vanish {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes surface {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem);
+  }
 }
 
 .game-links a:has(.progress) {

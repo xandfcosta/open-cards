@@ -60,17 +60,31 @@ const saveTable = (table: SavedTable) => {
 /** Esquece a mesa: o link dela deixa de valer. */
 export const forgetTable = (): void => localStorage.removeItem(TABLE_KEY)
 
+/** Solta a reserva da mesa, e termina quando outra pessoa pode pegá-la. */
+let release = async (): Promise<void> => {}
+
+/** A saída da mesa anterior, que ainda pode estar fechando a sala. */
+let leaving: Promise<void> = Promise.resolve()
+
 /**
  * Reserva a mesa para esta aba, ou devolve `false` se outra já a conduz. Duas abas seriam
- * duas partidas diferentes na mesma sala. O navegador solta a reserva quando a aba fecha.
+ * duas partidas diferentes na mesma sala. A reserva acaba ao sair da mesa ou fechar a aba.
  */
-export const claimTable = (): Promise<boolean> =>
-  new Promise((resolve) => {
-    void navigator.locks.request(TABLE_KEY, { ifAvailable: true }, (lock) => {
+export const claimTable = async (): Promise<boolean> => {
+  await leaving
+  return new Promise((resolve) => {
+    const held = navigator.locks.request(TABLE_KEY, { ifAvailable: true }, (lock) => {
       resolve(lock !== null)
-      return lock ? new Promise(() => {}) : undefined
+      if (!lock) return
+      return new Promise<void>((free) => {
+        release = async () => {
+          free()
+          await held
+        }
+      })
     })
   })
+}
 
 /** Põe a partida da mesa entre as passadas, do lugar de quem joga neste navegador. */
 const keep = (update: TableUpdate, journal: Journal<GameEvent>) => {
@@ -139,7 +153,14 @@ export const hostTable = async (
   return {
     roomId: room.roomId,
     request: async (message) => opened.receive(hostId, message),
-    leave: room.leave,
+    leave: () => {
+      // Quem sai da sala por último ainda gera avisos, e eles não podem gravar uma mesa esquecida.
+      table = null
+      leaving = room
+        .leave()
+        .catch((error) => console.error('Falha ao fechar a sala', error))
+        .then(release)
+    },
   }
 }
 

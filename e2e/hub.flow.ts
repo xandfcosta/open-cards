@@ -81,6 +81,22 @@ describe('hub', () => {
     await page.locator('.lobby form').waitFor()
   })
 
+  it('entra na mesa e sai dela sem recarregar, e o link continua valendo', async () => {
+    const page = await openPage('#regicide-table')
+    await page.fill('.lobby input[name=player]', 'Ana')
+    await page.click('.lobby form button')
+    const link = await inviteOf(page)
+    await page.evaluate(() => document.documentElement.setAttribute('kept', ''))
+    for (let times = 0; times < 2; times++) {
+      await go(page, '')
+      await page.locator('.hero').waitFor()
+      await page.click('.hero .lead')
+      expect(await inviteOf(page)).toBe(link)
+      await expect.poll(() => page.textContent('.seats')).toContain('Ana (você)')
+    }
+    expect(await page.locator('html[kept]').count()).toBe(1)
+  })
+
   it('larga a partida sozinho e começa outra', async () => {
     const page = await openPage('#regicide')
     const { id } = await matchOf(page)

@@ -87,6 +87,7 @@ rocket('game-details', {
             <p>${game.pitch}</p>
             ${factSheet(html)}
             <a class="rules-link" href="${game.rules}">Como jogar</a>
+            <p class="credit">${game.credit}</p>
           </section>
         </div>
         <section class="shelf">

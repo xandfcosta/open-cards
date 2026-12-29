@@ -74,8 +74,8 @@ A organização do código e as regras do projeto estão em [CLAUDE.md](CLAUDE.m
 
 ## Créditos
 
-Scoundrel é de Zach Gage e Kurt Bieg. Regicide é da Badgers from Mars. Este é um projeto de estudo, sem
-vínculo com os autores.
+Scoundrel foi criado por Zach Gage e Kurt Bieg. Regicide foi criado por Paul Abrahams, Luke Badger e Andy Richdale, e
+é publicado pela Badgers from Mars. Este é um projeto de estudo, sem vínculo com eles.
 
 ## Licença
 

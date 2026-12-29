@@ -41,6 +41,7 @@ import {
   matchPlayers,
   REFUSAL_TEXT,
   STATUS_TEXT,
+  withoutHost,
 } from './table-view'
 import { type GameView, toView } from './view'
 
@@ -56,6 +57,8 @@ const WAITING: Pick<GameView, 'status' | 'history' | 'ending'> = {
 const TITLE = 'Regicide'
 const CLOSE_LABEL = "$$closing ? 'Encerrar para todos?' : 'Encerrar mesa'"
 const RESTARTED = 'Quem lidera a mesa desistiu da partida e começou outra.'
+
+type LobbyUpdate = Extract<TableUpdate, { stage: 'lobby' }>
 
 const wasAbandoned = ({ entries }: SeatMatch): boolean =>
   entries.at(-1)?.some(({ type }) => type === 'game-abandoned') ?? false
@@ -74,6 +77,9 @@ rocket('regicide-table', {
     let cueIsNew = false
     let left = false
     let awake = false
+    let lobby: LobbyUpdate | null = null
+    /** Só um convidado perde de vista quem conduz a mesa. */
+    let hostAway = false
 
     $$.view = WAITING
     $$.hosting = hosting
@@ -99,6 +105,19 @@ rocket('regicide-table', {
         players.map(({ name }) => name),
       )
 
+    /** No modo sofá quem conduz é a TV, que não tem lugar na mesa. */
+    const present = (seated: readonly TablePlayer[]) =>
+      hostAway && !$$.couch ? withoutHost(seated, $$.leader) : seated
+
+    const showLobby = () => {
+      if (!lobby) return
+      $$.seats = lobbySeats(lobbyPlayers(present(lobby.players), lobby.seat))
+    }
+
+    const showPlayers = () => {
+      if (match) $$.players = matchPlayers(present(players), match.state)
+    }
+
     const show = () => {
       if (!match) return
       const cue = cueIn(match)
@@ -109,7 +128,7 @@ rocket('regicide-table', {
       })
       // Quem está em outra aba vê pelo título que é com ele.
       document.title = cue && match.state.seat !== NOBODY ? `${cue} | ${TITLE}` : TITLE
-      $$.players = matchPlayers(players, match.state)
+      showPlayers()
     }
 
     /** Celular que apaga sai da sala, e um bot assumiria o lugar. */
@@ -123,8 +142,9 @@ rocket('regicide-table', {
     const waitOutside = (update: Exclude<TableUpdate, { stage: 'playing' }>) => {
       $$.stage = update.stage
       $$.waiting = update.stage === 'closed' && update.waiting
+      lobby = update.stage === 'lobby' ? update : null
       if (update.stage !== 'lobby') return
-      $$.seats = lobbySeats(lobbyPlayers(update.players, update.seat))
+      showLobby()
       $$.advice = adviceFor(update, hosting && update.couch)
       $$.needs_name = update.seat === NOBODY && !hosting
     }
@@ -151,6 +171,7 @@ rocket('regicide-table', {
       }
       if (interrupted && !update.leads) $$.notice = RESTARTED
       match = update.match
+      lobby = null
       players = update.players
       // Quem lidera a mesa começou outra partida.
       if (another) screen.renew(show)
@@ -162,6 +183,9 @@ rocket('regicide-table', {
     const handlers: SessionHandlers = {
       onStatus: (status) => {
         $$.status = STATUS_TEXT[status]
+        hostAway = status === 'host-away'
+        showPlayers()
+        showLobby()
       },
       onUpdate: (update: TableUpdate) => {
         inspectReceived(update)
@@ -335,7 +359,10 @@ rocket('regicide-table', {
         <ul class="seats" aria-label="Lugares na mesa" data-attr:hidden="$$stage !== 'lobby'">
           <template data-for="seat in $$seats">
             <li data-class:taken="seat.name !== ''">
-              <strong data-text="seat.name || 'Livre'"></strong>
+              <strong>
+                <i class="link" role="img" data-attr:data-link="seat.link" data-attr:aria-label="seat.linkText"></i>
+                <b data-text="seat.name || 'Livre'"></b>
+              </strong>
               <span data-text="seat.note"></span>
             </li>
           </template>

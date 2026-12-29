@@ -116,6 +116,8 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 - Mensagem do Trystero sem `target` vai para a sala inteira. O que é de um jogador sai sempre com destino.
 - Uma aba só conduz a mesa (`claimTable`): duas seriam duas partidas na mesma sala. Sair da mesa solta a reserva.
 - Quem conduz a mesa e quem a lidera podem ser pessoas diferentes: no modo sofá, um celular começa e recomeça.
+- Quem está presente é quem responde ao pulso (`pulse.ts`), e não quem a conexão diz: celular bloqueado a mantém
+  aberta. Todo jogador mostra a ligação dele no card.
 - Cair não é sair: o lugar só passa a um bot depois de um tempo, e volta à pessoa assim que ela reaparece.
 - Recarregar a página não pode invalidar um link já enviado nem acabar com a partida.
 

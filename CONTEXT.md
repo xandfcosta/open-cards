@@ -15,5 +15,7 @@ Os termos do projeto, com um sentido só cada. Use estes no código, na tela e n
   mesa de cada jogada a partir do diário.
 - **Lugar** (`seat`): a posição de um jogador na mesa, a partir de 0. O que ele vê é a partida vista do lugar.
 - **Histórico** (`history`): o que aconteceu em cada jogada, em texto, como um lugar ou um espectador pode ver.
+- **Desistência** (`game-abandoned`): largar a partida no meio, que vale como derrota. Na mesa, só quem a conduz
+  desiste, e vale por todos. A partida em que ninguém jogou não conta.
 - **Mesa** (`table`): as pessoas sentadas e a partida delas. Roda no navegador de quem a criou, que a conduz (`host`).
 - **Convidado** (`guest`): quem entrou pelo link. Só mostra o que recebe e envia pedidos.

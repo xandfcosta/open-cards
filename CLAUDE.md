@@ -119,6 +119,8 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 - O WebRTC do Trystero exige HTTPS ou localhost. Para outro aparelho, use `pnpm dev:tailscale`.
 - Só o dono da sala escreve o estado dela. O convidado ignora atualização que não venha dele.
 - Mensagem do Trystero sem `target` vai para a sala inteira. O que é de um jogador sai sempre com destino.
+- Cada aparelho atualiza quando a pessoa quer, então dois podem se falar em versões diferentes. Mudou o que vai aos
+  convidados de um jeito que a versão anterior não lê, inclusive um evento? Aumente o formato em `message-format.ts`.
 - Uma aba só conduz a mesa (a sessão a reserva): duas seriam duas partidas na mesma sala. Sair da mesa solta a reserva.
 - Quem conduz a mesa e quem a lidera podem ser pessoas diferentes: no modo sofá, um celular começa e recomeça.
 - Quem está presente é quem responde ao pulso (`pulse.ts`), e não quem a conexão diz: celular bloqueado a mantém

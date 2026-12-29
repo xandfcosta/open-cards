@@ -34,6 +34,7 @@
 .watch-status.alone {
   inset: 0;
   display: grid;
+  gap: 1.4rem;
   place-content: center;
   padding: 2rem;
   border-radius: 0;

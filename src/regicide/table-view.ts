@@ -147,6 +147,10 @@ export const STATUS_TEXT: Record<SessionStatus, string> = {
   unreachable: 'Sem acesso aos servidores de encontro. Verifique a internet.',
   offline:
     'Você está sem internet. A mesa abre sozinha quando a conexão voltar. Enquanto isso, dá para jogar sozinho.',
+  'newer-version':
+    'Esta mesa usa uma versão mais nova do app. Volte ao início e toque em Atualizar.',
+  'older-version':
+    'Quem criou a mesa está com uma versão antiga do app. Peça para a pessoa atualizar.',
   'own-table':
     'Esta mesa é sua. Envie o link a outra pessoa e jogue por “Regicide com amigos”.',
   'other-tab': 'Sua mesa já está aberta em outra aba. Continue por lá.',

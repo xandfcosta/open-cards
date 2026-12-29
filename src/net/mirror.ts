@@ -1,6 +1,7 @@
 import { joinRoom, roles } from 'trystero'
 import type { GameView } from '../scoundrel/view'
 import { followHost, type HostStatus, hostOf } from './host-room'
+import { BROADCAST_FORMAT, type Marked, mark, readMessages } from './message-format'
 
 const APP_ID = 'web-game-multiplayer-base/scoundrel'
 const VIEW = 'view'
@@ -26,7 +27,7 @@ export const startBroadcast = (
   { onViewers, onUnreachable }: BroadcastHandlers,
 ): Broadcast => {
   const room = joinRoom({ appId: APP_ID, use: [roles({ selfAsAdmin: true })] }, roomName)
-  const view = room.makeState<GameView>(VIEW)
+  const view = room.makeState<Marked<GameView>>(VIEW)
   const countViewers = () => onViewers(Object.keys(room.getUsers()).length)
   room.onUserJoin(countViewers)
   room.onUserLeave(countViewers)
@@ -37,7 +38,7 @@ export const startBroadcast = (
     roomId: room.getSelf().then((self) => self.roomId),
     publish: (next) => {
       view
-        .set(next)
+        .set(mark(next, BROADCAST_FORMAT))
         .catch((error) => console.error('Falha ao transmitir a jogada', error))
     },
     stop: () => void room.leave(),
@@ -52,13 +53,18 @@ export interface WatchHandlers {
 /** Assiste a uma sala e devolve a função que sai dela. Lança erro se o link for inválido. */
 export const watchBroadcast = (
   roomId: string,
-  { onView, onStatus }: WatchHandlers,
+  { onView, onStatus: report }: WatchHandlers,
 ): (() => void) => {
+  const { receive, onStatus } = readMessages<GameView>({
+    format: BROADCAST_FORMAT,
+    onMessage: onView,
+    onStatus: report,
+  })
   const hostId = hostOf(roomId)
   // Identidade descartável: permite assistir no mesmo navegador que transmite.
   const room = joinRoom({ appId: APP_ID, identity: 'none', use: [roles()] }, roomId)
-  room.makeState<GameView>(VIEW).onChange((view) => {
-    if (view) onView(view)
+  room.makeState<Marked<GameView>>(VIEW).onChange((view) => {
+    if (view) receive(view)
   })
   const stopFollowing = followHost(room, hostId, onStatus)
   return () => {

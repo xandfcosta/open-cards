@@ -6,6 +6,7 @@ import {
   hostOf,
   unlessOffline,
 } from './host-room'
+import { mark, readMessages, TABLE_FORMAT } from './message-format'
 import { listenPulse, type PulseSetup } from './pulse'
 
 const APP_ID = 'web-game-multiplayer-base/table'
@@ -60,7 +61,7 @@ export interface HostedRoom {
   readonly roomId: string
   readonly hostId: string
   /** Envia só a este usuário. Termina quando a mensagem saiu, ou falhou. */
-  send(userId: string, update: unknown): Promise<void>
+  send(userId: string, update: object): Promise<void>
   /** Termina quando a sala fecha, e só então dá para reabri-la. */
   leave(): Promise<void>
 }
@@ -107,7 +108,7 @@ export const openTableRoom = async (
       // Sem destino, o Trystero enviaria a todos, e a mensagem tem a mão de um jogador.
       if (!userId) throw new Error('A atualização precisa de um destino')
       return updates
-        .send(JSON.stringify(update), { target: userId })
+        .send(JSON.stringify(mark(update, TABLE_FORMAT)), { target: userId })
         .catch((error) => console.error('Falha ao enviar a atualização', error))
     },
   }
@@ -130,8 +131,13 @@ export interface JoinedRoom {
 /** Entra na sala de outra pessoa. Lança erro se o link for inválido. */
 export const joinTableRoom = (
   roomId: string,
-  { onUpdate, onStatus }: GuestHandlers,
+  { onUpdate, onStatus: report }: GuestHandlers,
 ): JoinedRoom => {
+  const { receive, onStatus } = readMessages({
+    format: TABLE_FORMAT,
+    onMessage: onUpdate,
+    onStatus: report,
+  })
   const hostId = hostOf(roomId)
   const room = joinRoom({ appId: APP_ID, use: [roles()] }, roomId)
   const updates = room.makeAction<string>(UPDATE)
@@ -139,7 +145,7 @@ export const joinTableRoom = (
 
   // Outro convidado também poderia enviar uma atualização: só vale a de quem criou a sala.
   updates.onMessage((text, { userId }) => {
-    if (userId === hostId) onUpdate(parse(text))
+    if (userId === hostId) receive(parse(text))
   })
   const pulse = {
     onSilent: (userId: string) => {
@@ -153,7 +159,7 @@ export const joinTableRoom = (
   room
     .getSelf()
     .then(({ userId }) => {
-      if (userId === hostId) onStatus('own-table')
+      if (userId === hostId) report('own-table')
     })
     .catch((error) => console.error('Falha ao obter a identidade', error))
   return {

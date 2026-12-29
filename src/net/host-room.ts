@@ -31,7 +31,15 @@ export const whenOnline = (): Promise<void> =>
   })
 
 export type HostStatus =
-  'searching' | 'live' | 'host-away' | 'blocked' | 'unreachable' | 'offline'
+  | 'searching'
+  | 'live'
+  | 'host-away'
+  | 'blocked'
+  | 'unreachable'
+  | 'offline'
+  /** Quem criou a sala usa uma versão do app que esta não sabe ler. */
+  | 'newer-version'
+  | 'older-version'
 
 /** Sem internet aqui, não dá para dizer que o problema está do outro lado. */
 export const unlessOffline = (status: HostStatus): HostStatus =>

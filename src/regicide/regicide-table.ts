@@ -16,7 +16,7 @@ import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { stayAwake } from '../effects/stay-awake'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
-import { canConnect } from '../net/host-room'
+import { canConnect, whenOnline } from '../net/host-room'
 import { linkTo } from '../net/room-link'
 import { rocket } from '../vendor/datastar-rocket.js'
 import type { Command } from './engine'
@@ -183,7 +183,7 @@ rocket('regicide-table', {
     const handlers: SessionHandlers = {
       onStatus: (status) => {
         $$.status = STATUS_TEXT[status]
-        hostAway = status === 'host-away'
+        hostAway = status === 'host-away' || status === 'offline'
         showPlayers()
         showLobby()
       },
@@ -209,7 +209,17 @@ rocket('regicide-table', {
       $$.notice = reply && !reply.ok ? REFUSAL_TEXT[reply.reason] : ''
     }
 
+    /** Sem internet a sala não abre: espera ela voltar. Devolve se a pessoa ainda está aqui. */
+    const connected = async (): Promise<boolean> => {
+      if (navigator.onLine) return true
+      $$.status = STATUS_TEXT.offline
+      await whenOnline()
+      $$.status = ''
+      return !left
+    }
+
     const host = async (name: string | null) => {
+      if (!(await connected())) return
       if (!(await claimTable())) {
         $$.status = 'Sua mesa já está aberta em outra aba. Continue por lá.'
         return
@@ -271,7 +281,8 @@ rocket('regicide-table', {
         'Para jogar com outras pessoas, abra esta página por HTTPS ou localhost.'
       return
     }
-    if (!hosting) {
+    const join = async () => {
+      if (!(await connected())) return
       $$.status = STATUS_TEXT.searching
       try {
         session = joinTable(props.room, handlers)
@@ -279,10 +290,13 @@ rocket('regicide-table', {
         console.error('Falha ao entrar na mesa', error)
         $$.status = 'Este link não é válido. Peça um novo a quem criou a mesa.'
       }
-      return
     }
-    if (loadTable()) void host($$.player_name)
-    else $$.needs_name = true
+    if (!hosting) void join()
+    else if (loadTable()) void host($$.player_name)
+    else {
+      $$.needs_name = true
+      void connected()
+    }
   },
   render: ({ html }) => html`
     <main class="regicide game-screen">

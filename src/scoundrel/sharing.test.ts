@@ -10,7 +10,11 @@ const { moment, journal } = startMatch(rules, 'partida', seededRandom(1))
 const photo = toView(moment, journal)
 
 /** Salas de mentira, que respondem quando o teste mandar. */
-const setup = ({ secure = true, items = new Map<string, string>() } = {}) => {
+const setup = ({
+  secure = true,
+  isOnline = (): boolean => true,
+  items = new Map<string, string>(),
+} = {}) => {
   const rooms: {
     name: string
     handlers: BroadcastHandlers
@@ -21,6 +25,7 @@ const setup = ({ secure = true, items = new Map<string, string>() } = {}) => {
   const states: SharingState[] = []
   const sharing = createSharing({
     canConnect: () => secure,
+    isOnline,
     page: 'https://jogo.test/#scoundrel',
     storage: {
       getItem: (key) => items.get(key) ?? null,
@@ -100,6 +105,32 @@ describe('transmissão', () => {
     sharing.start()
     expect(rooms).toHaveLength(0)
     expect(state()?.notice).toContain('HTTPS')
+  })
+
+  it('sem internet, explica e reabre a sala guardada quando ela volta', () => {
+    const before = setup()
+    before.sharing.start()
+    before.sharing.leave()
+    let online = false
+    const after = setup({ isOnline: () => online, items: before.items })
+    after.sharing.resume()
+    after.sharing.start()
+    expect(after.rooms).toHaveLength(0)
+    expect(after.state()?.notice).toContain('sem internet')
+    online = true
+    after.sharing.followNetwork(online)
+    expect(after.room().name).toBe(before.room().name)
+    expect(after.state()?.notice).toBe('')
+  })
+
+  it('avisa quando a internet cai no meio da transmissão', () => {
+    const { sharing, state } = setup()
+    sharing.start()
+    sharing.followNetwork(false)
+    expect(state()).toMatchObject({ sharing: true })
+    expect(state()?.notice).toContain('continua quando')
+    sharing.followNetwork(true)
+    expect(state()?.notice).toBe('')
   })
 
   it('avisa se a sala não abrir', async () => {

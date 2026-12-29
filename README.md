@@ -27,6 +27,11 @@ Cada partida é guardada como uma sequência de **eventos**, e o estado é refei
 permite recarregar a página sem perder a partida, ver o histórico de jogadas e rever partidas passadas na mesma
 mesa. Elas ficam só no navegador de cada um. Entre amigos, a partida completa vai a todos quando termina.
 
+### Como aplicativo
+
+O site pode ser instalado no celular e no computador, pelo botão “Instalar” do hub. Depois da primeira visita ele
+abre sem internet, e dá para jogar sozinho. Mesas e transmissões continuam precisando dela.
+
 ### Limites
 
 - Se quem criou a mesa fechar a página, os outros esperam até a pessoa voltar. Se outro jogador sair, um bot joga
@@ -56,6 +61,9 @@ pnpm install
 pnpm dev            # http://localhost:5173
 pnpm verify         # lint, tipos, testes e build
 ```
+
+O aplicativo instalável só existe no build. Para testá-lo em outro aparelho, rode `pnpm build`, `pnpm preview` e
+`pnpm preview:tailscale`.
 
 O WebRTC do Trystero exige HTTPS ou localhost. Para testar em outro aparelho, com o
 [Tailscale](https://tailscale.com/) instalado nos dois, rode `pnpm dev:tailscale` junto com o `pnpm dev`.

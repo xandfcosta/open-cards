@@ -5,7 +5,7 @@ import { menuIcon } from '../components/menu-icon'
 import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
-import { canConnect, type HostStatus } from '../net/host-room'
+import { canConnect, type HostStatus, unlessOffline } from '../net/host-room'
 import { watchBroadcast } from '../net/mirror'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { howToPlay } from './how-to-play'
@@ -17,6 +17,7 @@ const STATUS_TEXT: Record<HostStatus, string> = {
   'host-away': 'O jogador saiu. A partida volta sozinha se ele retornar.',
   blocked: 'A rede bloqueou a conexão direta com o jogador. Tente outra rede.',
   unreachable: 'Sem acesso aos servidores de encontro. Verifique a internet.',
+  offline: 'Você está sem internet. A partida aparece quando a conexão voltar.',
 }
 
 /** O que a tela lê enquanto a primeira view não chega. */
@@ -33,7 +34,7 @@ rocket('scoundrel-mirror', {
     $$.view = WAITING
     $$.has_view = false
     $$.live = false
-    $$.status = STATUS_TEXT.searching
+    $$.status = STATUS_TEXT[unlessOffline('searching')]
 
     const screen = setupGameScreen({ $$, action, cleanup, host })
 

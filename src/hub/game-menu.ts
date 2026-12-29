@@ -1,5 +1,6 @@
 import '@fontsource/big-shoulders-display/900.css'
 import '@fontsource-variable/schibsted-grotesk'
+import '../app/app-notices'
 import '../past/match-list'
 import './hub.css'
 import { loadMatches } from '../past/load'
@@ -71,6 +72,7 @@ rocket('game-menu', {
     return html`
       <main class="catalog">
         <h1>Open Cards</h1>
+        <app-notices></app-notices>
         ${featured ? feature(html, featured) : ''}
         <section class="shelf" hidden="${others.length === 0}">
           <h2>Continue jogando</h2>

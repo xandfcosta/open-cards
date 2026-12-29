@@ -15,6 +15,7 @@ export interface SharingState {
 export interface SharingSetup {
   readonly open: typeof startBroadcast
   readonly canConnect: () => boolean
+  readonly isOnline: () => boolean
   readonly storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   /** Endereço do jogo, de onde sai o link. */
   readonly page: string
@@ -31,7 +32,11 @@ export interface Sharing {
   resume(): void
   /** Sai da sala sem esquecê-la, para que `resume` a reabra. */
   leave(): void
+  /** A internet deste aparelho caiu ou voltou. */
+  followNetwork(online: boolean): void
 }
+
+const OFFLINE = 'Você está sem internet. A transmissão continua quando a conexão voltar.'
 
 const OFF: SharingState = { sharing: false, link: '', viewers: 0, notice: '' }
 
@@ -39,6 +44,7 @@ const OFF: SharingState = { sharing: false, link: '', viewers: 0, notice: '' }
 export const createSharing = ({
   open,
   canConnect,
+  isOnline,
   storage,
   page,
   onChange,
@@ -83,6 +89,14 @@ export const createSharing = ({
     )
   }
 
+  /** Reabre a sala que ficou guardada. Sem internet, espera por ela. */
+  const resume = () => {
+    const openRoom = storage.getItem(ROOM_KEY)
+    if (!openRoom) return
+    if (isOnline()) share(openRoom)
+    else change({ notice: OFFLINE })
+  }
+
   const leave = () => {
     broadcast?.stop()
     broadcast = null
@@ -94,16 +108,20 @@ export const createSharing = ({
       latest = view
       broadcast?.publish(view)
     },
-    start: () => share(crypto.randomUUID()),
+    start: () => {
+      if (isOnline()) share(crypto.randomUUID())
+      else change({ notice: 'Você está sem internet. Conecte-se e transmita de novo.' })
+    },
     stop: () => {
       leave()
       storage.removeItem(ROOM_KEY)
       change(OFF)
     },
-    resume: () => {
-      const openRoom = storage.getItem(ROOM_KEY)
-      if (openRoom) share(openRoom)
-    },
+    resume,
     leave,
+    followNetwork: (online) => {
+      if (broadcast) change({ notice: online ? '' : OFFLINE })
+      else if (online) resume()
+    },
   }
 }

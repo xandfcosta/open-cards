@@ -2,7 +2,7 @@ import '../components/copy-link'
 import '../components/qr-code'
 import { findPart } from '../components/game-screen'
 import { menuIcon } from '../components/menu-icon'
-import { canConnect } from '../net/host-room'
+import { canConnect, followNetwork } from '../net/host-room'
 import { startBroadcast } from '../net/mirror'
 import type {
   InferProps,
@@ -27,6 +27,7 @@ export const setupSharing = ({
   const sharing = createSharing({
     open: startBroadcast,
     canConnect,
+    isOnline: () => navigator.onLine,
     storage: sessionStorage,
     page: location.href,
     onChange: (state) => {
@@ -41,6 +42,7 @@ export const setupSharing = ({
   const sheet = () => findPart<HTMLDialogElement>(host, '.qr-sheet')
   action('openQr', () => sheet().showModal())
   action('closeQr', () => sheet().close())
+  cleanup(followNetwork(sharing.followNetwork))
   cleanup(() => sharing.leave())
   return sharing
 }

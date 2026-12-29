@@ -1,6 +1,7 @@
 import { inspectMatch } from '../inspection'
 import type { Journal, Reply } from '../journal'
 import { keepMatch } from '../match-archive'
+import { unlessOffline } from '../net/host-room'
 import {
   type GuestStatus,
   type HostedRoom,
@@ -118,7 +119,8 @@ export const hostTable = async (
       table?.receive(userId, message) ?? { ok: false, reason: 'not-started' },
     onConnect: (userId) => table?.connect(userId),
     onDisconnect: (userId) => table?.disconnect(userId),
-    onUnreachable: () => onStatus('unreachable'),
+    onUnreachable: () => onStatus(unlessOffline('unreachable')),
+    onNetwork: () => onStatus(unlessOffline('live')),
   })
   const { hostId } = room
 

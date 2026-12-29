@@ -1,13 +1,22 @@
 import { defineConfig } from 'vitest/config'
+import { offlineFiles } from './offline-files.ts'
 
 // `pnpm dev:tailscale` publica esta porta em HTTPS na rede Tailscale. O WebRTC do
 // Trystero exige HTTPS fora do localhost.
 export default defineConfig({
   // O GitHub Pages publica em /open-cards/, e não na raiz do domínio.
   base: './',
+  plugins: [offlineFiles()],
   server: {
     host: '127.0.0.1',
     port: 5173,
+    strictPort: true,
+    allowedHosts: ['.ts.net'],
+  },
+  // O service worker só existe no build. Porta própria, para ele não assumir a do desenvolvimento.
+  preview: {
+    host: '127.0.0.1',
+    port: 5174,
     strictPort: true,
     allowedHosts: ['.ts.net'],
   },

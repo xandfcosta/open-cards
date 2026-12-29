@@ -13,23 +13,48 @@ export const hostOf = (roomId: string): string => {
   return hostId
 }
 
-export type HostStatus = 'searching' | 'live' | 'host-away' | 'blocked' | 'unreachable'
+/** Avisa quando este aparelho perde ou recupera a internet. Devolve como parar. */
+export const followNetwork = (onChange: (online: boolean) => void): (() => void) => {
+  const change = () => onChange(navigator.onLine)
+  addEventListener('online', change)
+  addEventListener('offline', change)
+  return () => {
+    removeEventListener('online', change)
+    removeEventListener('offline', change)
+  }
+}
 
-/** Avisa quando quem criou a sala chega, sai ou não pode ser alcançado. */
+export const whenOnline = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (navigator.onLine) resolve()
+    else addEventListener('online', () => resolve(), { once: true })
+  })
+
+export type HostStatus =
+  'searching' | 'live' | 'host-away' | 'blocked' | 'unreachable' | 'offline'
+
+/** Sem internet aqui, não dá para dizer que o problema está do outro lado. */
+export const unlessOffline = (status: HostStatus): HostStatus =>
+  navigator.onLine ? status : 'offline'
+
+/** Avisa quando quem criou a sala chega, sai ou não pode ser alcançado. Devolve como parar. */
 export const followHost = (
   room: Room,
   hostId: string,
   onStatus: (status: HostStatus) => void,
-): void => {
+): (() => void) => {
   room.onUserJoin(({ userId }) => {
     if (userId === hostId) onStatus('live')
   })
   room.onUserLeave(({ userId }) => {
-    if (userId === hostId) onStatus('host-away')
+    if (userId === hostId) onStatus(unlessOffline('host-away'))
   })
   room.onError(({ code }) => {
     if (hostId in room.getUsers()) return
-    if (code === 'peer-connect-failed') onStatus('blocked')
-    if (code === 'relay-failed') onStatus('unreachable')
+    if (code === 'peer-connect-failed') onStatus(unlessOffline('blocked'))
+    if (code === 'relay-failed') onStatus(unlessOffline('unreachable'))
+  })
+  return followNetwork(() => {
+    onStatus(unlessOffline(hostId in room.getUsers() ? 'live' : 'searching'))
   })
 }

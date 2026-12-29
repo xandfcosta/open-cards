@@ -1,5 +1,11 @@
 import { joinRoom, type Room, roles } from 'trystero'
-import { followHost, type HostStatus, hostOf } from './host-room'
+import {
+  followHost,
+  followNetwork,
+  type HostStatus,
+  hostOf,
+  unlessOffline,
+} from './host-room'
 import { listenPulse, type PulseSetup } from './pulse'
 
 const APP_ID = 'web-game-multiplayer-base/table'
@@ -22,7 +28,11 @@ const parse = (text: unknown): unknown => {
  * Acompanha quem está na sala e sai dela ao fechar a página. O Trystero já se despede no
  * `beforeunload`, que o iPhone não dispara. Devolve como sair.
  */
-const attend = (room: Room, pulse: Omit<PulseSetup, 'users' | 'ping'>) => {
+const attend = (
+  room: Room,
+  pulse: Omit<PulseSetup, 'users' | 'ping'>,
+  stopFollowing: () => void,
+) => {
   const stopPulse = listenPulse({
     ...pulse,
     users: () =>
@@ -33,6 +43,7 @@ const attend = (room: Room, pulse: Omit<PulseSetup, 'users' | 'ping'>) => {
   })
   const leave = async () => {
     stopPulse()
+    stopFollowing()
     removeEventListener('pagehide', leaveForGood)
     await room.leave()
   }
@@ -60,6 +71,7 @@ export interface HostHandlers {
   onConnect(userId: string): void
   onDisconnect(userId: string): void
   onUnreachable(): void
+  onNetwork(online: boolean): void
 }
 
 /** Abre a sala de quem conduz a mesa. O mesmo nome, no mesmo navegador, reabre a mesma sala. */
@@ -82,10 +94,11 @@ export const openTableRoom = async (
   room.onError(({ code }) => {
     if (code === 'relay-failed') handlers.onUnreachable()
   })
-  const leave = attend(room, {
-    onSilent: handlers.onDisconnect,
-    onBack: handlers.onConnect,
-  })
+  const leave = attend(
+    room,
+    { onSilent: handlers.onDisconnect, onBack: handlers.onConnect },
+    followNetwork(handlers.onNetwork),
+  )
   return {
     roomId,
     hostId,
@@ -128,15 +141,15 @@ export const joinTableRoom = (
   updates.onMessage((text, { userId }) => {
     if (userId === hostId) onUpdate(parse(text))
   })
-  followHost(room, hostId, onStatus)
-  const leave = attend(room, {
-    onSilent: (userId) => {
-      if (userId === hostId) onStatus('host-away')
+  const pulse = {
+    onSilent: (userId: string) => {
+      if (userId === hostId) onStatus(unlessOffline('host-away'))
     },
-    onBack: (userId) => {
+    onBack: (userId: string) => {
       if (userId === hostId) onStatus('live')
     },
-  })
+  }
+  const leave = attend(room, pulse, followHost(room, hostId, onStatus))
   room
     .getSelf()
     .then(({ userId }) => {

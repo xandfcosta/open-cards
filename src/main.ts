@@ -7,6 +7,8 @@ import './regicide/regicide-game'
 import './regicide/regicide-table'
 import './scoundrel/scoundrel-game'
 import './scoundrel/scoundrel-mirror'
+import { awaitInvitation } from './app/install'
+import { keepOffline } from './app/updates'
 import { changeScreen, type SharedPiece } from './effects/screen-change'
 import { roomIn } from './net/room-link'
 import { detailsIn, matchIn } from './past/link'
@@ -64,6 +66,8 @@ const screenFor = (hash: string): HTMLElement => {
   }
 }
 
+awaitInvitation()
+keepOffline()
 document.body.append(screenFor(location.hash))
 
 /** Em cada jogo, a figura da capa encolhe até virar o verso das cartas, e volta na saída. */

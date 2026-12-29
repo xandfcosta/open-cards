@@ -36,6 +36,8 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 | `src/<jogo>/past-game.ts` | o que se vê de uma partida passada, refeita do diário | tela, rede |
 | `src/past` | os números e as linhas do histórico de cada jogo, e a tela que revê uma partida | regra do jogo |
 | `src/hub` | o catálogo: o jogo em destaque, as fileiras, a página de cada jogo e as regras dele | regra do jogo |
+| `src/app` | o site como aplicativo: guardar para abrir sem internet, instalar e trocar de versão | um jogo específico |
+| `offline-files.ts` | no build, a lista de arquivos e a versão que o service worker guarda | – |
 | `src/net` | conexão entre navegadores | regra do jogo |
 | `e2e` | os fluxos que jogam pela tela, com um navegador por jogador | regra copiada do motor: importe |
 | `src/vendor` | Datastar 1.0.5 com Rocket beta, cópia oficial | não edite |
@@ -121,6 +123,14 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 - Cair não é sair: o lugar só passa a um bot depois de um tempo, e volta à pessoa assim que ela reaparece.
 - Recarregar a página não pode invalidar um link já enviado nem acabar com a partida.
 
+**Aplicativo**
+- O service worker guarda uma versão inteira ou nenhuma, e responde sempre por ela: nunca há arquivos de duas.
+- A versão nova só entra quando a pessoa aceita, no hub, ou quando ela fecha o jogo em todas as abas. Partida em
+  andamento não é interrompida.
+- Ele só existe no build, e em outra porta: um service worker na porta do `pnpm dev` serviria o jogo antigo.
+- Arquivo novo em `public/` entra sozinho na lista. Endereço no manifesto é sempre relativo.
+- `navigator.onLine` só serve para explicar a falta de internet: `true` não garante que ela exista.
+
 ## Idioma
 
 **Identificador em inglês, texto que uma pessoa lê em português.**
@@ -136,6 +146,7 @@ Comentário explica o porquê, e não repete o que o código diz.
 ```sh
 pnpm dev            # http://localhost:5173
 pnpm dev:tailscale  # publica o anterior em HTTPS, só na rede Tailscale
+pnpm preview:tailscale  # publica o build do `pnpm preview`, para testar o aplicativo instalado
 pnpm check          # Biome e tipos; aviso também reprova
 pnpm fix            # corrige o que o Biome sabe corrigir
 pnpm test           # regras, diário e views

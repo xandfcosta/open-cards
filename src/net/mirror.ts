@@ -60,6 +60,9 @@ export const watchBroadcast = (
   room.makeState<GameView>(VIEW).onChange((view) => {
     if (view) onView(view)
   })
-  followHost(room, hostId, onStatus)
-  return () => void room.leave()
+  const stopFollowing = followHost(room, hostId, onStatus)
+  return () => {
+    stopFollowing()
+    void room.leave()
+  }
 }

@@ -135,6 +135,8 @@ export const STATUS_TEXT: Record<GuestStatus, string> = {
   'host-away': 'Quem criou a mesa saiu. A partida continua quando a pessoa voltar.',
   blocked: 'A rede bloqueou a conexão direta com a mesa. Tente outra rede.',
   unreachable: 'Sem acesso aos servidores de encontro. Verifique a internet.',
+  offline:
+    'Você está sem internet. A mesa abre sozinha quando a conexão voltar. Enquanto isso, dá para jogar sozinho.',
   'own-table':
     'Esta mesa é sua. Envie o link a outra pessoa e jogue por “Regicide com amigos”.',
 }

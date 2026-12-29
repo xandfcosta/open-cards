@@ -26,9 +26,12 @@ const OUTSIDE = /WebSocket connection to/
 const browsers: Browser[] = []
 const errors: string[] = []
 
-/** Abre um navegador novo, com armazenamento próprio, como se fosse outro aparelho. */
+/**
+ * Abre um navegador novo, com armazenamento próprio, como se fosse outro aparelho. O endereço é
+ * relativo ao servidor dos fluxos.
+ */
 export const openPage = async (
-  hash = '',
+  address = '',
   options: BrowserContextOptions = { viewport: PHONE },
 ): Promise<Page> => {
   const browser = await chromium.launch({
@@ -41,7 +44,7 @@ export const openPage = async (
     if (message.type() === 'error' && !OUTSIDE.test(message.text()))
       errors.push(message.text())
   })
-  await page.goto(inject('url') + hash)
+  await page.goto(new URL(address, inject('url')).href)
   return page
 }
 

@@ -13,6 +13,7 @@ import {
 } from '../components/game-screen'
 import { menuIcon } from '../components/menu-icon'
 import { rulesButton, rulesSheet } from '../components/rules-sheet'
+import { stayAwake } from '../effects/stay-awake'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
 import { canConnect } from '../net/host-room'
@@ -20,7 +21,7 @@ import { linkTo } from '../net/room-link'
 import { rocket } from '../vendor/datastar-rocket.js'
 import type { Command } from './engine'
 import { howToPlay } from './how-to-play'
-import type { SeatMatch } from './seat'
+import { NOBODY, type SeatMatch } from './seat'
 import { commandFor, toggleCard } from './selection'
 import type { TablePlayer, TableRequest, TableUpdate } from './table'
 import {
@@ -52,7 +53,15 @@ const WAITING: Pick<GameView, 'status' | 'history' | 'ending'> = {
 }
 
 const TITLE = 'Regicide'
+const CLOSE_LABEL = "$$closing ? 'Encerrar para todos?' : 'Encerrar mesa'"
 const RESTARTED = 'Quem criou a mesa desistiu da partida e começou outra.'
+
+/** O que dizer a quem já está na sala e espera a partida. */
+const adviceFor = (hosting: boolean, couch: boolean): string => {
+  if (hosting) return 'Comece quando todos tiverem entrado. São de 2 a 4 jogadores.'
+  const start = couch ? 'pela tela que todos veem' : 'quando quem a criou quiser'
+  return `Você está na mesa. A partida começa ${start}.`
+}
 
 const wasAbandoned = ({ entries }: SeatMatch): boolean =>
   entries.at(-1)?.some(({ type }) => type === 'game-abandoned') ?? false
@@ -72,6 +81,9 @@ rocket('regicide-table', {
 
     $$.view = WAITING
     $$.hosting = hosting
+    $$.couch = false
+    $$.wants_couch = false
+    $$.advice = ''
     $$.stage = 'waiting'
     $$.needs_name = false
     $$.closing = false
@@ -82,16 +94,22 @@ rocket('regicide-table', {
     $$.status = ''
     $$.notice = ''
 
+    const cueIn = ({ state }: SeatMatch) =>
+      cueOf(
+        state,
+        players.map(({ name }) => name),
+      )
+
     const show = () => {
       if (!match) return
-      const cue = cueOf(match.state)
+      const cue = cueIn(match)
       $$.view = toView(match, selected, {
         names: players.map((p) => p.name),
         cue,
         cueIsNew,
       })
       // Quem está em outra aba vê pelo título que é com ele.
-      document.title = cue ? `${cue} | ${TITLE}` : TITLE
+      document.title = cue && match.state.seat !== NOBODY ? `${cue} | ${TITLE}` : TITLE
       $$.players = matchPlayers(players, match.state)
     }
 
@@ -101,6 +119,7 @@ rocket('regicide-table', {
       },
       onUpdate: (update: TableUpdate) => {
         inspectReceived(update)
+        if (update.stage !== 'closed') $$.couch = update.couch
         if (update.stage === 'playing') {
           // A partida largada só vai para o histórico: a próxima chega logo atrás.
           if (wasAbandoned(update.match)) return
@@ -113,10 +132,11 @@ rocket('regicide-table', {
           if (!sameTurn) {
             selected = []
             $$.notice = ''
-            const cue = cueOf(update.match.state)
+            const shown = match && !another ? cueIn(match) : ''
+            players = update.players
+            const cue = cueIn(update.match)
             // Sem antessala nem partida antes, a página acabou de abrir, e o aviso já tinha sido dado.
             const reopened = !match && $$.stage !== 'lobby'
-            const shown = match && !another ? cueOf(match.state) : ''
             cueIsNew = !reopened && cue !== '' && cue !== shown
           }
           if (interrupted && !hosting) $$.notice = RESTARTED
@@ -126,9 +146,12 @@ rocket('regicide-table', {
           if (another) screen.renew(show)
           else show()
         }
-        if (update.stage === 'lobby')
+        if (update.stage === 'lobby') {
           $$.seats = lobbySeats(lobbyPlayers(update.players, update.seat))
-        $$.needs_name = update.stage === 'lobby' && update.seat === -1
+          $$.advice = adviceFor(hosting, update.couch)
+        }
+        const seated = update.stage !== 'lobby' || update.seat !== NOBODY
+        $$.needs_name = !seated && !hosting
         $$.stage = update.stage
       },
     }
@@ -138,7 +161,7 @@ rocket('regicide-table', {
       $$.notice = reply && !reply.ok ? REFUSAL_TEXT[reply.reason] : ''
     }
 
-    const host = async (name: string) => {
+    const host = async (name: string | null) => {
       if (!(await claimTable())) {
         $$.status = 'Sua mesa já está aberta em outra aba. Continue por lá.'
         return
@@ -146,9 +169,14 @@ rocket('regicide-table', {
       const hosted = await hostTable(name, handlers)
       session = hosted
       $$.link = linkTo(location.href, 'join', hosted.roomId)
+      if ($$.couch) cleanup(stayAwake())
     }
 
     action('enter', async (_context, typed: string) => {
+      if ($$.wants_couch) {
+        $$.needs_name = false
+        return host(null)
+      }
       const name = typed.trim()
       if (!name) {
         $$.notice = REFUSAL_TEXT['invalid-name']
@@ -209,6 +237,7 @@ rocket('regicide-table', {
       <h1 class="sr-only">Regicide com amigos</h1>
       <castle-table
         class="full-table"
+        data-attr:screen="!$$couch ? 'whole' : $$hosting ? 'tv' : 'pad'"
         data-attr:view="$$view"
         data-attr:players="$$players"
         data-attr:notice="$$notice"
@@ -237,7 +266,10 @@ rocket('regicide-table', {
             >Jogar de novo</button>
             <a class="button-link quiet" href="#">Outros jogos</a>
           </div>
-          <p data-attr:hidden="$$hosting">Quem criou a mesa pode começar outra.</p>`,
+          <p
+            data-attr:hidden="$$hosting"
+            data-text="$$couch ? 'Para jogar outra, comecem pela tela que todos veem.' : 'Quem criou a mesa pode começar outra.'"
+          ></p>`,
       )}
 
       <section class="lobby" aria-label="Antes da partida" data-attr:hidden="$$stage === 'playing'">
@@ -251,7 +283,20 @@ rocket('regicide-table', {
           data-attr:hidden="!$$needs_name"
           data-on:submit="evt.preventDefault(); @enter(el.elements.player.value)"
         >
-          <label>
+          <fieldset class="modes" data-attr:hidden="!$$hosting">
+            <legend>Onde a mesa aparece?</legend>
+            <label>
+              <input type="radio" name="mode" value="each" checked data-on:change="$$wants_couch = false" />
+              <strong>Em cada aparelho</strong>
+              <span>Cada um vê a mesa e a própria mão. Serve para jogar à distância.</span>
+            </label>
+            <label>
+              <input type="radio" name="mode" value="couch" data-on:change="$$wants_couch = true" />
+              <strong>Nesta tela, para todos</strong>
+              <span>Para uma TV ou um computador na sala. Cada um joga com as cartas no celular.</span>
+            </label>
+          </fieldset>
+          <label data-attr:hidden="$$wants_couch">
             Seu nome
             <input name="player" maxlength="20" autocomplete="nickname" data-attr:value="$$player_name" />
           </label>
@@ -269,13 +314,13 @@ rocket('regicide-table', {
 
         <div class="invite" data-attr:hidden="!$$link || $$stage !== 'lobby'">
           <qr-code label="QR code do convite para a mesa" data-attr:link="$$link"></qr-code>
-          <p>Para entrar, aponte a câmera de outro celular ou mande o link.</p>
+          <p data-text="$$couch ? 'Para jogar, aponte a câmera do celular para o código ou abra o link nele.' : 'Para entrar, aponte a câmera de outro celular ou mande o link.'"></p>
           <copy-link data-attr:link="$$link"></copy-link>
         </div>
 
         <p
           data-attr:hidden="$$stage !== 'lobby' || $$needs_name"
-          data-text="$$hosting ? 'Comece quando todos tiverem entrado. São de 2 a 4 jogadores.' : 'Você está na mesa. A partida começa quando quem a criou quiser.'"
+          data-text="$$advice"
         ></p>
         <p role="alert" data-attr:hidden="!$$notice" data-text="$$notice"></p>
         <div class="actions">
@@ -305,7 +350,7 @@ rocket('regicide-table', {
           data-on:blur="$$closing = false"
         >
           ${menuIcon(html, 'leave')}
-          <span data-text="$$closing ? 'Encerrar para todos?' : 'Encerrar mesa'"></span>
+          <span data-text="${CLOSE_LABEL}"></span>
         </button>
         ${otherGamesLink(html)}
         ${helpHint(html)}

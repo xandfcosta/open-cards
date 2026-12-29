@@ -170,6 +170,11 @@ castle-table .message {
   color: #f1e8dccc;
 }
 
+/* O rodapé da carta do inimigo já diz isto; só falta onde ele não aparece. */
+castle-table .immunity {
+  display: none;
+}
+
 /* A faixa cobre só a frase, que diz o mesmo com mais palavras e volta logo depois. */
 castle-table .cue {
   position: absolute;
@@ -362,5 +367,220 @@ castle-table table-card.chosen .front::after {
 
   castle-table .orders :is(.primary, .quiet) {
     min-height: 2.6rem;
+  }
+}
+
+/* No modo sofá, a TV mostra só o que é de todos. */
+castle-table[screen="tv"] :is(.hand, .orders) {
+  display: none;
+}
+
+@media (min-aspect-ratio: 1) {
+  /* Lida do outro lado da sala: tudo cresce com a altura da tela. */
+  :root:has(castle-table[screen="tv"]) {
+    font-size: max(13px, 2.5vh);
+  }
+
+  castle-table[screen="tv"] .board {
+    grid-template:
+      "throne castle castle" 2.75rem
+      "throne words words" 8rem
+      "throne players players" minmax(0, 1fr)
+      "throne played piles" 9rem
+      "foe played piles" 4.2rem /
+      minmax(0, 0.9fr) minmax(0, 1fr) 13rem;
+    gap: 0.8rem 1.6rem;
+    max-width: none;
+    padding: 1.2rem 1.6rem;
+  }
+
+  castle-table[screen="tv"] .castle {
+    grid-area: castle;
+    justify-content: start;
+    justify-self: stretch;
+    width: auto;
+    margin-right: 3.5rem;
+  }
+
+  castle-table[screen="tv"] .castle li {
+    height: 2.4rem;
+    font-size: 1.6rem;
+  }
+
+  castle-table[screen="tv"] .menu-button {
+    grid-area: castle;
+  }
+
+  castle-table[screen="tv"] .throne {
+    max-height: none;
+  }
+
+  castle-table[screen="tv"] .words {
+    gap: 0.5rem;
+  }
+
+  castle-table[screen="tv"] .hint {
+    font-size: 1.8rem;
+    line-height: 1.1;
+  }
+
+  castle-table[screen="tv"] .message {
+    position: static;
+    clip-path: none;
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+
+  castle-table[screen="tv"] .cue {
+    font-size: 4rem;
+  }
+
+  castle-table[screen="tv"] .players {
+    grid-area: players;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: auto;
+  }
+
+  castle-table[screen="tv"] .players button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: none;
+    max-height: 4.5rem;
+    padding: 0.3rem 0.9rem;
+    font-size: 1.25rem;
+  }
+
+  castle-table[screen="tv"] .players strong {
+    font:
+      900 2.1rem / 1.1 "Big Shoulders Display",
+      sans-serif;
+  }
+
+  castle-table[screen="tv"] .players .current {
+    color: var(--ink);
+    background: var(--fire);
+  }
+
+  castle-table[screen="tv"] card-pile {
+    grid-area: piles;
+    height: 8.5rem;
+  }
+
+  castle-table[screen="tv"] .tavern-pile {
+    justify-self: start;
+  }
+
+  castle-table[screen="tv"] .discard-pile {
+    justify-self: end;
+  }
+
+  castle-table[screen="tv"] .played {
+    align-self: end;
+    height: 11rem;
+  }
+
+  castle-table[screen="tv"] duel-plate {
+    max-width: none;
+  }
+}
+
+/* No celular do modo sofá só há a mão e as ações. A mesa fica acima da tela: a carta sai para lá. */
+castle-table[screen="pad"] .board {
+  grid-template:
+    "words menu" minmax(5.5rem, auto)
+    "foe foe" 3.4rem
+    "hand hand" minmax(0, 1fr)
+    "orders orders" 4rem / minmax(0, 1fr) 2.8rem;
+  gap: 0.8rem;
+  max-width: none;
+  padding: 0.8rem;
+}
+
+castle-table[screen="pad"] :is(.throne, .played, .castle, card-pile) {
+  position: absolute;
+  top: -90vh;
+  left: 25%;
+  width: 50%;
+  height: 40vh;
+}
+
+castle-table[screen="pad"] .menu-button {
+  align-self: start;
+}
+
+castle-table[screen="pad"] .words {
+  align-content: start;
+  text-align: left;
+}
+
+castle-table[screen="pad"] .hint {
+  font-size: 1.25rem;
+}
+
+castle-table[screen="pad"] .immunity {
+  display: block;
+  font-weight: 500;
+}
+
+castle-table[screen="pad"] .message {
+  display: none;
+}
+
+castle-table[screen="pad"] .cue {
+  inset: 0;
+  border-radius: 0.3rem;
+}
+
+castle-table[screen="pad"] duel-plate {
+  max-width: none;
+}
+
+castle-table[screen="pad"] .orders {
+  display: flex;
+}
+
+castle-table[screen="pad"] .orders > * {
+  min-height: 0;
+  font-size: 1.1rem;
+}
+
+/*
+ * A lista de jogadores está na TV. Aqui ela só aparece para escolher quem joga, no lugar das ações,
+ * que nessa hora não valem.
+ */
+castle-table[screen="pad"] .players {
+  grid-area: orders;
+  width: auto;
+}
+
+castle-table[screen="pad"] .players:not(:has(.choosing)),
+castle-table[screen="pad"] .players:has(.choosing) ~ .orders {
+  display: none;
+}
+
+castle-table[screen="pad"] .players button {
+  align-content: center;
+  max-width: none;
+  min-height: 0;
+}
+
+/* Deitado falta altura: a frase e a placa dividem a primeira linha. */
+@media (min-aspect-ratio: 1) and (max-height: 600px) {
+  castle-table[screen="pad"] .board {
+    grid-template:
+      "words foe menu" 3.2rem
+      "hand hand hand" minmax(0, 1fr)
+      "orders orders orders" 3rem / minmax(0, 1fr) minmax(0, 1fr) 2.8rem;
+    gap: 0.6rem 0.8rem;
+  }
+
+  castle-table[screen="pad"] .words {
+    align-content: center;
+  }
+
+  castle-table[screen="pad"] .hint {
+    font-size: 1rem;
   }
 }

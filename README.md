@@ -12,7 +12,7 @@ arquivos estáticos.
 |---|---|---|
 | **Scoundrel** | 1 | transmite a partida ao vivo para quem abrir o link |
 | **Regicide** | 1 | – |
-| **Regicide com amigos** | 2 a 4 | cooperativo, cada um no seu aparelho, por um link de convite |
+| **Regicide com amigos** | 2 a 4 | cooperativo, por link de convite ou QR code: cada um no seu aparelho, ou a mesa numa TV e as cartas no celular |
 
 ## Como funciona sem servidor
 

@@ -13,7 +13,7 @@ import {
   strengthOf,
   totalStrength,
 } from './engine'
-import type { SeatEvent, SeatMatch, SeatState } from './seat'
+import { NOBODY, type SeatEvent, type SeatMatch, type SeatState } from './seat'
 
 export interface CardView {
   readonly id: string
@@ -144,7 +144,7 @@ const listCards = (cards: readonly PlayingCard[]): string =>
 
 type Names = readonly string[]
 
-const nameAt = (names: Names, player: number): string =>
+export const nameAt = (names: Names, player: number): string =>
   names[player] ?? `Jogador ${player + 1}`
 
 export const cardView = (c: PlayingCard): CardView => ({
@@ -221,10 +221,22 @@ const canConfirm = (state: SeatState, chosen: readonly PlayingCard[]): boolean =
   return state.phase === 'suffer' && totalStrength(chosen) >= attackOf(state.enemy)
 }
 
+/** O que se espera de quem está na vez, dito aos outros. */
+const hintAbout = ({ phase, enemy }: SeatState, name: string): string => {
+  switch (phase) {
+    case 'play':
+      return `Vez de ${name}.`
+    case 'suffer':
+      return `${name} precisa cobrir um ataque de ${attackOf(enemy)}.`
+    case 'choose-next':
+      return `${name} escolhe quem joga em seguida.`
+  }
+}
+
 const hintOf = (state: SeatState, names: Names): string => {
   const { hand, seat, current, phase } = state
   if (state.status !== 'playing') return ''
-  if (current !== seat) return `Vez de ${nameAt(names, current)}.`
+  if (current !== seat) return hintAbout(state, nameAt(names, current))
   if (phase === 'choose-next') return 'Escolha quem joga em seguida.'
   if (phase === 'play') {
     if (hand.length > 0) return 'Escolha uma carta ou um combo para atacar.'
@@ -330,6 +342,8 @@ const describeEvent = (event: SeatEvent, seat: number, names: Names): string => 
     case 'game-lost':
       return describeLoss(event, seat, names)
     case 'game-abandoned':
+      // No modo sofá quem conduz a mesa não joga, e é ele quem encerra.
+      if (event.player === NOBODY) return 'A mesa desistiu da partida.'
       return `${who(event.player)} desistiu da partida.`
     // O restante já aparece na mesa ou na dica da vez.
     case 'turn-started':

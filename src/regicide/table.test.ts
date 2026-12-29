@@ -3,6 +3,7 @@ import { type Random, seededRandom } from '../cards'
 import { savedMatches } from '../saved-match'
 import { type GameState, rulesFor } from './engine'
 import { isRevealed } from './revealed'
+import { NOBODY } from './seat'
 import { createTable, type Table, type TableUpdate } from './table'
 
 const ANA = { userId: 'id-ana', name: 'Ana' }
@@ -61,6 +62,7 @@ describe('antes de começar', () => {
     })
     expect(table.updateFor('id-bia')).toEqual({
       stage: 'lobby',
+      couch: false,
       seat: 1,
       players: [
         { name: 'Ana', online: true },
@@ -292,5 +294,77 @@ describe('desistir no meio', () => {
     let sent = 0
     open(first.seats, true, () => sent++).table.receive(ANA.userId, { type: 'start' })
     expect(sent).toBe(1)
+  })
+})
+
+describe('modo sofá, com quem conduz a mesa sem jogar', () => {
+  const HOST = ANA.userId
+
+  /** A Bia e o Caio jogam, e a tela da Ana mostra a mesa. */
+  const couchTable = () => {
+    const { open } = newTable()
+    const opened = open([], false)
+    enter(opened.table, 'bia', 'caio')
+    return { ...opened, open }
+  }
+
+  it('avisa a todos do modo e não ocupa um lugar com a tela', () => {
+    const { table } = couchTable()
+    expect(table.updateFor(HOST)).toMatchObject({
+      stage: 'lobby',
+      couch: true,
+      seat: NOBODY,
+      players: [{ name: 'bia' }, { name: 'caio' }],
+    })
+    expect(table.updateFor('id-bia')).toMatchObject({ couch: true, seat: 0 })
+  })
+
+  it('só começa com dois jogadores sentados', () => {
+    const { open } = newTable()
+    const { table } = open([], false)
+    enter(table, 'bia')
+    expect(table.receive(HOST, { type: 'start' })).toEqual({
+      ok: false,
+      reason: 'too-few-players',
+    })
+  })
+
+  it('mostra a mesa sem a mão de ninguém', () => {
+    const { table } = couchTable()
+    expect(table.receive(HOST, { type: 'start' }).ok).toBe(true)
+    const update = table.updateFor(HOST)
+    if (update.stage !== 'playing') throw new Error('A partida não começou')
+    expect(update).not.toHaveProperty('journal')
+    expect(update.match.state).toMatchObject({ seat: NOBODY, hand: [] })
+    expect(update.match.state.players.map((p) => p.cardCount)).toEqual([7, 7])
+    expect(table.updateFor('id-bia')).toMatchObject({ stage: 'playing', couch: true })
+  })
+
+  it('a tela não joga por ninguém', () => {
+    const { table } = couchTable()
+    table.receive(HOST, { type: 'start' })
+    expect(table.receive(HOST, { type: 'yield' })).toEqual({
+      ok: false,
+      reason: 'not-seated',
+    })
+  })
+
+  it('reabre no mesmo modo e na mesma partida', () => {
+    const { table, open } = couchTable()
+    table.receive(HOST, { type: 'start' })
+    const { table: reopened } = open(table.seats, true)
+    const before = table.updateFor(HOST)
+    const after = reopened.updateFor(HOST)
+    if (before.stage !== 'playing' || after.stage !== 'playing')
+      throw new Error('A partida não continuou')
+    expect(after.couch).toBe(true)
+    expect(after.match).toEqual(before.match)
+  })
+
+  it('quem não se sentou continua sem ver a partida', () => {
+    const { table } = couchTable()
+    table.receive(HOST, { type: 'start' })
+    table.connect('id-davi')
+    expect(table.updateFor('id-davi')).toEqual({ stage: 'closed' })
   })
 })

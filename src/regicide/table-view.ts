@@ -1,13 +1,20 @@
 import type { GuestStatus } from '../net/table-room'
 import { MAX_PLAYERS, type Phase } from './engine'
-import type { SeatState } from './seat'
+import { NOBODY, type SeatState } from './seat'
 import type { TablePlayer, TableRejection } from './table'
-import { countCards } from './view'
+import { countCards, nameAt } from './view'
 
 const CUES: Record<Phase, string> = {
   play: 'Sua vez',
   suffer: 'Defenda-se',
   'choose-next': 'Escolha quem joga',
+}
+
+/** O mesmo aviso, para a tela que todos veem. */
+const CUES_ABOUT: Record<Phase, (name: string) => string> = {
+  play: (name) => `Vez de ${name}`,
+  suffer: (name) => `${name}, defenda-se`,
+  'choose-next': (name) => `${name} escolhe quem joga`,
 }
 
 export interface PlayerView {
@@ -58,10 +65,17 @@ export const matchPlayers = (
     }
   })
 
-/** O que a partida espera deste jogador agora, em poucas palavras. Vazio fora da vez dele. */
-export const cueOf = ({ status, seat, current, phase }: SeatState): string => {
-  if (status !== 'playing' || seat !== current) return ''
-  return CUES[phase]
+/**
+ * O que a partida espera deste jogador agora, em poucas palavras. Vazio fora da vez dele. Para quem
+ * só vê a mesa, diz de quem é a vez.
+ */
+export const cueOf = (
+  { status, seat, current, phase }: SeatState,
+  names: readonly string[] = [],
+): string => {
+  if (status !== 'playing') return ''
+  if (seat === NOBODY) return CUES_ABOUT[phase](nameAt(names, current))
+  return seat === current ? CUES[phase] : ''
 }
 
 export const STATUS_TEXT: Record<GuestStatus, string> = {

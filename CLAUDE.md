@@ -4,7 +4,8 @@ Jogos de cartas no navegador, jogados entre aparelhos **sem servidor nosso**. Os
 conectam direto por WebRTC, com o Trystero; servidores públicos servem só para eles se encontrarem.
 
 **Estado atual:** Scoundrel para 1 jogador, com transmissão ao vivo por link. Regicide sozinho ou numa
-mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
+mesa de 2 a 4 jogadores, que roda no navegador de quem a criou. No modo sofá, esse navegador é uma TV que
+mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 
 ## Organização
 
@@ -21,7 +22,7 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 | `src/<jogo>/how-to-play.ts` | as regras em texto, com os números do motor | dado da partida |
 | `src/effects` | som, faíscas, arraste, explicação das cartas, sequências de animação e troca de tela | um jogo específico |
 | `src/scoundrel/dungeon-table.ts` | a mesa do Scoundrel, igual para quem joga e para quem assiste | o motor, a rede |
-| `src/regicide/castle-table.ts` | a mesa do Regicide, igual no solo e entre amigos | o motor, a rede |
+| `src/regicide/castle-table.ts` | a mesa do Regicide, igual no solo e entre amigos; no modo sofá, dividida entre a TV e o celular | o motor, a rede |
 | `src/<jogo>/stage.ts` | o lugar de cada carta do jogo e o gesto de cada fato | decidir qualquer coisa |
 | `src/<jogo>/*-game.ts` | componente do Rocket: liga a partida à tela | regra do jogo |
 | `src/journal.ts` | diário da partida, comum aos jogos | um jogo específico |
@@ -67,6 +68,8 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
   alheia e semente não são enviadas.
 - Durante a partida, evento completo não é enviado a ninguém. No Regicide, só o resultado de `seenFrom` pode ir
   a um jogador: quem não comprou sabe quantas cartas saíram, e não quais.
+- Quem conduz a mesa sem estar sentado (`NOBODY`) é a tela do modo sofá. Ela tem a partida inteira na memória,
+  como todo navegador que conduz, mas só desenha o que `seenFrom(NOBODY)` devolve: a mão de ninguém.
 - Rever uma partida sem fim mostra só a própria mão, mesmo a quem conduz a mesa.
 - No Scoundrel, a view leva em `moves` os fatos que se veem na mesa, para quem assiste também ver as
   cartas andarem. `game-started` fica de fora, porque revela o baralho.
@@ -131,7 +134,7 @@ pnpm check          # Biome e tipos; aviso também reprova
 pnpm fix            # corrige o que o Biome sabe corrigir
 pnpm test           # regras, diário e views
 pnpm verify         # check, testes e build
-pnpm e2e            # joga no Chromium: os dois jogos, a mesa com três pessoas e o hub (1 minuto)
+pnpm e2e            # joga no Chromium: os dois jogos, a mesa com três pessoas, o modo sofá e o hub (2 minutos)
 ```
 
 ## Trabalho

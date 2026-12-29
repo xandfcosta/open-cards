@@ -9,7 +9,7 @@ import {
   type Rejection,
 } from './engine'
 import { answerRequest, type RequestRejection } from './request'
-import { type SeatMatch, seenFrom } from './seat'
+import { NOBODY, type SeatMatch, seenFrom } from './seat'
 
 const MIN_PLAYERS = 2
 const MAX_NAME_LENGTH = 20
@@ -24,15 +24,20 @@ export interface TablePlayer {
   readonly online: boolean
 }
 
-/** O que cada pessoa na sala recebe. `seat` é -1 para quem ainda não se sentou. */
+/**
+ * O que cada pessoa na sala recebe. `seat` é `NOBODY` para quem não se sentou. `couch`: a mesa
+ * aparece na tela de quem a conduz, que não joga, e cada jogador vê só a própria mão.
+ */
 export type TableUpdate =
   | {
       readonly stage: 'lobby'
+      readonly couch: boolean
       readonly seat: number
       readonly players: readonly TablePlayer[]
     }
   | {
       readonly stage: 'playing'
+      readonly couch: boolean
       readonly players: readonly TablePlayer[]
       readonly match: SeatMatch
       /** Só depois do fim, quando não há mais segredo: é o que deixa cada um rever a partida. */
@@ -61,7 +66,10 @@ type RegicideMatch = Match<GameState, Move, GameEvent, Rejection>
 export interface TableSetup {
   /** Quem conduz a mesa. Durante a partida, pode estar em qualquer lugar. */
   readonly hostId: string
-  /** Na ordem em que jogam. Antes da partida, na ordem em que chegaram. */
+  /**
+   * Na ordem em que jogam. Antes da partida, na ordem em que chegaram. Sem quem conduz a mesa entre
+   * eles, ela é do modo sofá.
+   */
   readonly seats: readonly Seat[]
   readonly started: boolean
   /** Sorteia a ordem dos jogadores. */
@@ -107,6 +115,7 @@ export const createTable = (setup: TableSetup): Table => {
     : null
 
   const seatOf = (userId: string) => seats.findIndex((seat) => seat.userId === userId)
+  const isCouch = () => seatOf(hostId) === NOBODY
 
   const sit = (userId: string, wanted: unknown): Reply<TableRejection> => {
     if (match) return refuse('already-started')
@@ -114,7 +123,7 @@ export const createTable = (setup: TableSetup): Table => {
     if (!name) return refuse('invalid-name')
     const taken = seats.find((s) => s.userId !== userId && sameName(s.name, name))
     if (taken && online.has(taken.userId)) return refuse('name-taken')
-    if (seatOf(userId) !== -1) {
+    if (seatOf(userId) !== NOBODY) {
       seats = seats
         .filter((s) => s !== taken)
         .map((s) => (s.userId === userId ? { userId, name } : s))
@@ -190,11 +199,12 @@ export const createTable = (setup: TableSetup): Table => {
     },
     updateFor: (userId) => {
       const seat = seatOf(userId)
-      if (!match) return { stage: 'lobby', seat, players: players() }
-      if (seat === -1) return { stage: 'closed' }
+      if (!match) return { stage: 'lobby', couch: isCouch(), seat, players: players() }
+      if (seat === NOBODY && userId !== hostId) return { stage: 'closed' }
       const { state } = match.moment
       return {
         stage: 'playing',
+        couch: isCouch(),
         players: players(),
         match: seenFrom(seat, state, match.journal),
         ...(state.status === 'playing' ? {} : { journal: match.journal }),

@@ -9,6 +9,7 @@ import { calm } from '../effects/calm'
 import { playSound } from '../effects/sound'
 import type { Point, Sparks } from '../effects/sparks'
 import { faceOf, LIGHT } from './art'
+import { NOBODY } from './seat'
 import * as sounds from './sounds'
 import type { CardView, EnemyView, GameView, Move } from './view'
 
@@ -31,6 +32,8 @@ export interface CastleParts {
   /** O ataque e a vida do inimigo. */
   readonly plate: DuelPlateElement
   readonly sparks: Sparks
+  /** As cartas da mão ficam inteiras, lado a lado, e não em leque. */
+  isSpread(): boolean
   /** O lugar de outro jogador na mesa, de onde saem as cartas dele. */
   chairOf(player: number): HTMLElement | null
   /** A partida acabou, e a última jogada já foi vista. */
@@ -62,6 +65,10 @@ const MAX_TRAVELERS = 5
 const HAND_FILL = 0.84
 const LIFT = 0.2
 const FAN_TURN = 1.7
+const SPREAD_GAP = 8
+const SPREAD_LIFT = 0.07
+/** Acima disso, três colunas deixariam as cartas pequenas demais na altura. */
+const THREE_COLUMNS_HOLD = 6
 
 /** Uma carta que ninguém pode ver: só o verso aparece. */
 const hiddenCard = (number: number): CardView => ({
@@ -111,12 +118,40 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
     })
   }
 
+  /** O lugar de cada carta quando todas aparecem inteiras. Deitado, cabem numa fileira só. */
+  const spreadSpot = (index: number, count: number, selected: boolean) => {
+    const area = boxOf(hand)
+    const wide = area.width > area.height * 1.6
+    const columns = wide ? count : count <= THREE_COLUMNS_HOLD ? 3 : 4
+    const rows = Math.ceil(count / columns)
+    // Com poucas cartas a mão não cresce: elas ficam do tamanho de duas fileiras.
+    const fitted = wide ? 1 : Math.max(2, rows)
+    const width = Math.min(
+      (area.width - SPREAD_GAP * (columns - 1)) / columns,
+      ((area.height / fitted - SPREAD_GAP) * 5) / 7,
+    )
+    const height = (width * 7) / 5
+    const row = Math.floor(index / columns)
+    const inRow = Math.min(columns, count - row * columns)
+    const fromMiddle = (index % columns) - (inRow - 1) / 2
+    const above = (rows - 1 - row) * (height + SPREAD_GAP)
+    return mat.at(
+      {
+        x: area.x + area.width / 2 + fromMiddle * (width + SPREAD_GAP),
+        y: area.bottom - height / 2 - above - (selected ? height * SPREAD_LIFT : 0),
+      },
+      height / mat.cardHeight(),
+    )
+  }
+
   const inHand = (id: string) => () => {
     const cards = last?.hand ?? []
     const index = Math.max(
       0,
       cards.findIndex((card) => card.id === id),
     )
+    if (parts.isSpread())
+      return spreadSpot(index, cards.length, cards[index]?.selected === true)
     const area = boxOf(hand)
     const height = area.height * HAND_FILL
     const width = (height * 5) / 7
@@ -484,7 +519,9 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
   const announce = (before: GameView | null, view: GameView, delay: number) => {
     if (!view.cueIsNew) return
     // Quem acabou de jogar está olhando: a faixa basta para dizer o que falta.
-    const arriving = before?.match !== view.match || !before.myTurn
+    // Na tela que todos veem, a faixa basta: quem chama é o aparelho de quem joga.
+    const arriving =
+      view.seat !== NOBODY && (before?.match !== view.match || !before.myTurn)
     // Em outra aba o relógio das animações para, e é justo quando o som faz falta.
     const ringsNow = arriving && document.hidden
     if (ringsNow) ring()

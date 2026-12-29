@@ -83,9 +83,12 @@ const keep = (update: TableUpdate, journal: Journal<GameEvent>) => {
   })
 }
 
-/** Conduz a mesa neste navegador: continua a guardada ou abre outra com `name` sentado. */
+/**
+ * Conduz a mesa neste navegador: continua a guardada ou abre outra com `name` sentado. Sem nome,
+ * quem conduz não joga: a tela dele mostra a mesa a todos.
+ */
 export const hostTable = async (
-  name: string,
+  name: string | null,
   { onUpdate, onStatus }: SessionHandlers,
 ): Promise<TableSession & { readonly roomId: string }> => {
   const saved = loadTable()
@@ -115,7 +118,7 @@ export const hostTable = async (
   const opened = createTable({
     hostId,
     random: freshRandom(),
-    seats: saved?.seats ?? [{ userId: hostId, name }],
+    seats: saved?.seats ?? (name === null ? [] : [{ userId: hostId, name }]),
     started: saved?.started ?? false,
     matchesFor: (playerCount) => {
       const matches = savedMatches(MATCH_KEY, rulesFor(playerCount))

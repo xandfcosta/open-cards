@@ -2,6 +2,9 @@ import type { Card } from '../cards'
 import type { Journal } from '../journal'
 import type { Enemy, GameEvent, GameState, Phase, PlayingCard } from './engine'
 
+/** O lugar de quem vê a mesa sem jogar: nenhuma mão é dele, e por isso não recebe nenhuma. */
+export const NOBODY = -1
+
 export interface SeatPlayer {
   readonly cardCount: number
   readonly yieldedLastTurn: boolean

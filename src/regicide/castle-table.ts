@@ -37,17 +37,19 @@ const untracked = (update: () => void) => () => {
  * A mesa do Regicide em tela cheia, no solo e entre amigos. Desenha a `view` de um jogador e avisa
  * por eventos: `toggle` e `confirm` para as cartas, `aside` para o segundo botão (o Coringa no
  * solo, passar a vez na mesa), `next` para quem joga em seguida, `menu`, e `over` quando a última
- * jogada já foi vista.
+ * jogada já foi vista. `screen` diz que parte aparece: a mesa inteira, só o que é de todos (`tv`)
+ * ou só a mão e as ações (`pad`).
  */
 rocket('castle-table', {
   mode: 'light',
   renderOnPropChange: false,
-  props: ({ json, bool, string }) => ({
+  props: ({ json, bool, string, oneOf }) => ({
     view: json,
     players: json,
     notice: string,
     solo: bool,
     paused: bool,
+    screen: oneOf('whole', 'tv', 'pad'),
   }),
   setup: ({ $$ }) => {
     $$.castle = []
@@ -57,6 +59,7 @@ rocket('castle-table', {
     $$.text = ''
     $$.cue = ''
     $$.message = ''
+    $$.immunity = ''
     $$.confirm_label = 'Atacar'
     $$.can_confirm = false
     $$.can_step_aside = false
@@ -68,6 +71,7 @@ rocket('castle-table', {
     const cards = findPart(host, '.cards')
     const effects = findPart(host, '.effects')
     const throne = findPart(host, '.throne')
+    const plate = findPart<DuelPlateElement>(host, 'duel-plate')
     const sparks = startSparks(findPart<HTMLCanvasElement>(host, 'canvas'))
     let shown: GameView | null = null
 
@@ -83,8 +87,9 @@ rocket('castle-table', {
       playedCard: findPart(host, '.played i'),
       hand: findPart(host, '.hand'),
       cue: findPart(host, '.cue'),
-      plate: findPart<DuelPlateElement>(host, 'duel-plate'),
+      plate,
       sparks,
+      isSpread: () => props.screen === 'pad',
       chairOf: (player) => host.querySelector(`[data-seat="${player}"]`),
       onOver: () => emit('over'),
     })
@@ -98,13 +103,17 @@ rocket('castle-table', {
 
     const toggle = (cardId: string) => emit('toggle', { cardId })
 
+    /** Sem o inimigo na tela, a carta é jogada para cima, na direção da TV. */
+    const overHand = () =>
+      new DOMRect(0, 0, host.clientWidth, plate.getBoundingClientRect().bottom)
+
     const drag = setupDrag({
       mat,
       cards,
       effects,
       targetsFor: () => [
         {
-          box: throne.getBoundingClientRect(),
+          box: props.screen === 'pad' ? overHand() : throne.getBoundingClientRect(),
           label: shown?.suffering ? 'Descartar' : 'Atacar',
         },
       ],
@@ -149,6 +158,7 @@ rocket('castle-table', {
       $$.discard_count = view.discardCount
       $$.cue = view.cue
       $$.message = view.message
+      $$.immunity = view.enemy.immunity
       $$.confirm_label = view.confirmLabel
       $$.can_confirm = view.canConfirm
       $$.can_step_aside = props.solo ? view.canFlipJester : view.canYield
@@ -216,6 +226,7 @@ rocket('castle-table', {
       <div class="played" aria-hidden="true"><i></i></div>
       <div class="words">
         <p class="hint" role="status" data-text="$$text"></p>
+        <p class="immunity" data-text="$$immunity"></p>
         <p class="message" data-text="$$message"></p>
         <p class="cue" role="status" data-class:threat="$$suffering" data-text="$$cue"></p>
       </div>

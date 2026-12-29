@@ -8,7 +8,7 @@ import {
   type Move,
   rulesFor,
 } from './engine'
-import { seenFrom } from './seat'
+import { NOBODY, seenFrom } from './seat'
 import { toView } from './view'
 
 type RegicideMatch = Match<GameState, Move, GameEvent>
@@ -78,7 +78,7 @@ describe('o que chega a cada jogador', () => {
   it.each([2, 3, 4])('com %i jogadores, nunca traz carta que ele não viu', (count) => {
     for (let seed = 0; seed < 40; seed++) {
       playThrough(count, seed, (match) => {
-        for (let seat = 0; seat < count; seat++) {
+        for (let seat = NOBODY; seat < count; seat++) {
           const known = knownTo(seat, match)
           const received = seenFrom(seat, match.moment.state, match.journal)
           const leaked = cardIdsIn(received).filter((id) => !known.has(id))
@@ -123,6 +123,34 @@ describe('a tela de cada jogador', () => {
       canConfirm: false,
       hint: 'Vez de Ana.',
     })
+  })
+
+  it('diz a quem só vê a mesa de quem é a vez, sem deixar agir', () => {
+    expect(viewFrom(NOBODY)).toMatchObject({
+      hint: 'Vez de Ana.',
+      hand: [],
+      canSelect: false,
+      canConfirm: false,
+      canYield: false,
+    })
+  })
+
+  it('diz aos outros quanto falta cobrir', () => {
+    const { state } = match.moment
+    const attacked = { ...state, phase: 'suffer' as const }
+    const seen = seenFrom(NOBODY, attacked, match.journal)
+    expect(toView(seen, [], { names: ['Ana', 'Bia'] }).hint).toBe(
+      'Ana precisa cobrir um ataque de 10.',
+    )
+  })
+
+  it('conta que a mesa desistiu, quando quem a conduz não joga', () => {
+    const left = startMatch(rulesFor(2), 'largada', seededRandom(1))
+    left.send({ player: NOBODY, command: { type: 'give-up' } })
+    for (const seat of [NOBODY, 0])
+      expect(toView(seenFrom(seat, left.moment.state, left.journal), []).message).toBe(
+        'A mesa desistiu da partida.',
+      )
   })
 
   it('conta a mesma jogada do ponto de vista de cada um', () => {

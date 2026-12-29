@@ -2,6 +2,7 @@ import type { Page } from 'playwright-core'
 import { expect, it } from 'vitest'
 import { qrShape } from '../src/components/qr-shape'
 import { DESKTOP, giveUp, openPage } from './browser'
+import { inMatch, inviteOf, MEETING, restartIfOver, seenBy, sit } from './regicide-room'
 import { playTurn } from './regicide-turn'
 
 declare global {
@@ -12,29 +13,6 @@ declare global {
 
 const NAMES = ['Ana', 'Bia', 'Caio']
 const PLAYS = 5
-
-/** Encontrar a mesa depende dos servidores públicos. */
-const MEETING = { timeout: 60_000 }
-
-const sit = async (page: Page, name: string) => {
-  await page.locator('.lobby form').waitFor(MEETING)
-  await page.fill('.lobby input[name=player]', name)
-  await page.click('.lobby form button')
-}
-
-/** O que a mesa mandou por último a este jogador. */
-const seenBy = async (page: Page) => {
-  const update = await page.evaluate(() => window.inspection.received.at(-1))
-  if (update?.stage !== 'playing') throw new Error('Este jogador não está na partida')
-  return { ...update.match, players: update.players.map(({ name }) => name) }
-}
-
-const inMatch = (page: Page) =>
-  page.waitForFunction(
-    () => window.inspection?.received.at(-1)?.stage === 'playing',
-    null,
-    MEETING,
-  )
 
 /** Todos estão na mesma jogada da mesma partida, cada um no próprio lugar. */
 const expectSameMatch = async (pages: readonly Page[]) => {
@@ -52,14 +30,6 @@ const expectSameMatch = async (pages: readonly Page[]) => {
     const { players, state } = await seenBy(page)
     expect(players[state.seat]).toBe(NAMES[index])
   }
-}
-
-/** Às vezes a mesa perde logo nas primeiras jogadas: quem a criou abre outra partida. */
-const restartIfOver = async (host: Page) => {
-  const { id, state } = await seenBy(host)
-  if (state.status === 'playing') return
-  await host.click('.ending >> text=Jogar de novo')
-  await expect.poll(async () => (await seenBy(host)).id).not.toBe(id)
 }
 
 /** Conta os avisos da vez pela vibração, que só neles é uma sequência. */
@@ -123,9 +93,7 @@ const leaked = (page: Page) =>
 it('três pessoas jogam pelo link, uma recarrega, e a mesa recomeça para todos', async () => {
   const host = await openPage('#regicide-table')
   await sit(host, 'Ana')
-  const invited = () => host.getAttribute('.invite copy-link', 'link')
-  await expect.poll(invited, MEETING).toContain('join')
-  const invite = (await invited()) ?? ''
+  const invite = await inviteOf(host)
   expect(await host.getAttribute('qr-code path', 'd')).toBe(qrShape(invite).path)
   const link = new URL(invite).hash
   const guests = [await openPage(link, { viewport: DESKTOP }), await openPage(link)]

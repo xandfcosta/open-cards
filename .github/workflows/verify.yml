@@ -12,13 +12,41 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      # Ações presas ao commit: uma tag pode mudar de conteúdo depois.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.23.0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
+
+  # Só grava qual commit deve ir ao ar. Quem gera e publica o site é o outro repositório.
+  publish:
+    needs: verify
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A chave só existe neste ambiente, que só aceita a main.
+    environment: publish
+    # Uma gravação por vez: duas juntas recusariam a segunda.
+    concurrency: publish
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Open-Cards/open-cards.github.io
+          ref: main
+          ssh-key: ${{ secrets.PUBLISH_KEY }}
+      - run: |
+          echo "$GITHUB_SHA" > published
+          git add published
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --quiet -m "ci: publicar ${GITHUB_SHA::7}"
+          git push --quiet

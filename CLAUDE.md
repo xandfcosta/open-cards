@@ -162,9 +162,10 @@ pnpm e2e            # joga no Chromium: os dois jogos, a mesa com três pessoas,
   comparam pelo diário (`window.inspection`, só em desenvolvimento). Fluxo que serve para sempre entra em `e2e`.
 - O `pnpm e2e` fica fora do `verify` e da CI: a mesa depende de servidores públicos de encontro. Ele usa o Chromium do
   sistema, ou o de `CHROMIUM_PATH`.
-- O site é publicado pelo repositório `Open-Cards/open-cards.github.io`, que baixa a `main` daqui a cada hora, roda
-  `pnpm verify` e publica em https://open-cards.github.io/. Para não esperar: `gh workflow run publish.yml -R
-  Open-Cards/open-cards.github.io`. O domínio é só deste projeto, porque o navegador guarda os dados por domínio.
+- Todo commit na `main` vai ao ar depois de passar na verificação: um passo grava o código dele no arquivo `published`
+  de `Open-Cards/open-cards.github.io`, e aquele repositório gera e publica o site em https://open-cards.github.io/. A
+  gravação usa uma chave de deploy que só alcança aquele repositório, num ambiente que só aceita a `main`.
+- O domínio é só deste projeto, porque o navegador guarda os dados por domínio.
 - Nenhum endereço pode partir da raiz (`/`): o site tem de funcionar em qualquer pasta.
 - Dependência nova precisa de motivo.
 - Diga o que não foi testado.

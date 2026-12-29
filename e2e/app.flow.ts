@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { openPage, overflows } from './browser'
 
 const PORT = 5198
-/** Como no GitHub Pages: numa subpasta. */
+/** Numa subpasta, para nenhum endereço partir da raiz sem ninguém notar. */
 const BASE = '/open-cards/'
 const SITE = `http://127.0.0.1:${PORT}${BASE}`
 

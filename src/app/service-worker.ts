@@ -2,13 +2,13 @@
 declare const __APP__: {
   /** Muda sempre que qualquer arquivo do site muda. */
   readonly version: string
-  /** Endereços relativos a este arquivo: o site fica numa subpasta. */
+  /** Endereços relativos a este arquivo: o site funciona em qualquer pasta. */
   readonly files: readonly string[]
 }
 
 declare const self: ServiceWorkerGlobalScope
 
-/** O domínio do GitHub Pages é o mesmo para outros projetos: só se mexe no que tem este prefixo. */
+/** Outro projeto pode estar no mesmo domínio, como no localhost: só se mexe no que tem este prefixo. */
 const PREFIX = 'open-cards-'
 const { version, files } = __APP__
 const CACHE = PREFIX + version

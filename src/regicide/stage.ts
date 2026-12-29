@@ -4,21 +4,19 @@ import {
   createCardMat,
   type Piece,
 } from '../components/card-mat'
+import type { TableParts } from '../components/card-table'
 import type { DuelPlateElement } from '../components/duel-plate'
+import { stepTo } from '../components/match-step'
 import { calm } from '../effects/calm'
 import { tellEnding } from '../effects/ending'
 import { playSound } from '../effects/sound'
-import type { Point, Sparks } from '../effects/sparks'
+import type { Point } from '../effects/sparks'
 import { faceOf, LIGHT } from './art'
 import { NOBODY } from './seat'
 import * as sounds from './sounds'
 import type { CardView, EnemyView, GameView, Move } from './view'
 
-export interface CastleParts {
-  /** O que treme com um golpe. */
-  readonly board: HTMLElement
-  readonly cards: HTMLElement
-  readonly effects: HTMLElement
+export interface CastleParts extends TableParts {
   /** O lugar do inimigo, e o de onde o próximo chega. */
   readonly throne: HTMLElement
   readonly gate: HTMLElement
@@ -32,7 +30,6 @@ export interface CastleParts {
   readonly cue: HTMLElement
   /** O ataque e a vida do inimigo. */
   readonly plate: DuelPlateElement
-  readonly sparks: Sparks
   /** As cartas da mão ficam inteiras, lado a lado, e não em leque. */
   isSpread(): boolean
   /** O lugar de outro jogador na mesa, de onde saem as cartas dele. */
@@ -585,12 +582,11 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
     mat,
     show: (view) => {
       const before = last
-      const next = before?.match === view.match && view.step === before.step + 1
-      if (before && next && telling) catchUp(before)
+      const step = stepTo(before, view)
+      if (before && step === 'next' && telling) catchUp(before)
       last = view
-      if (before && next) play(before, view)
-      else if (before?.match !== view.match || before.step !== view.step)
-        lay(before, view)
+      if (before && step === 'next') play(before, view)
+      else if (step === 'fresh') lay(before, view)
       arrangeHand()
       plate.strike = view.strike
     },

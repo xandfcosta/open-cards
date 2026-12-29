@@ -4,20 +4,18 @@ import {
   createCardMat,
   type Piece as MatPiece,
 } from '../components/card-mat'
+import type { TableParts } from '../components/card-table'
 import type { LifeBarElement } from '../components/life-bar'
+import { stepTo } from '../components/match-step'
 import { calm } from '../effects/calm'
 import { tellEnding } from '../effects/ending'
 import { playSound } from '../effects/sound'
-import type { Point, Sparks } from '../effects/sparks'
+import type { Point } from '../effects/sparks'
 import { BACK, figureOf, lightOf, nameOf } from './art'
 import * as sounds from './sounds'
 import type { CardView, Choice, GameView, Move } from './view'
 
-export interface StageParts {
-  /** O que treme com um golpe. */
-  readonly board: HTMLElement
-  readonly cards: HTMLElement
-  readonly effects: HTMLElement
+export interface StageParts extends TableParts {
   readonly slots: readonly HTMLElement[]
   readonly dungeon: HTMLElement
   readonly discard: HTMLElement
@@ -25,7 +23,6 @@ export interface StageParts {
   readonly holder: HTMLElement
   readonly holderLimit: HTMLElement
   readonly lifeBar: LifeBarElement
-  readonly sparks: Sparks
   /** A partida acabou, e a última jogada já foi vista. */
   onOver(): void
 }
@@ -366,10 +363,10 @@ export const createStage = (parts: StageParts): Stage => {
     show: (view) => {
       const before = last
       last = view
-      const sameMatch = before !== null && before.match === view.match
-      if (sameMatch && before.step === view.step) return
+      const step = stepTo(before, view)
+      if (step === 'same') return
       const focused = cards.contains(document.activeElement)
-      if (sameMatch && view.step === before.step + 1) play(before, view)
+      if (before && step === 'next') play(before, view)
       else lay(view)
       for (const { filled, card, choices } of view.room) {
         const piece = pieces.get(card.id)

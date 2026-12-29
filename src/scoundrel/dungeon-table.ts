@@ -4,13 +4,11 @@ import '../components/life-bar'
 import '../components/table-card'
 import '../components/turn-marks'
 import './dungeon-table.css'
-import type { CardTipElement } from '../components/card-tip'
+import { findTableParts, setupCardTable } from '../components/card-table'
 import { findPart, listIcon, pauseIcon } from '../components/game-screen'
 import type { LifeBarElement } from '../components/life-bar'
-import { setupCardHelp } from '../effects/card-help'
 import { setupDrag } from '../effects/drag'
-import { playSound, unlockSoundOnGesture } from '../effects/sound'
-import { startSparks } from '../effects/sparks'
+import { playSound } from '../effects/sound'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { BACK } from './art'
 import { explainCard } from './card-help'
@@ -24,9 +22,6 @@ const WEAK_HEALTH = 5
 const HEARTBEAT_MS = 1100
 /** Abaixo desta vida a luz da sala começa a faltar. */
 const FULL_LIGHT_HEALTH = 12
-
-/** Antes da primeira view, a propriedade é um objeto vazio. */
-const isView = (view: Partial<GameView>): view is GameView => view.match !== undefined
 
 /**
  * A mesa do Scoundrel em tela cheia, para quem joga e para quem assiste. Desenha a `view` que
@@ -50,34 +45,23 @@ rocket('dungeon-table', {
     $$.darkness = 0
   },
   onFirstRender: ({ $$, host, props, observeProps, emit, action, cleanup }) => {
-    const cards = findPart(host, '.cards')
-    const effects = findPart(host, '.effects')
+    const parts = findTableParts(host)
+    const { cards, effects, sparks } = parts
     const lifeBar = findPart<LifeBarElement>(host, 'life-bar')
     const weaponArea = findPart(host, '.weapon-area')
     const discardArea = findPart(host, '.discard-pile')
-    const sparks = startSparks(findPart<HTMLCanvasElement>(host, 'canvas'))
     const stage = createStage({
-      board: findPart(host, '.board'),
-      cards,
-      effects,
+      ...parts,
       slots: [...host.querySelectorAll<HTMLElement>('.room > div')],
       dungeon: findPart(host, '.dungeon-pile .stack'),
       discard: findPart(host, '.discard-pile .stack'),
       holder: findPart(host, '.holder'),
       holderLimit: findPart(host, '.exit'),
       lifeBar,
-      sparks,
       onOver: () => emit('over'),
     })
 
     const { mat } = stage
-    let shown: GameView | null = null
-    const help = setupCardHelp({
-      mat,
-      host,
-      tip: findPart<CardTipElement>(host, 'card-tip'),
-      explain: (card) => shown && explainCard(card, shown),
-    })
 
     const take = ({ card }: Piece, { fight }: Choice) =>
       emit('take', { cardId: card.id, fight })
@@ -145,11 +129,7 @@ rocket('dungeon-table', {
     })
     action('requestMenu', () => emit('menu'))
 
-    const show = () => {
-      const view = props.view as Partial<GameView>
-      if (!isView(view)) return
-      shown = view
-      help.hide()
+    const show = (view: GameView) => {
       $$.dungeon_count = view.dungeonCount
       $$.discard_count = view.discardCount
       $$.faced = view.facedThisTurn
@@ -165,27 +145,20 @@ rocket('dungeon-table', {
           : { ...view, room: view.room.map((slot) => ({ ...slot, choices: [] })) },
       )
     }
-    observeProps(show, 'view')
-    observeProps(
-      () => (props.paused ? mat.timeline.pause() : mat.timeline.resume()),
-      'paused',
-    )
-    show()
+    setupCardTable({
+      context: { host, props, observeProps, cleanup },
+      sparks,
+      stage,
+      explain: explainCard,
+      show,
+    })
 
     const beating = setInterval(() => {
       if ($$.weak && !props.paused && !document.hidden) playSound(heartbeat)
     }, HEARTBEAT_MS)
-    const resizing = new ResizeObserver(() => stage.measure())
-    resizing.observe(host)
-    const lockSound = unlockSoundOnGesture()
     cleanup(() => {
       clearInterval(beating)
-      resizing.disconnect()
-      lockSound()
       drag.stop()
-      help.stop()
-      mat.clear()
-      sparks.stop()
     })
   },
   render: ({ html, props: { playable } }) => html`

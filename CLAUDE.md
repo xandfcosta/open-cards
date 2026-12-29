@@ -17,6 +17,7 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 | `src/<jogo>/view.ts` | o que a tela mostra, calculado dos eventos e do estado | tela, rede |
 | `src/components` | peças Rocket que servem a qualquer jogo: carta, barra de vida, placa de ataque e vida, monte, marcas do turno, QR code, botão de copiar link, ícones dos menus | regra ou texto de um jogo |
 | `src/components/card-mat.ts` | as cartas sobre qualquer mesa: lugar, viagem, golpe e tremor | regra ou view de um jogo |
+| `src/components/card-table.ts` | o ciclo de qualquer mesa: ligar a view, a pausa, a explicação, o tamanho e a saída | regra, gesto ou texto de um jogo |
 | `src/components/game-screen.ts` | o que há em volta da mesa: menu, som, tela cheia e fim | regra ou texto de um jogo |
 | `src/<jogo>/card-help.ts` | o que cada carta faz agora, a partir da view | dado que o jogador não vê |
 | `src/<jogo>/how-to-play.md` | as regras em texto; o formato está em `src/components/read-rules.ts` | número do motor escrito à mão: use `{nome}` |

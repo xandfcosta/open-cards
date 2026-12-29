@@ -31,8 +31,8 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 | `src/saved-match.ts` | a partida atual, guardada no navegador de quem a conduz | um jogo específico, tela |
 | `src/match-archive.ts` | as partidas passadas, no IndexedDB deste navegador | um jogo específico, tela |
 | `src/<jogo>/past-game.ts` | o que se vê de uma partida passada, refeita do diário | tela, rede |
-| `src/past` | os números e o histórico de cada jogo, e a tela que revê uma partida | regra do jogo |
-| `src/hub` | a escolha do jogo, a partida que dá para continuar e a página de regras de cada jogo | regra do jogo |
+| `src/past` | os números e as linhas do histórico de cada jogo, e a tela que revê uma partida | regra do jogo |
+| `src/hub` | o catálogo: o jogo em destaque, as fileiras, a página de cada jogo e as regras dele | regra do jogo |
 | `src/net` | conexão entre navegadores | regra do jogo |
 | `src/vendor` | Datastar 1.0.5 com Rocket beta, cópia oficial | não edite |
 

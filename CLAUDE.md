@@ -28,6 +28,7 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 | `src/<jogo>/*-game.ts` | componente do Rocket: liga a partida à tela | regra do jogo |
 | `src/journal.ts` | diário da partida, comum aos jogos | um jogo específico |
 | `src/regicide/table.ts` | a mesa: quem está sentado, a partida e o que cada um recebe | tela, rede |
+| `src/regicide/table-screen.ts` | o que a tela de cada um mostra depois de cada atualização da mesa: partida, cartas escolhidas e avisos | rede, Datastar |
 | `src/regicide/bot.ts` | o que joga no lugar de quem saiu, só com o que essa pessoa veria | a partida completa, tela, rede |
 | `src/regicide/absences.ts` | o relógio da mesa: quando dar alguém como ausente e quando o bot joga | regra do jogo, tela, rede |
 | `src/regicide/table-session.ts` | a sessão da mesa: reservar, abrir a sala, jogar, sair e encerrar, para quem a conduz e para os convidados | regra do jogo, tela, rede direta: ela recebe a sala de fora |

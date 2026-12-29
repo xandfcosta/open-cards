@@ -2,14 +2,6 @@
   background: #0b0a10;
 }
 
-[data-game="scoundrel"] {
-  --glow: #f08a24;
-}
-
-[data-game="regicide"] {
-  --glow: #e2b04a;
-}
-
 .past {
   --bone: #f1e8dc;
 
@@ -24,10 +16,6 @@
   color: var(--bone);
 }
 
-.past [hidden] {
-  display: none;
-}
-
 .past-home {
   display: inline-block;
   padding-block: 0.6rem;
@@ -38,114 +26,13 @@
   text-decoration: none;
 }
 
-.past h1 {
-  font:
-    900 clamp(3.4rem, 17vw, 5.5rem) / 0.86 "Big Shoulders Display",
-    sans-serif;
-  color: var(--glow);
-}
-
-.past button {
-  min-height: 2.75rem;
-  padding: 0;
-  border-radius: 0;
-  color: inherit;
-  background: none;
-}
-
-.past .facts {
-  margin: 1rem 0 1.8rem;
-}
-
 .past p {
   max-width: 44ch;
 }
 
-.past .erase {
-  margin-top: 1.8rem;
-  text-align: left;
-  text-decoration: underline;
-  color: #ff9b8a;
-}
-
-.past :is(a, button):focus-visible {
+.past a:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 4px;
-}
-
-match-list ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
-  gap: 1.5rem 2.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* A carta à esquerda; o resultado, a curva e o placar ao lado dela. */
-match-list a {
-  display: grid;
-  grid-template: auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto;
-  gap: 0.15rem 0.8rem;
-  align-items: baseline;
-  height: 6.44rem;
-  color: inherit;
-  text-decoration: none;
-}
-
-match-list b {
-  font-family: "Big Shoulders Display", sans-serif;
-  font-weight: 900;
-  line-height: 0.86;
-}
-
-match-list table-card {
-  --card-width: 4.6rem;
-  --card-height: 6.44rem;
-
-  position: relative;
-  grid-row: 1 / -1;
-  align-self: start;
-  transform: none;
-  will-change: auto;
-}
-
-match-list strong {
-  font:
-    900 1.7rem / 1 "Big Shoulders Display",
-    sans-serif;
-  color: var(--glow);
-}
-
-match-list match-curve {
-  grid-column: 2 / -1;
-  align-self: stretch;
-  min-height: 0;
-}
-
-match-list :is(.when, .detail) {
-  text-align: right;
-}
-
-match-list span {
-  font-size: 0.94rem;
-}
-
-match-list .who {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-match-list .detail {
-  font-weight: 700;
-}
-
-@media (hover: hover) {
-  match-list a:hover strong {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-  }
 }
 
 /* Rever: a mesa em cima e os controles embaixo. */

@@ -6,6 +6,7 @@ import type { PastGame } from './past-game'
 
 /** Uma linha do histórico de um jogo. */
 export interface PastRow {
+  readonly game: string
   readonly href: string
   readonly when: string
   readonly result: string
@@ -82,6 +83,7 @@ const factsOf = (opened: readonly Opened[]): Fact[] => {
 const toRow = ({ match, past }: Opened, now: Date): PastRow => {
   const plays = past.plays.length - 1
   return {
+    game: match.game,
     href: linkToMatch(match.journal.id),
     when: whenText(match.playedAt, now),
     result: past.result,
@@ -100,3 +102,13 @@ export const recordOf = (
   const opened = openAll(matches.filter((match) => match.game === game))
   return { facts: factsOf(opened), rows: opened.map((item) => toRow(item, now)) }
 }
+
+/** Quantas partidas cabem no hub sem esconder os jogos. */
+const RECENT = 6
+
+/** As últimas partidas de todos os jogos. Aqui a linha diz de qual jogo ela é. */
+export const recentRows = (matches: readonly PastMatch[], now: Date): PastRow[] =>
+  openAll(matches.slice(0, RECENT)).map((item) => {
+    const row = toRow(item, now)
+    return { ...row, note: GAME_NAMES[row.game] ?? '' }
+  })

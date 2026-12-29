@@ -7,7 +7,7 @@ import type { CardFace } from '../components/card-mat'
 import { calm } from '../effects/calm'
 import { eraseMatches, type PastMatch } from '../match-archive'
 import { rocket, type TaggedLiteral } from '../vendor/datastar-rocket.js'
-import { linkToMatches } from './link'
+import { linkToDetails } from './link'
 import { openPast } from './open-past'
 import type { PastPlay } from './past-game'
 import { GAME_NAMES, whenText } from './view'
@@ -110,7 +110,7 @@ rocket('match-player', {
       }
       try {
         await eraseMatches([match])
-        location.hash = linkToMatches(match.game)
+        location.hash = linkToDetails(match.game)
       } catch (error) {
         console.error('Falha ao apagar a partida', error)
         $$.text = 'A partida não foi apagada. Recarregue a página e tente de novo.'
@@ -140,7 +140,7 @@ rocket('match-player', {
         <h1 class="sr-only">${GAME_NAMES[match.game]}: ${result}, ${whenText(match.playedAt, new Date())}</h1>
         ${tableOf(html, match)}
         <section class="deck" aria-label="Rever a partida">
-          <a class="back" href="${linkToMatches(match.game)}">Partidas</a>
+          <a class="back" href="${linkToDetails(match.game)}">Partidas</a>
           <p class="play-text" role="status" data-text="$$text"></p>
           <button
             type="button"

@@ -1,10 +1,11 @@
 import '../components/match-curve'
 import '../components/table-card'
+import './match-list.css'
 import { rocket, type TaggedLiteral } from '../vendor/datastar-rocket.js'
 import type { PastRow } from './view'
 
 const row = (html: TaggedLiteral, past: PastRow) => html`
-  <li>
+  <li data-game="${past.game}">
     <a href="${past.href}">
       <table-card
         aria-hidden="true"

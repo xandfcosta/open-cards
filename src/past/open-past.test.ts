@@ -8,7 +8,7 @@ import { seenFrom } from '../regicide/seat'
 import * as scoundrel from '../scoundrel/engine'
 import { toView } from '../scoundrel/view'
 import { openPast } from './open-past'
-import { recordOf, whenText } from './view'
+import { recentRows, recordOf, whenText } from './view'
 
 const NAMES = ['Ana', 'Bia', 'Caio']
 
@@ -151,6 +151,19 @@ describe('ficha e histórico de um jogo', () => {
       { name: 'Partidas', value: '4' },
       { name: 'Vitórias' },
       { name: 'Melhor', value: `${best} pontos`.replace('-', '−') },
+    ])
+  })
+
+  it('mostra no hub só as últimas partidas, cada uma com o nome do jogo', () => {
+    const matches = [
+      past('regicide', castle(1, 1)),
+      ...Array.from({ length: 8 }, (_, seed) => past('scoundrel', dungeon(seed).journal)),
+    ]
+    const rows = recentRows(matches, new Date())
+    expect(rows).toHaveLength(6)
+    expect(rows.slice(0, 2).map(({ game, note }) => [game, note])).toEqual([
+      ['regicide', 'Regicide'],
+      ['scoundrel', 'Scoundrel'],
     ])
   })
 

@@ -1,15 +1,15 @@
 import './styles.css'
+import './hub/game-details'
 import './hub/game-menu'
 import './hub/rules-page'
 import './past/past-match'
-import './past/past-matches'
 import './regicide/regicide-game'
 import './regicide/regicide-table'
 import './scoundrel/scoundrel-game'
 import './scoundrel/scoundrel-mirror'
 import { changeScreen, type SharedPiece } from './effects/screen-change'
 import { roomIn } from './net/room-link'
-import { matchesIn, matchIn } from './past/link'
+import { detailsIn, matchIn } from './past/link'
 import { GAME_NAMES } from './past/view'
 
 const open = (tag: string, title: string): HTMLElement => {
@@ -42,11 +42,11 @@ const screenFor = (hash: string): HTMLElement => {
     past.setAttribute('match', match)
     return past
   }
-  const history = matchesIn(hash)
-  if (history) {
-    const past = open('past-matches', `Suas partidas de ${GAME_NAMES[history]}`)
-    past.setAttribute('game', history)
-    return past
+  const game = detailsIn(hash)
+  if (game) {
+    const details = open('game-details', GAME_NAMES[game] ?? 'Open Cards')
+    details.setAttribute('game', game)
+    return details
   }
   switch (hash) {
     case '#scoundrel':
@@ -69,11 +69,11 @@ document.body.append(screenFor(location.hash))
 /** Em cada jogo, a figura da capa encolhe até virar o verso das cartas, e volta na saída. */
 const EMBLEMS: Readonly<Record<string, { cover: string; pile: string }>> = {
   '#scoundrel': {
-    cover: '.cover[data-cover="scoundrel"]',
+    cover: '[data-game="scoundrel"] .scene',
     pile: 'dungeon-table .dungeon-pile .stack',
   },
   '#regicide': {
-    cover: '.cover[data-cover="regicide"]',
+    cover: '[data-game="regicide"] .scene',
     pile: 'castle-table .tavern-pile .stack',
   },
 }
@@ -86,13 +86,13 @@ interface Change {
 const isHub = (hash: string) => hash === '' || hash === '#'
 /** As telas que não abrem sala nem partida. */
 const isReading = (hash: string) =>
-  hash.endsWith('-rules') || matchesIn(hash) !== null || matchIn(hash) !== null
+  hash.endsWith('-rules') || detailsIn(hash) !== null || matchIn(hash) !== null
 const isCalm = (hash: string) => isHub(hash) || isReading(hash)
 
 const changeBetween = (from: string, to: string): Change | null => {
   if (isCalm(from) && isCalm(to)) return { kind: 'read' }
   const entered = EMBLEMS[to]
-  if (entered && isHub(from))
+  if (entered && (isHub(from) || detailsIn(from)))
     return { kind: 'enter', piece: { from: entered.cover, to: entered.pile } }
   const left = EMBLEMS[from]
   if (left && to === '')

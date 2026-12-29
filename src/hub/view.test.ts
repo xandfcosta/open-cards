@@ -41,7 +41,7 @@ describe('hub', () => {
     const [resume, fresh] = entry({ scoundrel: dungeon() }, 'scoundrel').links
     expect(resume).toMatchObject({ label: 'Continuar', restarts: false })
     expect(fresh).toMatchObject({ label: 'Nova partida', restarts: true })
-    expect(entry({ regicide: castle() }, 'regicide').links[1]).toMatchObject({
+    expect(entry({ regicide: castle() }, 'regicide').links[0]).toMatchObject({
       label: 'Continuar sozinho',
       restarts: false,
     })
@@ -63,8 +63,25 @@ describe('hub', () => {
     })
   })
 
-  it('leva de volta à mesa que este navegador conduz', () => {
-    expect(labels({ table: true }, 'regicide')[0]).toBe('Voltar à mesa')
+  it('a mesa que este navegador conduz vem antes da partida solo', () => {
+    const both = { table: true, regicide: castle() }
+    expect(labels(both, 'regicide')).toEqual(['Voltar à mesa', 'Continuar sozinho'])
+    expect(entry(both, 'regicide').progress).toContain('mesa')
+  })
+
+  it('só o link que continua uma partida mede quanto dela já passou', () => {
+    const done = (saved: Partial<Saved>, id: string) =>
+      entry(saved, id).links.map((link) => link.done)
+    const half = { ...dungeon(), dungeon: dungeon().dungeon.slice(0, 18) }
+    expect(done({ scoundrel: dungeon() }, 'scoundrel')).toEqual([0, undefined])
+    expect(done({ scoundrel: half }, 'scoundrel')).toEqual([0.5, undefined])
+    const last = { ...castle(), castle: [] }
+    expect(done({ regicide: last }, 'regicide')).toEqual([11 / 12, undefined])
+    expect(done({ regicide: last, table: true }, 'regicide')).toEqual([
+      undefined,
+      11 / 12,
+    ])
+    expect(done({}, 'regicide')).toEqual([undefined, undefined])
   })
 
   it('abre no jogo que ficou pela metade, ou no primeiro', () => {

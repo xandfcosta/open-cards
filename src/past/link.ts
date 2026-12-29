@@ -1,5 +1,5 @@
 const KEY = 'match'
-const LIST = /^#(scoundrel|regicide)-matches$/
+const DETAILS = /^#(scoundrel|regicide)-details$/
 
 type GameId = 'scoundrel' | 'regicide'
 
@@ -9,8 +9,8 @@ export const linkToMatch = (id: string): string =>
 export const matchIn = (hash: string): string | null =>
   new URLSearchParams(hash.replace(/^#/, '')).get(KEY) || null
 
-/** O histórico de um jogo. */
-export const linkToMatches = (game: string): string => `#${game}-matches`
+/** A página de um jogo no catálogo, onde fica o histórico dele. */
+export const linkToDetails = (game: string): string => `#${game}-details`
 
-export const matchesIn = (hash: string): GameId | null =>
-  (LIST.exec(hash)?.[1] as GameId | undefined) ?? null
+export const detailsIn = (hash: string): GameId | null =>
+  (DETAILS.exec(hash)?.[1] as GameId | undefined) ?? null

@@ -1,8 +1,11 @@
 import type { TaggedLiteral } from '../vendor/datastar-rocket.js'
 
-/** Uma cena por jogo, em silhueta contra a luz. As cores vêm de `hub.css`. */
+/**
+ * Uma cena por jogo, em silhueta contra a luz. As cores vêm de `hub.css`.
+ * Quando a tela corta a altura, cada cena guarda a figura: a cabeça em cima, a coroa no meio.
+ */
 export const scoundrelCover = (html: TaggedLiteral) => html`
-  <svg class="cover" data-cover="scoundrel" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice">
+  <svg class="cover" data-cover="scoundrel" viewBox="0 0 400 600" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
     <path class="glow" d="M60 600V270C60 150 130 70 200 24c70 46 140 126 140 246v330z" />
     <path d="M200 130c-22 0-38 11-44 28-34-6-60-38-60-88-36 58-18 118 46 136 3 18 9 32 18 42-48 10-88 44-100 122v230h280V370c-12-78-52-112-100-122 9-10 15-24 18-42 64-18 82-78 46-136 0 50-26 82-60 88-6-17-22-28-44-28z" />
     <path class="glow eyes" d="M160 188l30 12-25 6zM240 188l-30 12 25 6z" />
@@ -10,7 +13,7 @@ export const scoundrelCover = (html: TaggedLiteral) => html`
 `
 
 export const regicideCover = (html: TaggedLiteral) => html`
-  <svg class="cover" data-cover="regicide" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice">
+  <svg class="cover" data-cover="regicide" viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <circle class="glow" cx="200" cy="300" r="138" />
     <path d="M92 236l44 62 64-96 64 96 44-62-18 150H110z" />
     <g class="sword">

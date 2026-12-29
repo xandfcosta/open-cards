@@ -1,106 +1,88 @@
 import '@fontsource/big-shoulders-display/900.css'
 import '@fontsource-variable/schibsted-grotesk'
+import '../past/match-list'
 import './hub.css'
-import type { PastMatch } from '../match-archive'
-import { factSheet } from '../past/facts'
 import { loadMatches } from '../past/load'
-import { recordOf } from '../past/view'
-import { soloMatches } from '../regicide/solo-matches'
-import { loadTable } from '../regicide/table-session'
-import { scoundrelMatches } from '../scoundrel/matches'
-import { rocket } from '../vendor/datastar-rocket.js'
-import { regicideCover, scoundrelCover } from './covers'
-import { lastGame, rememberGame } from './last-game'
-import { firstChoice, type GameEntry, toHub } from './view'
+import { GAME_NAMES, recentRows } from '../past/view'
+import { rocket, type TaggedLiteral } from '../vendor/datastar-rocket.js'
+import { followLink, loadGames } from './games'
+import { lastGame } from './last-game'
+import { coverOf, playIcon, playLink, progressBar } from './pieces'
+import { firstChoice, type GameEntry } from './view'
 
-const restartMatch: Record<GameEntry['id'], () => unknown> = {
-  scoundrel: () => scoundrelMatches().restart(),
-  regicide: () => soloMatches().restart(),
-}
+const feature = (html: TaggedLiteral, game: GameEntry) => html`
+  <section class="hero" data-game="${game.id}">
+    <div class="scene">${coverOf(html, game)}</div>
+    <div class="about">
+      <h2>${GAME_NAMES[game.id]}</h2>
+      <p>${game.progress || game.pitch}</p>
+      <div class="game-links">
+        ${playLink(html, game, 0)}
+        <a class="other" href="${game.details}">Detalhes</a>
+      </div>
+    </div>
+  </section>
+`
 
+/** Um jogo pela metade: a cena leva direto à partida. */
+const unfinished = (html: TaggedLiteral, game: GameEntry) => html`
+  <a
+    class="tile"
+    data-game="${game.id}"
+    href="${game.links[0]?.href ?? game.details}"
+    data-on:click="${`@follow('${game.id}', 0)`}"
+  >
+    <span class="still">${coverOf(html, game)}${playIcon(html)}${progressBar(html, game.links[0])}</span>
+    <b>${GAME_NAMES[game.id]}</b>
+    <span>${game.progress}</span>
+  </a>
+`
+
+const poster = (html: TaggedLiteral, game: GameEntry) => html`
+  <a class="poster" data-game="${game.id}" href="${game.details}">
+    ${coverOf(html, game)}
+    <b>${GAME_NAMES[game.id]}</b>
+    <span>${game.players}</span>
+  </a>
+`
+
+/** O hub é um catálogo: um jogo em destaque e fileiras com o resto. */
 rocket('game-menu', {
   mode: 'light',
   setup: ({ $$, action }) => {
-    const games = toHub({
-      scoundrel: scoundrelMatches().saved()?.state ?? null,
-      regicide: soloMatches().saved()?.state ?? null,
-      table: loadTable() !== null,
+    const games = loadGames()
+    $$.rows = []
+    action('follow', (_context, id: GameEntry['id'], index: number) => {
+      const game = games.find((entry) => entry.id === id)
+      if (game) followLink(game, index)
     })
-
-    let matches: readonly PastMatch[] = []
-
-    const showFacts = () => {
-      $$.facts = recordOf($$.game.id, matches, new Date()).facts
-    }
-
-    const choose = (game: GameEntry | undefined) => {
-      if (!game) return
-      rememberGame(game.id)
-      $$.game = game
-      showFacts()
-    }
-
-    action('choose', (_context, id: GameEntry['id']) =>
-      choose(games.find((game) => game.id === id)),
-    )
-    // Roda antes de o link abrir o jogo, que então encontra a partida nova.
-    action('follow', (_context, index: number) => {
-      const game: GameEntry = $$.game
-      if (game.links[index]?.restarts) restartMatch[game.id]()
-    })
-    choose(firstChoice(games, lastGame()))
     loadMatches()
-      .then((loaded) => {
-        matches = loaded
-        showFacts()
+      .then((matches) => {
+        $$.rows = recentRows(matches, new Date())
       })
       .catch((error) => console.error('Falha ao ler as partidas', error))
   },
-  render: ({ html }) => html`
-    <main class="marquee" data-attr:data-game="$$game.id">
-      <div class="covers" aria-hidden="true">
-        ${scoundrelCover(html)}
-        ${regicideCover(html)}
-      </div>
-      <h1>Open Cards</h1>
-      <nav class="titles" aria-label="Jogos">
-        <button
-          type="button"
-          data-attr:aria-pressed="$$game.id === 'scoundrel' ? 'true' : 'false'"
-          data-on:click="@choose('scoundrel')"
-        >Scoundrel</button>
-        <button
-          type="button"
-          data-attr:aria-pressed="$$game.id === 'regicide' ? 'true' : 'false'"
-          data-on:click="@choose('regicide')"
-        >Regicide</button>
-      </nav>
-      <section class="chosen" aria-live="polite">
-        <p>
-          <strong data-text="$$game.players + '.'"></strong>
-          <span data-text="$$game.pitch"></span>
-          <span data-text="$$game.progress"></span>
-        </p>
-        <div class="chosen-links">
-          <a
-            class="lead"
-            data-attr:href="$$game.links[0].href"
-            data-text="$$game.links[0].label"
-            data-on:click="@follow(0)"
-          ></a>
-          <a
-            data-attr:hidden="!$$game.links[1]"
-            data-attr:href="$$game.links[1]?.href ?? ''"
-            data-text="$$game.links[1]?.label ?? ''"
-            data-on:click="@follow(1)"
-          ></a>
-        </div>
-        ${factSheet(html)}
-        <nav class="more-links" aria-label="Mais">
-          <a data-attr:href="$$game.rules">Como jogar</a>
-          <a data-attr:href="$$game.matches">Suas partidas</a>
-        </nav>
-      </section>
-    </main>
-  `,
+  render: ({ html }) => {
+    const games = loadGames()
+    const featured = firstChoice(games, lastGame())
+    const others = games.filter((game) => game !== featured && game.progress !== '')
+    return html`
+      <main class="catalog">
+        <h1>Open Cards</h1>
+        ${featured ? feature(html, featured) : ''}
+        <section class="shelf" hidden="${others.length === 0}">
+          <h2>Continue jogando</h2>
+          <div class="lane">${others.map((game) => unfinished(html, game))}</div>
+        </section>
+        <section class="shelf">
+          <h2>Jogos</h2>
+          <div class="lane">${games.map((game) => poster(html, game))}</div>
+        </section>
+        <section class="shelf" data-attr:hidden="$$rows.length === 0">
+          <h2>Partidas recentes</h2>
+          <match-list data-attr:rows="$$rows"></match-list>
+        </section>
+      </main>
+    `
+  },
 })

@@ -4,10 +4,10 @@ import '../components/game-screen.css'
 import '../components/table-card'
 import { rulesText } from '../components/rules-sheet'
 import { linkCopier } from '../copy-link'
+import { linkToDetails } from '../past/link'
 import { howToPlay as regicideRules } from '../regicide/how-to-play'
 import { howToPlay as scoundrelRules } from '../scoundrel/how-to-play'
 import { rocket } from '../vendor/datastar-rocket.js'
-import { rememberGame } from './last-game'
 
 const PAGES = {
   scoundrel: { name: 'Scoundrel', rules: scoundrelRules },
@@ -18,9 +18,7 @@ const PAGES = {
 rocket('rules-page', {
   mode: 'light',
   props: ({ oneOf }) => ({ game: oneOf('scoundrel', 'regicide') }),
-  setup: ({ $$, props, action }) => {
-    // “Jogar” leva ao hub, que oferece continuar, começar outra ou chamar amigos.
-    rememberGame(props.game)
+  setup: ({ $$, action }) => {
     $$.copy_notice = ''
     const copy = linkCopier((notice) => {
       $$.copy_notice = notice
@@ -33,7 +31,7 @@ rocket('rules-page', {
       <article class="rules">
         <header>
           <h2>Como jogar ${PAGES[game].name}</h2>
-          <a class="button-link primary" href="#">Jogar</a>
+          <a class="button-link primary" href="${linkToDetails(game)}">Jogar</a>
         </header>
         ${rulesText(html, PAGES[game].rules)}
         <div class="share">

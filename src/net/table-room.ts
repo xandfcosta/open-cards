@@ -59,8 +59,8 @@ const attend = (
 export interface HostedRoom {
   readonly roomId: string
   readonly hostId: string
-  /** Envia só a este usuário. */
-  send(userId: string, update: unknown): void
+  /** Envia só a este usuário. Termina quando a mensagem saiu, ou falhou. */
+  send(userId: string, update: unknown): Promise<void>
   /** Termina quando a sala fecha, e só então dá para reabri-la. */
   leave(): Promise<void>
 }
@@ -106,7 +106,7 @@ export const openTableRoom = async (
     send: (userId, update) => {
       // Sem destino, o Trystero enviaria a todos, e a mensagem tem a mão de um jogador.
       if (!userId) throw new Error('A atualização precisa de um destino')
-      updates
+      return updates
         .send(JSON.stringify(update), { target: userId })
         .catch((error) => console.error('Falha ao enviar a atualização', error))
     },

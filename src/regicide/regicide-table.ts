@@ -19,22 +19,16 @@ import { inspectReceived } from '../inspection'
 import { canConnect, whenOnline } from '../net/host-room'
 import { linkTo } from '../net/room-link'
 import { rocket } from '../vendor/datastar-rocket.js'
+import { tables } from './browser-tables'
 import type { Command } from './engine'
 import { howToPlay } from './how-to-play'
 import { NOBODY, type SeatMatch } from './seat'
 import { commandFor, toggleCard } from './selection'
 import type { TablePlayer, TableRequest, TableUpdate } from './table'
-import {
-  claimTable,
-  forgetTable,
-  hostTable,
-  joinTable,
-  loadTable,
-  type SessionHandlers,
-  type TableSession,
-} from './table-session'
+import type { HostedSession, SessionHandlers, TableSession } from './table-session'
 import {
   adviceFor,
+  closedText,
   cueOf,
   lobbyPlayers,
   lobbySeats,
@@ -71,6 +65,8 @@ rocket('regicide-table', {
     const screen = setupGameScreen({ $$, action, cleanup, host: element })
     const hosting = props.room === ''
     let session: TableSession | null = null
+    /** A mesma sessão, quando é este navegador que conduz a mesa. */
+    let hosted: HostedSession | null = null
     let match: SeatMatch | null = null
     let players: readonly TablePlayer[] = []
     let selected: readonly string[] = []
@@ -87,7 +83,7 @@ rocket('regicide-table', {
     $$.wants_couch = false
     $$.leads = false
     $$.leader = ''
-    $$.waiting = false
+    $$.closed_text = ''
     $$.advice = ''
     $$.stage = 'waiting'
     $$.needs_name = false
@@ -141,7 +137,7 @@ rocket('regicide-table', {
     /** Volta para a sala de espera, que aparece quando não há partida para esta pessoa. */
     const waitOutside = (update: Exclude<TableUpdate, { stage: 'playing' }>) => {
       $$.stage = update.stage
-      $$.waiting = update.stage === 'closed' && update.waiting
+      if (update.stage === 'closed') $$.closed_text = closedText(update)
       lobby = update.stage === 'lobby' ? update : null
       if (update.stage !== 'lobby') return
       showLobby()
@@ -184,6 +180,10 @@ rocket('regicide-table', {
       onStatus: (status) => {
         $$.status = STATUS_TEXT[status]
         hostAway = status === 'host-away' || status === 'offline'
+        if (status === 'failed') {
+          session = null
+          $$.needs_name = true
+        }
         showPlayers()
         showLobby()
       },
@@ -209,26 +209,23 @@ rocket('regicide-table', {
       $$.notice = reply && !reply.ok ? REFUSAL_TEXT[reply.reason] : ''
     }
 
-    /** Sem internet a sala não abre: espera ela voltar. Devolve se a pessoa ainda está aqui. */
-    const connected = async (): Promise<boolean> => {
-      if (navigator.onLine) return true
+    const host = (name: string | null) => {
+      hosted = tables.host(name, {
+        ...handlers,
+        onOpen: (roomId) => {
+          $$.link = linkTo(location.href, 'join', roomId)
+          if ($$.couch) keepAwake()
+        },
+      })
+      session = hosted
+    }
+
+    /** Antes de criar a mesa, já se sabe que ela não vai abrir sem internet. */
+    const warnOffline = async () => {
+      if (navigator.onLine) return
       $$.status = STATUS_TEXT.offline
       await whenOnline()
       $$.status = ''
-      return !left
-    }
-
-    const host = async (name: string | null) => {
-      if (!(await connected())) return
-      if (!(await claimTable())) {
-        $$.status = 'Sua mesa já está aberta em outra aba. Continue por lá.'
-        return
-      }
-      const hosted = await hostTable(name, handlers)
-      if (left) return hosted.leave()
-      session = hosted
-      $$.link = linkTo(location.href, 'join', hosted.roomId)
-      if ($$.couch) keepAwake()
     }
 
     action('enter', async (_context, typed: string) => {
@@ -252,12 +249,12 @@ rocket('regicide-table', {
       return request({ type: 'start' })
     })
     // Encerrar acaba com a partida de todos, então pede um segundo clique.
-    action('closeTable', () => {
+    action('closeTable', async () => {
       if (!$$.closing) {
         $$.closing = true
         return
       }
-      forgetTable()
+      await hosted?.close()
       location.reload()
     })
     action('toggle', (_context, cardId: string) => {
@@ -281,21 +278,11 @@ rocket('regicide-table', {
         'Para jogar com outras pessoas, abra esta página por HTTPS ou localhost.'
       return
     }
-    const join = async () => {
-      if (!(await connected())) return
-      $$.status = STATUS_TEXT.searching
-      try {
-        session = joinTable(props.room, handlers)
-      } catch (error) {
-        console.error('Falha ao entrar na mesa', error)
-        $$.status = 'Este link não é válido. Peça um novo a quem criou a mesa.'
-      }
-    }
-    if (!hosting) void join()
-    else if (loadTable()) void host($$.player_name)
+    if (!hosting) session = tables.join(props.room, handlers)
+    else if (tables.hasSaved()) host($$.player_name)
     else {
       $$.needs_name = true
-      void connected()
+      void warnOffline()
     }
   },
   render: ({ html }) => html`
@@ -343,7 +330,7 @@ rocket('regicide-table', {
         <p role="status" data-attr:hidden="!$$status" data-text="$$status"></p>
         <p
           data-attr:hidden="$$stage !== 'closed'"
-          data-text="$$waiting ? 'A partida começou sem você. Você entra na próxima.' : 'A partida já começou sem você. Peça para entrar na próxima mesa.'"
+          data-text="$$closed_text"
         ></p>
 
         <form

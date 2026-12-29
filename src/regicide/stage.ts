@@ -255,11 +255,10 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
   }
 
   const pulseAttack = () => {
-    const number = plate.querySelector('.attack b')
-    if (!number) return
-    timeline.play(number, [{ scale: 1 }, { scale: 1.6, offset: 0.3 }, { scale: 1 }], {
-      duration: pace(420),
-    })
+    for (const number of plate.querySelectorAll('.attack b'))
+      timeline.play(number, [{ scale: 1 }, { scale: 1.6, offset: 0.3 }, { scale: 1 }], {
+        duration: pace(420),
+      })
   }
 
   const above = (place: HTMLElement): Point => {

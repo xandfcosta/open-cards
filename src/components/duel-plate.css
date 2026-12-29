@@ -11,33 +11,80 @@ duel-plate {
     0 0.3rem 0.8rem #0009;
 }
 
+/* As metades se encontram num corte inclinado, com um fio escuro entre elas. */
 duel-plate .side {
+  position: relative;
+  min-width: 0;
+  clip-path: var(--shape);
+  transition: opacity 200ms;
+}
+
+duel-plate .attack {
+  --shape: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+
+  margin-right: -0.75rem;
+  color: #f4dca0;
+  background: #2e2110;
+}
+
+duel-plate .health {
+  --shape: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+
+  margin-left: -0.35rem;
+  color: #fff;
+  background: #360a10;
+}
+
+duel-plate .face {
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  min-width: 0;
-  padding: 0 0.7rem 0.45rem;
+  height: 100%;
+  padding-inline: 0.7rem 1.5rem;
   font-weight: 700;
   white-space: nowrap;
-  transition: opacity 200ms;
 }
 
-/* As metades se encontram num corte inclinado, com um fio escuro entre elas. */
-duel-plate .attack {
-  margin-right: -0.75rem;
-  padding-right: 1.5rem;
+duel-plate .health .face {
+  padding-inline: 1.5rem 0.7rem;
+}
+
+/* O fundo sai do centro para fora, com a borda no mesmo ângulo do corte. */
+duel-plate .fill {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--shape);
+}
+
+duel-plate .fill,
+duel-plate .fill .face {
+  transition: translate 400ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+/*
+ * O texto escuro só se lê sobre o amarelo. Então há dois iguais, e este vem com o fundo: ele anda o
+ * mesmo tanto para o outro lado e parece parado.
+ */
+duel-plate .attack .fill {
   color: var(--ink);
   background: #e2b04a;
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+  translate: calc((var(--attack, 1) - 1) * 100%) 0;
 }
 
-duel-plate .health {
-  margin-left: -0.35rem;
-  padding-left: 1.5rem;
-  color: #fff;
+duel-plate .attack .fill .face {
+  translate: calc((1 - var(--attack, 1)) * 100%) 0;
+}
+
+/* O que a jogada em vista tiraria fica à mostra atrás do que sobraria. */
+duel-plate .health .now {
+  background: repeating-linear-gradient(115deg, #8d2029 0 5px, #6c141c 0 10px);
+  translate: calc((1 - var(--health, 1)) * 100%) 0;
+}
+
+duel-plate .health .after {
   background: #c81d28;
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+  translate: calc((1 - var(--after, 1)) * 100%) 0;
 }
 
 duel-plate svg {
@@ -58,40 +105,6 @@ duel-plate .health b {
   margin-right: auto;
 }
 
-/* Quanto resta de cada um. A faixa fica fora do número, que precisa do fundo liso para se ler. */
-duel-plate .meter {
-  position: absolute;
-  inset: auto 0 0;
-  height: 0.45rem;
-  background: #0b0a10b3;
-}
-
-duel-plate .meter i {
-  position: absolute;
-  inset: 0;
-  transform-origin: 0;
-  transition: scale 300ms;
-}
-
-duel-plate .attack .now {
-  background: #fff3d1;
-  scale: var(--attack, 1) 1;
-}
-
-duel-plate .health .meter i {
-  transform-origin: 100%;
-}
-
-duel-plate .health .now {
-  background: #ffffff73;
-  scale: var(--health, 1) 1;
-}
-
-duel-plate .health .after {
-  background: #fff;
-  scale: var(--after, 1) 1;
-}
-
 duel-plate[threatening] .health {
   opacity: 0.5;
 }
@@ -110,19 +123,12 @@ duel-plate[threatening] .attack b {
   duel-plate b {
     font-size: 2.2rem;
   }
-
-  duel-plate .side {
-    padding-bottom: 0.3rem;
-  }
-
-  duel-plate .meter {
-    height: 0.3rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   duel-plate .side,
-  duel-plate .meter i {
+  duel-plate .fill,
+  duel-plate .fill .face {
     transition: none;
   }
 

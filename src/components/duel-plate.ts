@@ -1,5 +1,5 @@
 import './duel-plate.css'
-import { rocket } from '../vendor/datastar-rocket.js'
+import { rocket, type TaggedLiteral } from '../vendor/datastar-rocket.js'
 
 export interface DuelPlateElement extends HTMLElement {
   attack: number
@@ -17,8 +17,16 @@ const forecast = (health: number, strike: number): string => {
   return strike >= health ? 'cai' : `fica ${health - strike}`
 }
 
+const attackFace = (html: TaggedLiteral, attack: number, fullAttack: number) => html`
+  <div class="face">
+    <svg viewBox="0 0 24 24"><path d="M20 2l2 2-10.5 12.5-4-4zM5 12l7 7-2 2-2.5-2.5L4 22l-2-2 3.5-3.5L3 14z" /></svg>
+    <span>${attack < fullAttack ? `era ${fullAttack}` : 'Ataque'}</span>
+    <b>${attack}</b>
+  </div>
+`
+
 /**
- * O ataque e a vida de um adversário, com o mesmo peso. O atributo `threatening` põe o ataque em
+ * O ataque e a vida de um adversário, com o mesmo peso: o fundo de cada metade é quanto resta. O atributo `threatening` põe o ataque em
  * destaque.
  */
 rocket('duel-plate', {
@@ -44,16 +52,17 @@ rocket('duel-plate', {
   render: ({ html, props: { attack, fullAttack, health, fullHealth, strike } }) => html`
     <p class="sr-only">Ataque ${attack} de ${fullAttack}. Vida ${health} de ${fullHealth}.</p>
     <div class="side attack" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M20 2l2 2-10.5 12.5-4-4zM5 12l7 7-2 2-2.5-2.5L4 22l-2-2 3.5-3.5L3 14z" /></svg>
-      <span>${attack < fullAttack ? `era ${fullAttack}` : 'Ataque'}</span>
-      <b>${attack}</b>
-      <div class="meter"><i class="now"></i></div>
+      ${attackFace(html, attack, fullAttack)}
+      <div class="fill">${attackFace(html, attack, fullAttack)}</div>
     </div>
     <div class="side health" aria-hidden="true">
-      <b>${health}</b>
-      <span>${forecast(health, strike) || 'Vida'}</span>
-      <svg viewBox="0 0 24 24"><path d="M12 21.5C5 15.5 2 11.8 2 8a5.3 5.3 0 0 1 10-2.4A5.3 5.3 0 0 1 22 8c0 3.8-3 7.5-10 13.5z" /></svg>
-      <div class="meter"><i class="now"></i><i class="after"></i></div>
+      <i class="fill now"></i>
+      <i class="fill after"></i>
+      <div class="face">
+        <b>${health}</b>
+        <span>${forecast(health, strike) || 'Vida'}</span>
+        <svg viewBox="0 0 24 24"><path d="M12 21.5C5 15.5 2 11.8 2 8a5.3 5.3 0 0 1 10-2.4A5.3 5.3 0 0 1 22 8c0 3.8-3 7.5-10 13.5z" /></svg>
+      </div>
     </div>
   `,
 })

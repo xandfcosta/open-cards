@@ -30,6 +30,7 @@ import {
   type TableSession,
 } from './table-session'
 import {
+  cueOf,
   lobbyPlayers,
   lobbySeats,
   matchPlayers,
@@ -47,6 +48,7 @@ const WAITING: Pick<GameView, 'status' | 'history' | 'ending'> = {
   ending: { title: '', text: '' },
 }
 
+const TITLE = 'Regicide'
 const RESTARTED = 'Quem criou a mesa desistiu da partida e começou outra.'
 
 const wasAbandoned = ({ entries }: SeatMatch): boolean =>
@@ -63,6 +65,7 @@ rocket('regicide-table', {
     let match: SeatMatch | null = null
     let players: readonly TablePlayer[] = []
     let selected: readonly string[] = []
+    let cueIsNew = false
 
     $$.view = WAITING
     $$.hosting = hosting
@@ -83,7 +86,14 @@ rocket('regicide-table', {
 
     const show = () => {
       if (!match) return
-      $$.view = toView(match, selected, { names: players.map((p) => p.name) })
+      const cue = cueOf(match.state)
+      $$.view = toView(match, selected, {
+        names: players.map((p) => p.name),
+        cue,
+        cueIsNew,
+      })
+      // Quem está em outra aba vê pelo título que é com ele.
+      document.title = cue ? `${cue} | ${TITLE}` : TITLE
       $$.players = matchPlayers(players, match.state)
     }
 
@@ -105,6 +115,11 @@ rocket('regicide-table', {
           if (!sameTurn) {
             selected = []
             $$.notice = ''
+            const cue = cueOf(update.match.state)
+            // Sem antessala nem partida antes, a página acabou de abrir, e o aviso já tinha sido dado.
+            const reopened = !match && $$.stage !== 'lobby'
+            const shown = match && !another ? cueOf(match.state) : ''
+            cueIsNew = !reopened && cue !== '' && cue !== shown
           }
           if (interrupted && !hosting) $$.notice = RESTARTED
           match = update.match

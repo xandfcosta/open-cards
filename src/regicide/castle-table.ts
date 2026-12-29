@@ -55,6 +55,7 @@ rocket('castle-table', {
     $$.tavern_count = 0
     $$.discard_count = 0
     $$.text = ''
+    $$.cue = ''
     $$.message = ''
     $$.confirm_label = 'Atacar'
     $$.can_confirm = false
@@ -81,6 +82,7 @@ rocket('castle-table', {
       played: findPart(host, '.played'),
       playedCard: findPart(host, '.played i'),
       hand: findPart(host, '.hand'),
+      cue: findPart(host, '.cue'),
       plate: findPart<DuelPlateElement>(host, 'duel-plate'),
       sparks,
       chairOf: (player) => host.querySelector(`[data-seat="${player}"]`),
@@ -145,6 +147,7 @@ rocket('castle-table', {
       $$.castle = view.castle
       $$.tavern_count = view.tavernCount
       $$.discard_count = view.discardCount
+      $$.cue = view.cue
       $$.message = view.message
       $$.confirm_label = view.confirmLabel
       $$.can_confirm = view.canConfirm
@@ -214,6 +217,7 @@ rocket('castle-table', {
       <div class="words">
         <p class="hint" role="status" data-text="$$text"></p>
         <p class="message" data-text="$$message"></p>
+        <p class="cue" role="status" data-class:threat="$$suffering" data-text="$$cue"></p>
       </div>
       <div class="hand"></div>
       <div class="orders">

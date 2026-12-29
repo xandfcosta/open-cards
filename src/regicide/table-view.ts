@@ -1,8 +1,14 @@
 import type { GuestStatus } from '../net/table-room'
-import { MAX_PLAYERS } from './engine'
+import { MAX_PLAYERS, type Phase } from './engine'
 import type { SeatState } from './seat'
 import type { TablePlayer, TableRejection } from './table'
 import { countCards } from './view'
+
+const CUES: Record<Phase, string> = {
+  play: 'Sua vez',
+  suffer: 'Defenda-se',
+  'choose-next': 'Escolha quem joga',
+}
 
 export interface PlayerView {
   readonly seat: number
@@ -51,6 +57,12 @@ export const matchPlayers = (
       current: isCurrent,
     }
   })
+
+/** O que a partida espera deste jogador agora, em poucas palavras. Vazio fora da vez dele. */
+export const cueOf = ({ status, seat, current, phase }: SeatState): string => {
+  if (status !== 'playing' || seat !== current) return ''
+  return CUES[phase]
+}
 
 export const STATUS_TEXT: Record<GuestStatus, string> = {
   searching: 'Procurando a mesa. Confirme que quem a criou está com ela aberta.',

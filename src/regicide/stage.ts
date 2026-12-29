@@ -5,6 +5,7 @@ import {
   type Piece,
 } from '../components/card-mat'
 import type { DuelPlateElement } from '../components/duel-plate'
+import { calm } from '../effects/calm'
 import { playSound } from '../effects/sound'
 import type { Point, Sparks } from '../effects/sparks'
 import { faceOf, LIGHT } from './art'
@@ -25,6 +26,8 @@ export interface CastleParts {
   readonly played: HTMLElement
   readonly playedCard: HTMLElement
   readonly hand: HTMLElement
+  /** A faixa que avisa que é com este jogador. */
+  readonly cue: HTMLElement
   /** O ataque e a vida do inimigo. */
   readonly plate: DuelPlateElement
   readonly sparks: Sparks
@@ -50,6 +53,7 @@ const TRAVEL_MS = 380
 const DEAL_MS = 80
 const ENTRANCE_MS = 480
 const ENDING_MS = 1100
+const CUE_MS = 1700
 /** Dano a partir do qual o golpe tem a força máxima. */
 const HEAVY_BLOW = 20
 /** Cartas que se veem viajar quando muitas mudam de monte. */
@@ -452,10 +456,9 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
               send(piece, onDiscard, 1 + i * 35)
           },
         }
+      // Quem avisa da vez é `announce`, e só na mesa entre amigos.
       case 'turn-started':
-        return isMine(move.player) && !before.myTurn
-          ? { lasts: 0, run: () => playSound(sounds.yourTurn) }
-          : null
+        return null
       case 'game-won':
       case 'game-lost':
       case 'game-abandoned':
@@ -473,10 +476,40 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
     }
   }
 
+  const ring = () => {
+    playSound(sounds.yourTurn)
+    navigator.vibrate?.([70, 60, 70])
+  }
+
+  /** Mostra que é com este jogador, depois de `delay`. A faixa passa sozinha e não segura nada. */
+  const announce = (before: GameView | null, view: GameView, delay: number) => {
+    if (!view.cueIsNew) return
+    // Quem acabou de jogar está olhando: a faixa basta para dizer o que falta.
+    const arriving = before?.match !== view.match || !before.myTurn
+    // Em outra aba o relógio das animações para, e é justo quando o som faz falta.
+    const ringsNow = arriving && document.hidden
+    if (ringsNow) ring()
+    timeline.after(pace(delay), () => {
+      if (arriving && !ringsNow) ring()
+      if (arriving) mat.flash('turn', [{ opacity: 0.9 }, { opacity: 0 }], 1200)
+      const start = calm.matches ? '0 0' : '-1.5rem 0'
+      timeline.play(
+        parts.cue,
+        [
+          { opacity: 0, translate: start },
+          { opacity: 1, translate: '0 0', offset: 0.12 },
+          { opacity: 1, translate: '0 0', offset: 0.86 },
+          { opacity: 0, translate: '0 0' },
+        ],
+        { duration: CUE_MS, easing: 'ease-out' },
+      )
+    })
+  }
+
   /* Mesa inteira */
 
   /** Monta a mesa do zero: ao abrir a página, numa partida nova ou depois de perder jogadas. */
-  const lay = (view: GameView) => {
+  const lay = (before: GameView | null, view: GameView) => {
     mat.clear()
     telling = false
     measureBoxes()
@@ -484,6 +517,7 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
     mat.release(view.table.map((card) => mat.create(card, onPlayed(card.id))))
     summon(view.enemy, 0)
     dealToHand(view.hand, ENTRANCE_MS)
+    announce(before, view, ENTRANCE_MS + view.hand.length * DEAL_MS)
     // Espera a tela que contém a mesa ficar pronta para ouvir.
     if (view.status !== 'playing') timeline.after(ENTRANCE_MS, parts.onOver)
   }
@@ -511,6 +545,7 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
       timeline.after(pace(at), gesture.run)
       at += gesture.lasts
     }
+    announce(before, view, at)
     timeline.after(pace(at + TRAVEL_MS), () => {
       telling = false
       describe(view.enemy)
@@ -525,7 +560,8 @@ export const createCastleStage = (parts: CastleParts): CastleStage => {
       if (before && next && telling) catchUp(before)
       last = view
       if (before && next) play(before, view)
-      else if (before?.match !== view.match || before.step !== view.step) lay(view)
+      else if (before?.match !== view.match || before.step !== view.step)
+        lay(before, view)
       arrangeHand()
       plate.strike = view.strike
     },

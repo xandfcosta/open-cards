@@ -91,6 +91,10 @@ export interface GameView {
   readonly preview: string
   /** O dano que o ataque escolhido faria. Zero quando não se sabe. */
   readonly strike: number
+  /** O aviso de que é com este jogador. Vazio fora da vez, no solo e ao rever. */
+  readonly cue: string
+  /** O aviso chegou com esta jogada. Recarregar a página não o torna novo. */
+  readonly cueIsNew: boolean
   readonly message: string
   readonly history: readonly HistoryLine[]
   readonly ending: EndingView
@@ -361,12 +365,14 @@ export interface ViewOptions {
   readonly forecast?: Forecast
   /** Os nomes na ordem dos lugares. */
   readonly names?: Names
+  readonly cue?: string
+  readonly cueIsNew?: boolean
 }
 
 export const toView = (
   { id, state, entries }: SeatMatch,
   selected: readonly string[],
-  { forecast = NO_FORECAST, names = [] }: ViewOptions = {},
+  { forecast = NO_FORECAST, names = [], cue = '', cueIsNew = false }: ViewOptions = {},
 ): GameView => {
   const chosen = state.hand.filter((c) => selected.includes(c.id))
   const suffering = state.phase === 'suffer'
@@ -402,6 +408,8 @@ export const toView = (
         ? `As cartas escolhidas somam ${totalStrength(chosen)} de ${attackOf(state.enemy)}.`
         : forecast.text || (myTurn ? powersOf(state, chosen) : ''),
     strike: forecast.damage,
+    cue,
+    cueIsNew,
     message: describe(entries.at(-1) ?? []),
     history: historyOf(entries, describe),
     ending: endingOf(state),

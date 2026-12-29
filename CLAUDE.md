@@ -101,6 +101,7 @@ mesa de 2 a 4 jogadores, que roda no navegador de quem a criou.
 - Camada `position: fixed` não fica dentro de algo que se move: ela passaria a ter o tamanho dele.
 - A animação conta o que já aconteceu e nunca segura a próxima jogada. View transition trava os toques,
   então só serve para trocar de tela.
+- Em aba escondida o relógio das animações para. Som que precisa chamar alguém de volta não espera por ele.
 - Respeite `prefers-reduced-motion`.
 - `src/styles.css` fica em `@layer base`, para nunca vencer o CSS de um jogo.
 

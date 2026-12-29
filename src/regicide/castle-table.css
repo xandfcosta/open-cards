@@ -151,6 +151,7 @@ castle-table .played i {
 }
 
 castle-table .words {
+  position: relative;
   display: grid;
   grid-area: words;
   align-content: center;
@@ -167,6 +168,34 @@ castle-table .message {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: #f1e8dccc;
+}
+
+/* A faixa cobre só a frase, que diz o mesmo com mais palavras e volta logo depois. */
+castle-table .cue {
+  position: absolute;
+  inset: 0 -0.8rem;
+  display: grid;
+  place-content: center;
+  font:
+    900 2.4rem / 1 "Big Shoulders Display",
+    sans-serif;
+  text-align: center;
+  text-shadow: none;
+  color: var(--ink);
+  background: var(--fire);
+  opacity: 0;
+  pointer-events: none;
+}
+
+castle-table .cue.threat {
+  color: #fff;
+  background: #b3121c;
+}
+
+castle-table .effects .turn {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 6rem 0.5rem var(--fire);
 }
 
 castle-table .hand {
@@ -299,6 +328,12 @@ castle-table table-card.chosen .front::after {
     text-align: left;
   }
 
+  castle-table .cue {
+    inset: 0;
+    border-radius: 0.3rem;
+    font-size: 3rem;
+  }
+
   castle-table .message {
     white-space: normal;
   }
@@ -319,6 +354,10 @@ castle-table table-card.chosen .front::after {
 
   castle-table .castle li {
     height: 1.7rem;
+  }
+
+  castle-table .cue {
+    font-size: 1.8rem;
   }
 
   castle-table .orders :is(.primary, .quiet) {

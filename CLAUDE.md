@@ -15,7 +15,7 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 | `src/regicide/seat.ts` | o que cada jogador pode saber da partida | texto, tela, rede |
 | `src/regicide/request.ts` | a entrada dos pedidos que chegam pela rede | regra do jogo, tela |
 | `src/<jogo>/view.ts` | o que a tela mostra, calculado dos eventos e do estado | tela, rede |
-| `src/components` | peças Rocket que servem a qualquer jogo: carta, barra de vida, placa de ataque e vida, monte, marcas do turno, QR code, botão de copiar link, ícones dos menus | regra ou texto de um jogo |
+| `src/components` | peças Rocket que servem a qualquer jogo: carta, barra de vida, placa de ataque e vida, monte, marcas do turno, QR code, botão de copiar link, ajuda quando a conexão direta falha, ícones dos menus | regra ou texto de um jogo |
 | `src/components/card-mat.ts` | as cartas sobre qualquer mesa: lugar, viagem, golpe e tremor | regra ou view de um jogo |
 | `src/components/card-table.ts` | o ciclo de qualquer mesa: ligar a view, a pausa, a explicação, o tamanho e a saída | regra, gesto ou texto de um jogo |
 | `src/components/game-screen.ts` | o que há em volta da mesa: menu, som, tela cheia e fim | regra ou texto de um jogo |
@@ -118,6 +118,8 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 
 **Rede**
 - O WebRTC do Trystero exige HTTPS ou localhost. Para outro aparelho, use `pnpm dev:tailscale`.
+- No Android, o navegador só fala com o mesmo Wi-Fi com permissão, e o WebRTC falha sem pedi-la. Quem abre o pedido é
+  `local-access.ts`, com uma chamada a um endereço local. Pelo Tailscale o pedido não abre: prove em produção.
 - Só o dono da sala escreve o estado dela. O convidado ignora atualização que não venha dele.
 - Mensagem do Trystero sem `target` vai para a sala inteira. O que é de um jogador sai sempre com destino.
 - Cada aparelho atualiza quando a pessoa quer, então dois podem se falar em versões diferentes. Mudou o que vai aos

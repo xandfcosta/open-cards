@@ -1,0 +1,4 @@
+local-access-help > div:not([hidden]) {
+  display: grid;
+  gap: 0.8rem;
+}

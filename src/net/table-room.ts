@@ -4,6 +4,7 @@ import {
   followNetwork,
   type HostStatus,
   hostOf,
+  isBlocked,
   unlessOffline,
 } from './host-room'
 import { mark, readMessages, TABLE_FORMAT } from './message-format'
@@ -72,6 +73,8 @@ export interface HostHandlers {
   onConnect(userId: string): void
   onDisconnect(userId: string): void
   onUnreachable(): void
+  /** Alguém achou a sala, mas a conexão direta com esse aparelho falhou. */
+  onBlocked(): void
   onNetwork(online: boolean): void
 }
 
@@ -92,8 +95,9 @@ export const openTableRoom = async (
   // Cada aba nova precisa da foto atual, mesmo que o usuário já esteja em outra.
   room.onPeerJoin(({ userId }) => handlers.onConnect(userId), { replay: true })
   room.onUserLeave(({ userId }) => handlers.onDisconnect(userId))
-  room.onError(({ code }) => {
-    if (code === 'relay-failed') handlers.onUnreachable()
+  room.onError((error) => {
+    if (error.code === 'relay-failed') handlers.onUnreachable()
+    if (isBlocked(room, error)) handlers.onBlocked()
   })
   const leave = attend(
     room,

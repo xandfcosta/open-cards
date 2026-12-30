@@ -10,6 +10,8 @@ export interface SharingState {
   readonly link: string
   readonly viewers: number
   readonly notice: string
+  /** Alguém tentou assistir, e a conexão direta com esse aparelho falhou. */
+  readonly blocked: boolean
 }
 
 export interface SharingSetup {
@@ -38,7 +40,13 @@ export interface Sharing {
 
 const OFFLINE = 'Você está sem internet. A transmissão continua quando a conexão voltar.'
 
-const OFF: SharingState = { sharing: false, link: '', viewers: 0, notice: '' }
+const OFF: SharingState = {
+  sharing: false,
+  link: '',
+  viewers: 0,
+  notice: '',
+  blocked: false,
+}
 
 /** A transmissão de uma partida: abrir, reabrir e encerrar a sala, e o que avisar disso. */
 export const createSharing = ({
@@ -69,7 +77,15 @@ export const createSharing = ({
       if (broadcast === started) change(next)
     }
     const started = open(roomName, {
-      onViewers: (viewers) => whileOpen({ viewers }),
+      onViewers: (viewers) => {
+        const arrived = state.blocked && viewers > state.viewers
+        whileOpen(arrived ? { viewers, blocked: false, notice: '' } : { viewers })
+      },
+      onBlocked: () =>
+        whileOpen({
+          blocked: true,
+          notice: 'Alguém tentou assistir, mas a conexão direta falhou.',
+        }),
       onUnreachable: () =>
         whileOpen({
           notice: 'Sem acesso aos servidores de encontro. Verifique a internet.',
@@ -120,7 +136,7 @@ export const createSharing = ({
     resume,
     leave,
     followNetwork: (online) => {
-      if (broadcast) change({ notice: online ? '' : OFFLINE })
+      if (broadcast) change({ notice: online ? '' : OFFLINE, blocked: false })
       else if (online) resume()
     },
   }

@@ -1,5 +1,6 @@
 import './dungeon-table'
 import './scoundrel.css'
+import '../components/local-access-help'
 import {
   endingScreen,
   helpHint,
@@ -20,7 +21,7 @@ const STATUS_TEXT: Record<HostStatus, string> = {
   searching: 'Procurando a partida. Confirme que o jogador está transmitindo.',
   live: 'Ao vivo',
   'host-away': 'O jogador saiu. A partida volta sozinha se ele retornar.',
-  blocked: 'A rede bloqueou a conexão direta com o jogador. Tente outra rede.',
+  blocked: 'A conexão direta com o jogador falhou.',
   unreachable: 'Sem acesso aos servidores de encontro. Verifique a internet.',
   offline: 'Você está sem internet. A partida aparece quando a conexão voltar.',
   'newer-version':
@@ -43,6 +44,7 @@ rocket('scoundrel-mirror', {
     $$.view = WAITING
     $$.has_view = false
     $$.live = false
+    $$.blocked = false
     $$.status = STATUS_TEXT[unlessOffline('searching')]
 
     const screen = setupGameScreen({ $$, action, cleanup, host })
@@ -69,6 +71,7 @@ rocket('scoundrel-mirror', {
         },
         onStatus: (status) => {
           $$.live = status === 'live'
+          $$.blocked = status === 'blocked'
           $$.status = STATUS_TEXT[status]
         },
       })
@@ -98,6 +101,7 @@ rocket('scoundrel-mirror', {
       ${rulesSheet(html, howToPlay)}
       <div class="watch-status" data-class:live="$$live" data-class:alone="!$$has_view">
         <p role="status" data-text="$$status"></p>
+        <local-access-help data-attr:blocked="$$blocked"></local-access-help>
         <a class="button-link quiet" href="#" data-attr:hidden="$$has_view">Outros jogos</a>
       </div>
     </main>

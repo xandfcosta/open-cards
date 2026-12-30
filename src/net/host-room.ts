@@ -1,4 +1,4 @@
-import type { Room } from 'trystero'
+import type { Room, RoomError } from 'trystero'
 
 /** O Trystero anexa a identidade de quem criou a sala ao nome dela. */
 const HOST_ID = /~([0-9A-Za-z]{22})$/
@@ -44,6 +44,10 @@ export type HostStatus =
 /** Sem internet aqui, não dá para dizer que o problema está do outro lado. */
 export const unlessOffline = (status: HostStatus): HostStatus =>
   navigator.onLine ? status : 'offline'
+
+/** A conexão direta falhou, e nenhuma outra tentativa com o mesmo aparelho deu certo. */
+export const isBlocked = (room: Room, error: RoomError): boolean =>
+  error.code === 'peer-connect-failed' && !(error.peerId in room.getPeers())
 
 /** Avisa quando quem criou a sala chega, sai ou não pode ser alcançado. Devolve como parar. */
 export const followHost = (

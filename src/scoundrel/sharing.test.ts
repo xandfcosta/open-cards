@@ -95,7 +95,7 @@ describe('transmissão', () => {
     room().answer('sala~id')
     room().handlers.onViewers(3)
     await settle()
-    expect(state()).toEqual({ sharing: false, link: '', viewers: 0, notice: '' })
+    expect(state()).toMatchObject({ sharing: false, link: '', viewers: 0, notice: '' })
     sharing.resume()
     expect(rooms).toHaveLength(1)
   })
@@ -131,6 +131,19 @@ describe('transmissão', () => {
     expect(state()?.notice).toContain('continua quando')
     sharing.followNetwork(true)
     expect(state()?.notice).toBe('')
+  })
+
+  it('avisa que alguém não conseguiu assistir, até alguém conseguir', () => {
+    const { sharing, room, state } = setup()
+    sharing.start()
+    const { onViewers, onBlocked } = room().handlers
+    onViewers(2)
+    onBlocked()
+    onViewers(1)
+    expect(state()).toMatchObject({ blocked: true })
+    expect(state()?.notice).toContain('conexão direta falhou')
+    onViewers(2)
+    expect(state()).toMatchObject({ blocked: false, notice: '' })
   })
 
   it('avisa se a sala não abrir', async () => {

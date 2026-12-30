@@ -1,6 +1,6 @@
 import { joinRoom, roles } from 'trystero'
 import type { GameView } from '../scoundrel/view'
-import { followHost, type HostStatus, hostOf } from './host-room'
+import { followHost, type HostStatus, hostOf, isBlocked } from './host-room'
 import { BROADCAST_FORMAT, type Marked, mark, readMessages } from './message-format'
 
 const APP_ID = 'web-game-multiplayer-base/scoundrel'
@@ -16,6 +16,8 @@ export interface Broadcast {
 export interface BroadcastHandlers {
   onViewers(count: number): void
   onUnreachable(): void
+  /** Alguém abriu o link, mas a conexão direta com esse aparelho falhou. */
+  onBlocked(): void
 }
 
 /**
@@ -24,15 +26,16 @@ export interface BroadcastHandlers {
  */
 export const startBroadcast = (
   roomName: string,
-  { onViewers, onUnreachable }: BroadcastHandlers,
+  { onViewers, onUnreachable, onBlocked }: BroadcastHandlers,
 ): Broadcast => {
   const room = joinRoom({ appId: APP_ID, use: [roles({ selfAsAdmin: true })] }, roomName)
   const view = room.makeState<Marked<GameView>>(VIEW)
   const countViewers = () => onViewers(Object.keys(room.getUsers()).length)
   room.onUserJoin(countViewers)
   room.onUserLeave(countViewers)
-  room.onError(({ code }) => {
-    if (code === 'relay-failed') onUnreachable()
+  room.onError((error) => {
+    if (error.code === 'relay-failed') onUnreachable()
+    if (isBlocked(room, error)) onBlocked()
   })
   return {
     roomId: room.getSelf().then((self) => self.roomId),

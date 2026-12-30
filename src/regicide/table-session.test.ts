@@ -254,6 +254,22 @@ describe('sessão da mesa', () => {
     })
   })
 
+  it('avisa que alguém não conseguiu entrar, até alguém conseguir', async () => {
+    const network = createNetwork()
+    const ana = createBrowser(network, 'ana').openTab().host('Ana')
+    await opened(ana)
+    const { handlers } = [...network.rooms.values()][0] ?? {}
+    handlers?.onBlocked()
+    expect(ana.statuses.at(-1)).toBe('guest-blocked')
+    handlers?.onConnect('bia')
+    expect(ana.statuses.at(-1)).toBe('live')
+
+    handlers?.onRequest('bia', { type: 'sit', name: 'Bia' })
+    await ana.session.request({ type: 'start' })
+    handlers?.onBlocked()
+    expect(ana.statuses.at(-1)).toBe('live')
+  })
+
   it('sem internet, espera ela voltar', async () => {
     const browser = createBrowser(createNetwork(), 'ana')
     browser.setOnline(false)

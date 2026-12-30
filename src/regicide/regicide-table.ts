@@ -1,6 +1,7 @@
 import './castle-table'
 import './regicide.css'
 import '../components/copy-link'
+import '../components/local-access-help'
 import '../components/qr-code'
 import {
   deviceControls,
@@ -89,6 +90,7 @@ rocket('regicide-table', {
     $$.seats = lobbySeats([])
     $$.link = ''
     $$.status = ''
+    $$.blocked = false
     $$.notice = ''
 
     /** No modo sofá quem conduz é a TV, que não tem lugar na mesa. */
@@ -145,6 +147,7 @@ rocket('regicide-table', {
     const handlers: SessionHandlers = {
       onStatus: (status) => {
         $$.status = STATUS_TEXT[status]
+        $$.blocked = status === 'blocked' || status === 'guest-blocked'
         hostAway = status === 'host-away' || status === 'offline'
         if (status === 'failed') {
           session = null
@@ -281,6 +284,7 @@ rocket('regicide-table', {
       <section class="lobby" aria-label="Antes da partida" data-attr:hidden="$$stage === 'playing'">
         <h2>Regicide</h2>
         <p role="status" data-attr:hidden="!$$status" data-text="$$status"></p>
+        <local-access-help data-attr:blocked="$$blocked"></local-access-help>
         <p
           data-attr:hidden="$$stage !== 'closed'"
           data-text="$$closed_text"

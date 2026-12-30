@@ -38,6 +38,8 @@ abre sem internet, e dá para jogar sozinho. Mesas e transmissões continuam pre
   no lugar dele até ele voltar.
 - Quem criou a mesa consegue ver o baralho pelas ferramentas do navegador. Jogue com quem você confia.
 - Algumas redes bloqueiam a conexão direta. Não há servidor de retransmissão (TURN) para contornar isso.
+- No Android, o navegador precisa da permissão de rede local (“Dispositivos próximos”) para falar com aparelhos do mesmo
+  Wi-Fi. Quando a conexão falha, o jogo oferece pedi-la.
 
 ## Stack
 

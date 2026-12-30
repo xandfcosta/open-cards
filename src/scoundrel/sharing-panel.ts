@@ -1,4 +1,5 @@
 import '../components/copy-link'
+import '../components/local-access-help'
 import '../components/qr-code'
 import { findPart } from '../components/game-screen'
 import { menuIcon } from '../components/menu-icon'
@@ -35,6 +36,7 @@ export const setupSharing = ({
       $$.link = state.link
       $$.viewers = state.viewers
       $$.share_notice = state.notice
+      $$.share_blocked = state.blocked
     },
   })
   action('share', () => sharing.start())
@@ -75,4 +77,5 @@ export const sharingPanel = (html: TaggedLiteral) => html`
     ${qrSheet(html)}
   </section>
   <p role="status" data-show="$$share_notice" data-text="$$share_notice"></p>
+  <local-access-help data-attr:blocked="$$share_blocked"></local-access-help>
 `

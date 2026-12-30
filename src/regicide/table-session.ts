@@ -28,9 +28,11 @@ const FAREWELL_MS = 1_000
 
 /**
  * O que dizer a quem está na mesa ou tenta chegar a ela. `other-tab`: outra aba deste navegador já a
- * conduz. `failed`: a sala não abriu, e dá para tentar de novo.
+ * conduz. `failed`: a sala não abriu, e dá para tentar de novo. `guest-blocked`: alguém tentou entrar e
+ * não conseguiu se conectar a este aparelho.
  */
-export type SessionStatus = GuestStatus | 'other-tab' | 'failed' | 'invalid-link'
+export type SessionStatus =
+  GuestStatus | 'other-tab' | 'failed' | 'invalid-link' | 'guest-blocked'
 
 /** Igual para quem conduz a mesa e para os convidados: pede e recebe atualizações. */
 export interface TableSession {
@@ -167,6 +169,7 @@ export const createTables = ({
     let room: HostedRoom | null = null
     let table: Table | null = null
     let absences: Absences | null = null
+    let guestBlocked = false
 
     const tell = (status: SessionStatus) => {
       if (!left) onStatus(status)
@@ -222,10 +225,21 @@ export const createTables = ({
       const opened = await openRoom(roomName, {
         onRequest: (userId, message) =>
           table?.receive(userId, message) ?? { ok: false, reason: 'not-started' },
-        onConnect: (userId) => (table ? table.connect(userId) : early.add(userId)),
+        onConnect: (userId) => {
+          if (guestBlocked) tell('live')
+          guestBlocked = false
+          if (table) table.connect(userId)
+          else early.add(userId)
+        },
         onDisconnect: (userId) =>
           table ? table.disconnect(userId) : early.delete(userId),
         onUnreachable: () => tell(isOnline() ? 'unreachable' : 'offline'),
+        onBlocked: () => {
+          // Durante a partida o aviso cobriria a mesa de quem já joga.
+          if (table?.started) return
+          guestBlocked = true
+          tell('guest-blocked')
+        },
         onNetwork: (online) => tell(online ? 'live' : 'offline'),
       })
       room = opened

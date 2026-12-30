@@ -143,7 +143,8 @@ export const STATUS_TEXT: Record<SessionStatus, string> = {
   searching: 'Procurando a mesa. Confirme que quem a criou está com ela aberta.',
   live: '',
   'host-away': 'Quem criou a mesa saiu. A partida continua quando a pessoa voltar.',
-  blocked: 'A rede bloqueou a conexão direta com a mesa. Tente outra rede.',
+  blocked: 'A conexão direta com a mesa falhou.',
+  'guest-blocked': 'Alguém tentou entrar, mas a conexão direta falhou.',
   unreachable: 'Sem acesso aos servidores de encontro. Verifique a internet.',
   offline:
     'Você está sem internet. A mesa abre sozinha quando a conexão voltar. Enquanto isso, dá para jogar sozinho.',

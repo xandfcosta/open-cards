@@ -11,6 +11,24 @@ export interface Connection {
   readonly ms: number
 }
 
+/** A última medida de cada jogador, pelo nome. */
+export type Connections = ReadonlyMap<string, Connection>
+
+const PATHS: readonly unknown[] = ['local', 'internet', 'unknown'] satisfies Path[]
+
+/** Lê as medidas que chegaram pela rede, e deixa de fora o que não der para mostrar. */
+export const readConnections = (received: unknown): Connections => {
+  const connections = new Map<string, Connection>()
+  if (!Array.isArray(received)) return connections
+  for (const entry of received) {
+    const [name, measure] = Array.isArray(entry) ? entry : []
+    const { path, ms } = Object(measure)
+    if (typeof name === 'string' && typeof ms === 'number' && PATHS.includes(path))
+      connections.set(name, { path, ms })
+  }
+  return connections
+}
+
 /** O outro lado da conexão. O navegador esconde o endereço de quem não liberou a câmera. */
 export interface Side {
   readonly type: string

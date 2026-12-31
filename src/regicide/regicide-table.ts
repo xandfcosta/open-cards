@@ -17,7 +17,7 @@ import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { stayAwake } from '../effects/stay-awake'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
-import type { Connection } from '../net/connection'
+import type { Connections } from '../net/connection'
 import { canConnect, whenOnline } from '../net/host-room'
 import { linkTo } from '../net/room-link'
 import { rocket } from '../vendor/datastar-rocket.js'
@@ -75,7 +75,7 @@ rocket('regicide-table', {
     let awake = false
     /** Só um convidado perde de vista quem conduz a mesa. */
     let hostAway = false
-    const connections = new Map<string, Connection>()
+    let connections: Connections = new Map()
 
     $$.view = WAITING
     $$.hosting = hosting
@@ -96,17 +96,16 @@ rocket('regicide-table', {
     $$.blocked = false
     $$.notice = ''
 
-    /** No modo sofá quem conduz é a TV, que não tem lugar na mesa. */
-    const present = (seated: readonly TablePlayer[]) =>
-      hostAway && !$$.couch ? withoutHost(seated, $$.leader) : seated
-
     const drawPeople = () => {
       const { lobby, match, players } = table
+      // Fora do modo sofá, quem lidera é sempre quem conduz a mesa.
+      const hostName = $$.couch ? '' : $$.leader
+      const links = { connections, hostName }
+      const present = (seated: readonly TablePlayer[]) =>
+        hostAway ? withoutHost(seated, hostName) : seated
       if (lobby)
-        $$.seats = lobbySeats(
-          lobbyPlayers(present(lobby.players), lobby.seat, connections),
-        )
-      if (match) $$.players = matchPlayers(present(players), match.state, connections)
+        $$.seats = lobbySeats(lobbyPlayers(present(lobby.players), lobby.seat, links))
+      if (match) $$.players = matchPlayers(present(players), match.state, links)
     }
 
     const draw = () => {
@@ -155,22 +154,15 @@ rocket('regicide-table', {
         $$.status = STATUS_TEXT[status]
         $$.blocked = status === 'blocked' || status === 'guest-blocked'
         hostAway = status === 'host-away' || status === 'offline'
-        if (hostAway) connections.clear()
+        if (hostAway) connections = new Map()
         if (status === 'failed') {
           session = null
           $$.needs_name = true
         }
         drawPeople()
       },
-      onConnection: (player, connection) => {
-        const { lobby, match, players } = table
-        // O convidado mede a própria ligação, e ela aparece no card dele.
-        const own = lobby
-          ? lobby.players[lobby.seat]
-          : players[match?.state.seat ?? NOBODY]
-        const name = player ?? own?.name
-        if (!name) return
-        connections.set(name, connection)
+      onConnections: (measured) => {
+        connections = measured
         drawPeople()
       },
       onUpdate: (update: TableUpdate) => {

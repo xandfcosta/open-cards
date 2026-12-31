@@ -1,5 +1,5 @@
 import { joinRoom, type Room, roles } from 'trystero'
-import { type Connection, pathOf } from './connection'
+import { type Connection, type Connections, pathOf, readConnections } from './connection'
 import {
   followHost,
   followNetwork,
@@ -14,6 +14,8 @@ import { listenPulse, type PulseSetup } from './pulse'
 const APP_ID = 'web-game-multiplayer-base/table'
 const UPDATE = 'update'
 const REQUEST = 'request'
+/** Fora da atualização: vai a cada poucos segundos, e a partida inteira iria junto. */
+const CONNECTIONS = 'connections'
 /** Um pedido é um comando curto; o resto é abuso. */
 const MAX_REQUEST_BYTES = 4096
 const REQUEST_TIMEOUT_MS = 10_000
@@ -37,7 +39,7 @@ const attend = (
     onConnection,
     ...pulse
   }: Pick<PulseSetup, 'onSilent' | 'onBack'> & {
-    onConnection(userId: string, connection: Connection): void
+    onConnection?(userId: string, connection: Connection): void
   },
   stopFollowing: () => void,
 ) => {
@@ -49,6 +51,7 @@ const attend = (
       ),
     ping: room.ping,
     onAnswer: async (userId, peerId, ms) => {
+      if (!onConnection) return
       const peer = room.getPeers()[peerId]
       onConnection(userId, { path: await pathOf(peer?.connection ?? null), ms })
     },
@@ -73,6 +76,8 @@ export interface HostedRoom {
   readonly hostId: string
   /** Envia só a este usuário. Termina quando a mensagem saiu, ou falhou. */
   send(userId: string, update: object): Promise<void>
+  /** Conta só a este usuário como está a ligação de cada jogador. */
+  sendConnections(userId: string, connections: Connections): void
   /** Termina quando a sala fecha, e só então dá para reabri-la. */
   leave(): Promise<void>
 }
@@ -98,6 +103,7 @@ export const openTableRoom = async (
   const room = joinRoom({ appId: APP_ID, use: [roles({ selfAsAdmin: true })] }, roomName)
   const updates = room.makeAction<string>(UPDATE)
   const requests = room.makeAction<string, string>(REQUEST, { kind: 'request' })
+  const measures = room.makeAction<string>(CONNECTIONS)
   const { roomId, userId: hostId } = await room.getSelf()
 
   requests.onReceive(({ byteLength }) => byteLength <= MAX_REQUEST_BYTES)
@@ -131,6 +137,11 @@ export const openTableRoom = async (
         .send(JSON.stringify(mark(update, TABLE_FORMAT)), { target: userId })
         .catch((error) => console.error('Falha ao enviar a atualização', error))
     },
+    sendConnections: (userId, connections) => {
+      measures
+        .send(JSON.stringify([...connections]), { target: userId })
+        .catch((error) => console.error('Falha ao enviar as medidas', error))
+    },
   }
 }
 
@@ -140,8 +151,8 @@ export type GuestStatus = HostStatus | 'own-table'
 export interface GuestHandlers {
   onUpdate(update: unknown): void
   onStatus(status: GuestStatus): void
-  /** A cada poucos segundos, enquanto quem conduz a mesa responde. */
-  onConnection(connection: Connection): void
+  /** A cada poucos segundos: a ligação de cada jogador com quem conduz a mesa. */
+  onConnections(connections: Connections): void
 }
 
 export interface JoinedRoom {
@@ -153,7 +164,7 @@ export interface JoinedRoom {
 /** Entra na sala de outra pessoa. Lança erro se o link for inválido. */
 export const joinTableRoom = (
   roomId: string,
-  { onUpdate, onStatus: report, onConnection }: GuestHandlers,
+  { onUpdate, onStatus: report, onConnections }: GuestHandlers,
 ): JoinedRoom => {
   const { receive, onStatus } = readMessages({
     format: TABLE_FORMAT,
@@ -169,15 +180,15 @@ export const joinTableRoom = (
   updates.onMessage((text, { userId }) => {
     if (userId === hostId) receive(parse(text))
   })
+  room.makeAction<string>(CONNECTIONS).onMessage((text, { userId }) => {
+    if (userId === hostId) onConnections(readConnections(parse(text)))
+  })
   const pulse = {
     onSilent: (userId: string) => {
       if (userId === hostId) onStatus(unlessOffline('host-away'))
     },
     onBack: (userId: string) => {
       if (userId === hostId) onStatus('live')
-    },
-    onConnection: (userId: string, connection: Connection) => {
-      if (userId === hostId) onConnection(connection)
     },
   }
   const leave = attend(room, pulse, followHost(room, hostId, onStatus))

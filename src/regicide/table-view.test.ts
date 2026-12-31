@@ -45,6 +45,26 @@ describe('ligação de cada jogador', () => {
     expect(lobbyPlayers(players, 0)[1]?.note).toBe('Caiu')
   })
 
+  it('diz o caminho e o tempo só de quem está conectado', () => {
+    const measured = new Map([
+      ['Ana', { path: 'local', ms: 0.4 }],
+      ['Bia', { path: 'internet', ms: 48.6 }],
+    ] as const)
+    const [ana, bia] = lobbyPlayers(players, 0, measured)
+    expect(ana).toMatchObject({
+      pathName: 'Wi-Fi',
+      ping: '1 ms',
+      linkText: 'Conectado por Wi-Fi, 1 ms',
+    })
+    expect(bia).toMatchObject({ pathName: '', ping: '', linkText: 'Sem conexão' })
+    expect(lobbySeats([])[0]).toMatchObject({ pathName: '', ping: '' })
+  })
+
+  it('sem saber o caminho, diz só o tempo', () => {
+    const measured = new Map([['Ana', { path: 'unknown', ms: 30 }]] as const)
+    expect(lobbyPlayers(players, 0, measured)[0]?.linkText).toBe('Conectado, 30 ms')
+  })
+
   it('quem perde de vista a mesa não vê mais quem a conduz como conectado', () => {
     expect(links(withoutHost(players, 'Ana'))[0]).toBe('away')
   })

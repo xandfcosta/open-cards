@@ -1,4 +1,5 @@
 import { joinRoom, type Room, roles } from 'trystero'
+import { type Connection, pathOf } from './connection'
 import {
   followHost,
   followNetwork,
@@ -32,7 +33,12 @@ const parse = (text: unknown): unknown => {
  */
 const attend = (
   room: Room,
-  pulse: Omit<PulseSetup, 'users' | 'ping'>,
+  {
+    onConnection,
+    ...pulse
+  }: Pick<PulseSetup, 'onSilent' | 'onBack'> & {
+    onConnection(userId: string, connection: Connection): void
+  },
   stopFollowing: () => void,
 ) => {
   const stopPulse = listenPulse({
@@ -42,6 +48,10 @@ const attend = (
         Object.entries(room.getUsers()).map(([userId, { peerIds }]) => [userId, peerIds]),
       ),
     ping: room.ping,
+    onAnswer: async (userId, peerId, ms) => {
+      const peer = room.getPeers()[peerId]
+      onConnection(userId, { path: await pathOf(peer?.connection ?? null), ms })
+    },
   })
   const leave = async () => {
     stopPulse()
@@ -72,6 +82,8 @@ export interface HostHandlers {
   onRequest(userId: string, message: unknown): unknown
   onConnect(userId: string): void
   onDisconnect(userId: string): void
+  /** A cada poucos segundos, para cada pessoa que responde. */
+  onConnection(userId: string, connection: Connection): void
   onUnreachable(): void
   /** Alguém achou a sala, mas a conexão direta com esse aparelho falhou. */
   onBlocked(): void
@@ -101,7 +113,11 @@ export const openTableRoom = async (
   })
   const leave = attend(
     room,
-    { onSilent: handlers.onDisconnect, onBack: handlers.onConnect },
+    {
+      onSilent: handlers.onDisconnect,
+      onBack: handlers.onConnect,
+      onConnection: handlers.onConnection,
+    },
     followNetwork(handlers.onNetwork),
   )
   return {
@@ -124,6 +140,8 @@ export type GuestStatus = HostStatus | 'own-table'
 export interface GuestHandlers {
   onUpdate(update: unknown): void
   onStatus(status: GuestStatus): void
+  /** A cada poucos segundos, enquanto quem conduz a mesa responde. */
+  onConnection(connection: Connection): void
 }
 
 export interface JoinedRoom {
@@ -135,7 +153,7 @@ export interface JoinedRoom {
 /** Entra na sala de outra pessoa. Lança erro se o link for inválido. */
 export const joinTableRoom = (
   roomId: string,
-  { onUpdate, onStatus: report }: GuestHandlers,
+  { onUpdate, onStatus: report, onConnection }: GuestHandlers,
 ): JoinedRoom => {
   const { receive, onStatus } = readMessages({
     format: TABLE_FORMAT,
@@ -157,6 +175,9 @@ export const joinTableRoom = (
     },
     onBack: (userId: string) => {
       if (userId === hostId) onStatus('live')
+    },
+    onConnection: (userId: string, connection: Connection) => {
+      if (userId === hostId) onConnection(connection)
     },
   }
   const leave = attend(room, pulse, followHost(room, hostId, onStatus))

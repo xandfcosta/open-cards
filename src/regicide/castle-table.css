@@ -104,9 +104,25 @@ castle-table .players b {
   font: inherit;
 }
 
+castle-table .facts {
+  display: flex;
+  gap: 0.1rem 0.6rem;
+  align-items: center;
+}
+
+castle-table .ping {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+/* Na mesa só cabe o desenho. Os nomes aparecem na antessala e na TV. */
+castle-table .path-name {
+  display: none;
+}
+
 /* No celular só cabe um dos dois: o que houver de errado importa mais que a quantidade. */
 castle-table .players .note:empty,
-castle-table .players .note:not(:empty) ~ .count {
+castle-table .players .note:not(:empty) ~ .facts {
   display: none;
 }
 
@@ -120,7 +136,7 @@ castle-table .players .choosing {
 }
 
 /* Quem revê uma partida não está ligado a ninguém. */
-.review castle-table .link {
+.review castle-table :is(.link, .ping) {
   display: none;
 }
 
@@ -271,6 +287,19 @@ castle-table table-card.chosen .front::after {
   opacity: 1;
 }
 
+/* Em pé, com três ou quatro na mesa, os dois não cabem lado a lado. */
+@media (max-aspect-ratio: 1) {
+  :not(.review) > castle-table .players:has(> :nth-of-type(3)) button {
+    align-content: start;
+    min-height: 4rem;
+  }
+
+  castle-table .players:has(> :nth-of-type(3)) .facts {
+    flex-direction: column;
+    align-items: start;
+  }
+}
+
 @media (max-height: 740px) {
   castle-table .board {
     grid-template-rows: 2.5rem auto minmax(0, 1fr) 2.9rem 3.2rem 2.9rem 6.8rem 2.9rem;
@@ -380,6 +409,11 @@ castle-table table-card.chosen .front::after {
     font-size: 1.8rem;
   }
 
+  /* Com quatro na mesa só cabem duas linhas curtas em cada card. */
+  castle-table .players:has(> :nth-of-type(4)) .ping {
+    display: none;
+  }
+
   castle-table .orders :is(.primary, .quiet) {
     min-height: 2.6rem;
   }
@@ -473,7 +507,20 @@ castle-table[screen="tv"] :is(.hand, .orders) {
       sans-serif;
   }
 
-  castle-table[screen="tv"] .players .note:not(:empty) ~ .count {
+  castle-table[screen="tv"] .players .facts {
+    gap: 1.2rem;
+  }
+
+  castle-table[screen="tv"] .players .note:not(:empty) ~ .facts {
+    display: flex;
+  }
+
+  castle-table[screen="tv"] .players .ping {
+    order: -1;
+    font-size: 1rem;
+  }
+
+  castle-table[screen="tv"] .path-name {
     display: block;
   }
 

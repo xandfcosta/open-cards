@@ -17,12 +17,14 @@ import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { stayAwake } from '../effects/stay-awake'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
+import type { Connection } from '../net/connection'
 import { canConnect, whenOnline } from '../net/host-room'
 import { linkTo } from '../net/room-link'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { tables } from './browser-tables'
 import type { Command } from './engine'
 import { howToPlay } from './how-to-play'
+import { pingMark } from './ping-mark'
 import { NOBODY } from './seat'
 import { commandFor } from './selection'
 import type { TablePlayer, TableRequest, TableUpdate } from './table'
@@ -73,6 +75,7 @@ rocket('regicide-table', {
     let awake = false
     /** Só um convidado perde de vista quem conduz a mesa. */
     let hostAway = false
+    const connections = new Map<string, Connection>()
 
     $$.view = WAITING
     $$.hosting = hosting
@@ -99,8 +102,11 @@ rocket('regicide-table', {
 
     const drawPeople = () => {
       const { lobby, match, players } = table
-      if (lobby) $$.seats = lobbySeats(lobbyPlayers(present(lobby.players), lobby.seat))
-      if (match) $$.players = matchPlayers(present(players), match.state)
+      if (lobby)
+        $$.seats = lobbySeats(
+          lobbyPlayers(present(lobby.players), lobby.seat, connections),
+        )
+      if (match) $$.players = matchPlayers(present(players), match.state, connections)
     }
 
     const draw = () => {
@@ -149,10 +155,22 @@ rocket('regicide-table', {
         $$.status = STATUS_TEXT[status]
         $$.blocked = status === 'blocked' || status === 'guest-blocked'
         hostAway = status === 'host-away' || status === 'offline'
+        if (hostAway) connections.clear()
         if (status === 'failed') {
           session = null
           $$.needs_name = true
         }
+        drawPeople()
+      },
+      onConnection: (player, connection) => {
+        const { lobby, match, players } = table
+        // O convidado mede a própria ligação, e ela aparece no card dele.
+        const own = lobby
+          ? lobby.players[lobby.seat]
+          : players[match?.state.seat ?? NOBODY]
+        const name = player ?? own?.name
+        if (!name) return
+        connections.set(name, connection)
         drawPeople()
       },
       onUpdate: (update: TableUpdate) => {
@@ -321,7 +339,8 @@ rocket('regicide-table', {
                 <i class="link" role="img" data-attr:data-link="seat.link" data-attr:aria-label="seat.linkText"></i>
                 <b data-text="seat.name || 'Livre'"></b>
               </strong>
-              <span data-text="seat.note"></span>
+              <span class="note" data-text="seat.note"></span>
+              ${pingMark(html, 'seat')}
             </li>
           </template>
         </ul>

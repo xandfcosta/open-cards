@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { seededRandom } from '../cards'
 import type { PastMatch } from '../match-archive'
+import type { Connection } from '../net/connection'
 import type { GuestHandlers, HostHandlers } from '../net/table-room'
 import type { TableUpdate } from './table'
 import { createTables, type SessionStatus, type TableSession } from './table-session'
@@ -101,11 +102,15 @@ const createBrowser = (network: Network, userId: string) => {
       const updates: TableUpdate[] = []
       const statuses: SessionStatus[] = []
       const links: string[] = []
+      const pings: string[] = []
       return {
         updates,
         statuses,
         links,
+        pings,
         handlers: {
+          onConnection: (player: string | null, { path, ms }: Connection) =>
+            void pings.push(`${player}: ${path}, ${ms} ms`),
           onUpdate: (update: TableUpdate) => void updates.push(update),
           onStatus: (status: SessionStatus) => void statuses.push(status),
           onOpen: (roomId: string) => void links.push(roomId),
@@ -177,6 +182,22 @@ describe('sessão da mesa', () => {
     expect(hers.match.state.hand).not.toEqual(his.match.state.hand)
     expect(bia.updates.some((update) => 'journal' in update)).toBe(false)
     expect(browser.kept.at(-1)?.seat).toBe(hers.match.state.seat)
+  })
+
+  it('a medida da ligação diz de que jogador é', async () => {
+    const { network, ana, bia, roomId } = await twoPlayers()
+    const room = network.rooms.get(roomId)
+    room?.handlers.onConnection('bia', { path: 'local', ms: 12 })
+    // Quem abriu o link e ainda não se sentou não tem card.
+    room?.handlers.onConnection('caio', { path: 'local', ms: 9 })
+    room?.guests.get('bia')?.onConnection({ path: 'local', ms: 14 })
+    expect(ana.pings).toEqual(['Bia: local, 12 ms'])
+    expect(bia.pings).toEqual(['null: local, 14 ms'])
+
+    bia.session.leave()
+    ana.session.leave()
+    room?.handlers.onConnection('bia', { path: 'local', ms: 12 })
+    expect(ana.pings).toHaveLength(1)
   })
 
   it('recarregar continua a mesma partida, na mesma sala', async () => {

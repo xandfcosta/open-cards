@@ -1,3 +1,4 @@
+import type { Connection, Path } from '../net/connection'
 import { MAX_PLAYERS, type Phase } from './engine'
 import { NOBODY, type SeatState } from './seat'
 import type { Leadership, TablePlayer, TableRejection, TableUpdate } from './table'
@@ -35,7 +36,37 @@ const LINK_TEXT: Record<Link, string> = {
 /** Com quatro na mesa, cabem poucas letras no celular. */
 const LINK_NOTE: Record<Link, string> = { online: '', away: 'Caiu', bot: 'Bot' }
 
-export interface PlayerView {
+/** O que se diz do caminho. Uma rede local quase sempre é o Wi-Fi da casa. */
+const PATH_NAME: Record<Path, string> = {
+  local: 'Wi-Fi',
+  internet: 'Internet',
+  unknown: '',
+}
+
+/** A última medida de cada jogador, pelo nome. */
+export type Connections = ReadonlyMap<string, Connection>
+
+/** A ligação medida de um jogador. Tudo vazio quando não há medida. */
+export interface PingView {
+  readonly path: Path
+  readonly pathName: string
+  readonly ping: string
+}
+
+const NO_PING: PingView = { path: 'unknown', pathName: '', ping: '' }
+
+const pingOf = (connection: Connection | undefined): PingView => {
+  if (!connection) return NO_PING
+  const { path, ms } = connection
+  return { path, pathName: PATH_NAME[path], ping: `${Math.max(1, Math.round(ms))} ms` }
+}
+
+const linkTextOf = (link: Link, { pathName, ping }: PingView): string => {
+  const by = pathName && ` por ${pathName}`
+  return `${LINK_TEXT[link]}${by}${ping && `, ${ping}`}`
+}
+
+export interface PlayerView extends PingView {
   readonly seat: number
   readonly name: string
   readonly cards: string
@@ -49,17 +80,21 @@ export interface PlayerView {
 export const lobbyPlayers = (
   players: readonly TablePlayer[],
   seat: number,
+  connections: Connections = new Map(),
 ): PlayerView[] =>
   players.map((player, index) => {
     const link = linkOf(player)
+    // A medida de quem caiu é de antes da queda.
+    const ping = link === 'online' ? pingOf(connections.get(player.name)) : NO_PING
     return {
       seat: index,
       name: index === seat ? `${player.name} (você)` : player.name,
       cards: '',
       link,
-      linkText: LINK_TEXT[link],
+      linkText: linkTextOf(link, ping),
       note: LINK_NOTE[link],
       current: false,
+      ...ping,
     }
   })
 
@@ -72,7 +107,7 @@ export const withoutHost = (
     player.name === hostName ? { ...player, online: false } : player,
   )
 
-export interface SeatView {
+export interface SeatView extends PingView {
   /** Vazio quando o lugar está livre. */
   readonly name: string
   readonly note: string
@@ -87,13 +122,17 @@ export const lobbySeats = (players: readonly PlayerView[]): SeatView[] =>
     note: players[seat]?.note ?? '',
     link: players[seat]?.link ?? 'free',
     linkText: players[seat]?.linkText ?? '',
+    path: players[seat]?.path ?? NO_PING.path,
+    pathName: players[seat]?.pathName ?? '',
+    ping: players[seat]?.ping ?? '',
   }))
 
 export const matchPlayers = (
   players: readonly TablePlayer[],
   { seat, status, current, players: seats }: SeatState,
+  connections?: Connections,
 ): PlayerView[] =>
-  lobbyPlayers(players, seat).map((player) => {
+  lobbyPlayers(players, seat, connections).map((player) => {
     const isCurrent = status === 'playing' && player.seat === current
     return {
       ...player,

@@ -10,6 +10,7 @@ import { setupDrag } from '../effects/drag'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { BACK } from './art'
 import { explainCard } from './card-help'
+import { pingMark } from './ping-mark'
 import { createCastleStage } from './stage'
 import type { PlayerView } from './table-view'
 import type { GameView } from './view'
@@ -175,7 +176,10 @@ rocket('castle-table', {
               <b data-text="player.name"></b>
             </strong>
             <span class="note" data-text="$$choosing_next ? 'Escolher' : player.note"></span>
-            <span class="count" data-text="player.cards"></span>
+            <span class="facts">
+              <span class="count" data-text="player.cards"></span>
+              ${pingMark(html, 'player')}
+            </span>
           </button>
         </template>
       </div>

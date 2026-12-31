@@ -6,8 +6,10 @@ const SILENCE_MS = 5_000
 export interface PulseSetup {
   /** As abas de cada usuário que a conexão ainda diz estarem aqui. */
   users(): Readonly<Record<string, readonly string[]>>
-  /** Termina quando a aba responde, e rejeita se ela sair. */
-  ping(peerId: string): Promise<unknown>
+  /** Diz em quantos milissegundos a aba respondeu, e rejeita se ela sair. */
+  ping(peerId: string): Promise<number>
+  /** A aba que respondeu primeiro. */
+  onAnswer(userId: string, peerId: string, ms: number): void
   onSilent(userId: string): void
   onBack(userId: string): void
 }
@@ -19,6 +21,7 @@ export interface PulseSetup {
 export const listenPulse = ({
   users,
   ping,
+  onAnswer,
   onSilent,
   onBack,
 }: PulseSetup): (() => void) => {
@@ -35,8 +38,12 @@ export const listenPulse = ({
     }, SILENCE_MS)
     asked.set(userId, giveUp)
     try {
-      await Promise.any(peerIds.map(ping))
-      if (!stopped && silent.delete(userId)) onBack(userId)
+      const first = await Promise.any(
+        peerIds.map(async (peerId) => ({ peerId, ms: await ping(peerId) })),
+      )
+      if (stopped) return
+      if (silent.delete(userId)) onBack(userId)
+      onAnswer(userId, first.peerId, first.ms)
     } catch {
       // Todas as abas saíram ou demoraram demais: a próxima batida pergunta às que houver.
     } finally {

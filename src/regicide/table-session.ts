@@ -2,6 +2,7 @@ import type { Random } from '../cards'
 import { inspectMatch } from '../inspection'
 import type { Journal, Reply } from '../journal'
 import type { PastMatch } from '../match-archive'
+import type { Connection } from '../net/connection'
 import type {
   GuestStatus,
   HostedRoom,
@@ -49,6 +50,11 @@ export interface HostedSession extends TableSession {
 export interface SessionHandlers {
   onUpdate(update: TableUpdate): void
   onStatus(status: SessionStatus): void
+  /**
+   * A ligação de um jogador com quem conduz a mesa, medida de novo a cada poucos segundos. Um convidado
+   * só mede a própria, e `player` vem `null`.
+   */
+  onConnection(player: string | null, connection: Connection): void
 }
 
 export interface HostedHandlers extends SessionHandlers {
@@ -162,7 +168,7 @@ export const createTables = ({
 
   const host = (
     name: string | null,
-    { onUpdate, onStatus, onOpen }: HostedHandlers,
+    { onUpdate, onStatus, onConnection, onOpen }: HostedHandlers,
   ): HostedSession => {
     let left = false
     let release: (() => Promise<void>) | null = null
@@ -233,6 +239,10 @@ export const createTables = ({
         },
         onDisconnect: (userId) =>
           table ? table.disconnect(userId) : early.delete(userId),
+        onConnection: (userId, connection) => {
+          const seat = table?.seats.find((each) => each.userId === userId)
+          if (seat && !left) onConnection(seat.name, connection)
+        },
         onUnreachable: () => tell(isOnline() ? 'unreachable' : 'offline'),
         onBlocked: () => {
           // Durante a partida o aviso cobriria a mesa de quem já joga.
@@ -299,7 +309,7 @@ export const createTables = ({
 
   const join = (
     roomId: string,
-    { onUpdate, onStatus }: SessionHandlers,
+    { onUpdate, onStatus, onConnection }: SessionHandlers,
   ): TableSession => {
     let left = false
     let room: ReturnType<typeof joinRoom> | null = null
@@ -329,6 +339,9 @@ export const createTables = ({
           if (update.stage === 'closed' && update.ended) leave()
         },
         onStatus: tell,
+        onConnection: (connection) => {
+          if (!left) onConnection(null, connection)
+        },
       })
       // A resposta pode vir antes de a sala estar à mão, e dizer que a mesa acabou.
       if (left) leave()

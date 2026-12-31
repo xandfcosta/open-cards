@@ -36,9 +36,9 @@ const LINK_TEXT: Record<Link, string> = {
 /** Com quatro na mesa, cabem poucas letras no celular. */
 const LINK_NOTE: Record<Link, string> = { online: '', away: 'Caiu', bot: 'Bot' }
 
-/** O que se diz do caminho. Uma rede local quase sempre é o Wi-Fi da casa. */
+/** O que se diz do caminho. Não dá para saber se a rede local é Wi-Fi ou cabo. */
 const PATH_NAME: Record<Path, string> = {
-  local: 'Wi-Fi',
+  local: 'LAN',
   internet: 'Internet',
   unknown: '',
 }

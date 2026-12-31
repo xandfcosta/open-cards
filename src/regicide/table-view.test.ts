@@ -55,9 +55,9 @@ describe('ligação de cada jogador', () => {
       hostName: '',
     })
     expect(ana).toMatchObject({
-      pathName: 'Wi-Fi',
+      pathName: 'LAN',
       ping: '1 ms',
-      linkText: 'Conectado por Wi-Fi, 1 ms',
+      linkText: 'Conectado por LAN, 1 ms',
     })
     expect(bia).toMatchObject({ pathName: '', ping: '', linkText: 'Sem conexão' })
     expect(lobbySeats([])[0]).toMatchObject({ pathName: '', ping: '' })

@@ -37,16 +37,19 @@ it('o card de cada jogador mostra se ele está conectado, por onde e em quanto t
   await sit(guest, 'Bia')
   await host.locator('.lobby', { hasText: 'Bia' }).waitFor(MEETING)
   await expect.poll(() => host.locator('.seats [data-link=online]').count()).toBe(2)
-  // Cada um mede a ligação com a mesa: o convidado vê a dele, e quem a conduz vê a de todos.
-  for (const page of [host, guest])
-    await expect
-      .poll(() => page.locator('.seats li', { hasText: 'Bia' }).textContent())
-      .toMatch(/Wi-Fi\s*\d+ ms/)
+  // Todos veem o mesmo: a ligação de cada convidado, e quem é o anfitrião.
+  for (const page of [host, guest]) {
+    const cardOf = (name: string) =>
+      page.locator('.seats li', { hasText: name }).textContent()
+    await expect.poll(() => cardOf('Bia')).toMatch(/Wi-Fi\s*\d+ ms/)
+    expect(await cardOf('Ana')).toMatch(/Anfitrião/)
+  }
   await host.click('.lobby .actions .primary')
   await Promise.all([host, guest].map(inMatch))
   await expect.poll(() => linkOf(host, 'Bia')).toBe('online')
   await expect.poll(() => linkTextOf(host, 'Bia')).toMatch(BY_WIFI)
   await expect.poll(() => linkTextOf(guest, 'Você')).toMatch(BY_WIFI)
+  expect(await linkTextOf(guest, 'Ana')).toBe('Conectado, anfitrião')
 
   const wakeGuest = await sleep(guest)
   await expect.poll(() => linkOf(host, 'Bia')).toBe('away')

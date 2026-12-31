@@ -2,7 +2,7 @@ import type { Random } from '../cards'
 import { inspectMatch } from '../inspection'
 import type { Journal, Reply } from '../journal'
 import type { PastMatch } from '../match-archive'
-import type { Connection } from '../net/connection'
+import type { Connection, Connections } from '../net/connection'
 import type {
   GuestStatus,
   HostedRoom,
@@ -50,11 +50,8 @@ export interface HostedSession extends TableSession {
 export interface SessionHandlers {
   onUpdate(update: TableUpdate): void
   onStatus(status: SessionStatus): void
-  /**
-   * A ligação de um jogador com quem conduz a mesa, medida de novo a cada poucos segundos. Um convidado
-   * só mede a própria, e `player` vem `null`.
-   */
-  onConnection(player: string | null, connection: Connection): void
+  /** A ligação de cada jogador com quem conduz a mesa, medida de novo a cada poucos segundos. */
+  onConnections(connections: Connections): void
 }
 
 export interface HostedHandlers extends SessionHandlers {
@@ -168,7 +165,7 @@ export const createTables = ({
 
   const host = (
     name: string | null,
-    { onUpdate, onStatus, onConnection, onOpen }: HostedHandlers,
+    { onUpdate, onStatus, onConnections, onOpen }: HostedHandlers,
   ): HostedSession => {
     let left = false
     let release: (() => Promise<void>) | null = null
@@ -176,6 +173,7 @@ export const createTables = ({
     let table: Table | null = null
     let absences: Absences | null = null
     let guestBlocked = false
+    const connections = new Map<string, Connection>()
 
     const tell = (status: SessionStatus) => {
       if (!left) onStatus(status)
@@ -241,7 +239,11 @@ export const createTables = ({
           table ? table.disconnect(userId) : early.delete(userId),
         onConnection: (userId, connection) => {
           const seat = table?.seats.find((each) => each.userId === userId)
-          if (seat && !left) onConnection(seat.name, connection)
+          if (!seat || left) return
+          connections.set(seat.name, connection)
+          onConnections(connections)
+          // Quem acaba de responder recebe as medidas de todos: uma mensagem por pessoa a cada batida.
+          room?.sendConnections(userId, connections)
         },
         onUnreachable: () => tell(isOnline() ? 'unreachable' : 'offline'),
         onBlocked: () => {
@@ -309,7 +311,7 @@ export const createTables = ({
 
   const join = (
     roomId: string,
-    { onUpdate, onStatus, onConnection }: SessionHandlers,
+    { onUpdate, onStatus, onConnections }: SessionHandlers,
   ): TableSession => {
     let left = false
     let room: ReturnType<typeof joinRoom> | null = null
@@ -339,8 +341,8 @@ export const createTables = ({
           if (update.stage === 'closed' && update.ended) leave()
         },
         onStatus: tell,
-        onConnection: (connection) => {
-          if (!left) onConnection(null, connection)
+        onConnections: (connections) => {
+          if (!left) onConnections(connections)
         },
       })
       // A resposta pode vir antes de a sala estar à mão, e dizer que a mesa acabou.

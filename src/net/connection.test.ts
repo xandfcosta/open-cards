@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pathIn, pathTo } from './connection'
+import { pathIn, pathTo, readConnections } from './connection'
 
 const host = (address = '') => ({ type: 'host', address })
 const seenOutside = (address = '') => ({ type: 'srflx', address })
@@ -65,5 +65,23 @@ describe('caminho da conexão', () => {
     expect(pathIn([...pairs, ...sides, transport])).toBe('internet')
     const marked = pairs.map((pair) => ({ ...pair, selected: pair.id === 'par-2' }))
     expect(pathIn([...marked, ...sides])).toBe('internet')
+  })
+})
+
+describe('medidas que chegam pela rede', () => {
+  it('lê o que quem conduz a mesa enviou', () => {
+    const sent = new Map([['Bia', { path: 'local', ms: 12 }]])
+    expect(readConnections(JSON.parse(JSON.stringify([...sent])))).toEqual(sent)
+  })
+
+  it('deixa de fora o que não dá para mostrar, sem perder o resto', () => {
+    const good = ['Bia', { path: 'local', ms: 12 }]
+    const bad = [null, 'Ana', ['Ana'], ['Ana', null], [1, good[1]]]
+    const odd = [
+      ['Ana', { path: 'satélite', ms: 3 }],
+      ['Ana', { path: 'local', ms: '3' }],
+    ]
+    expect([...readConnections([...bad, ...odd, good])]).toEqual([good])
+    expect(readConnections(undefined).size).toBe(0)
   })
 })

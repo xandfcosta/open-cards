@@ -13,8 +13,8 @@ it('encerrar a mesa no meio da partida avisa os convidados, e o link deixa de va
   await Promise.all([host, guest].map(inMatch))
 
   await host.click('castle-table .menu-button')
-  await host.click('dialog.menu >> text=Encerrar mesa')
-  await host.click('dialog.menu >> text=Encerrar para todos?')
+  await host.click('dialog.menu >> text=Outros jogos')
+  await host.click('.leave-sheet >> text=Encerrar para todos')
   await expect
     .poll(() => guest.textContent('.lobby'), MEETING)
     .toContain('Quem criou a mesa a encerrou.')
@@ -22,6 +22,10 @@ it('encerrar a mesa no meio da partida avisa os convidados, e o link deixa de va
   await guest.waitForTimeout(7000)
   expect(await guest.textContent('.lobby')).not.toContain('A partida continua')
 
+  await host.locator('.hero').waitFor()
+  await host.evaluate(() => {
+    location.hash = '#regicide-table'
+  })
   await sit(host, 'Ana')
   expect(await inviteOf(host)).not.toBe(invite)
 })

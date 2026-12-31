@@ -3,9 +3,11 @@ import './regicide.css'
 import '../components/copy-link'
 import '../components/local-access-help'
 import '../components/qr-code'
+import { drawArtwork } from '../components/artwork'
 import {
   deviceControls,
   endingScreen,
+  findPart,
   giveUpButton,
   helpHint,
   otherGamesLink,
@@ -21,13 +23,19 @@ import type { Connections } from '../net/connection'
 import { canConnect, whenOnline } from '../net/host-room'
 import { linkTo } from '../net/room-link'
 import { rocket } from '../vendor/datastar-rocket.js'
+import { BACK } from './art'
 import { tables } from './browser-tables'
 import type { Command } from './engine'
 import { howToPlay } from './how-to-play'
 import { pingMark } from './ping-mark'
 import { NOBODY } from './seat'
 import { commandFor } from './selection'
-import type { TablePlayer, TableRequest, TableUpdate } from './table'
+import {
+  MIN_PLAYERS,
+  type TablePlayer,
+  type TableRequest,
+  type TableUpdate,
+} from './table'
 import {
   BLANK_SCREEN,
   chooseCard,
@@ -58,7 +66,8 @@ const WAITING: Pick<GameView, 'status' | 'history' | 'ending'> = {
 }
 
 const TITLE = 'Regicide'
-const CLOSE_LABEL = "$$closing ? 'Encerrar para todos?' : 'Encerrar mesa'"
+/** Só quem conduz a mesa tem o link dela, e a saída dele mexe com todos: antes, ele escolhe como sair. */
+const LEAVE = '$$link && (evt.preventDefault(), @askToLeave())'
 
 /** A mesa de 2 a 4 jogadores. Sem `room`, este navegador a conduz. */
 rocket('regicide-table', {
@@ -212,18 +221,20 @@ rocket('regicide-table', {
       $$.needs_name = false
       return host(name)
     })
+    const qrSheet = () => findPart<HTMLDialogElement>(element, '.qr-sheet')
+    action('openQr', () => qrSheet().showModal())
+    action('closeQr', () => qrSheet().close())
     action('start', () => {
       screen.closeMenu()
       return request({ type: 'start' })
     })
-    // Encerrar acaba com a partida de todos, então pede um segundo clique.
+    const leaveSheet = () => findPart<HTMLDialogElement>(element, '.leave-sheet')
+    action('askToLeave', () => leaveSheet().showModal())
+    action('stay', () => leaveSheet().close())
     action('closeTable', async () => {
-      if (!$$.closing) {
-        $$.closing = true
-        return
-      }
+      $$.closing = true
       await hosted?.close()
-      location.reload()
+      location.hash = ''
     })
     action('toggle', (_context, cardId: string) => show(chooseCard(table, cardId)))
     action('confirm', () => {
@@ -283,7 +294,7 @@ rocket('regicide-table', {
               data-attr:hidden="!$$leads"
               data-on:click="@start()"
             >Jogar de novo</button>
-            <a class="button-link quiet" href="#">Outros jogos</a>
+            <a class="button-link quiet" href="#" data-on:click="${LEAVE}">Outros jogos</a>
           </div>
           <p
             data-attr:hidden="$$leads"
@@ -292,7 +303,11 @@ rocket('regicide-table', {
       )}
 
       <section class="lobby" aria-label="Antes da partida" data-attr:hidden="$$stage === 'playing'">
-        <h2>Regicide</h2>
+        <header>
+          <a class="icon-button" href="#" aria-label="Sair para outros jogos" title="Sair para outros jogos" data-on:click="${LEAVE}">${menuIcon(html, 'leave')}</a>
+          <h2>Regicide</h2>
+          <button type="button" class="icon-button" aria-label="Como jogar" title="Como jogar" data-on:click="@openRules()">${menuIcon(html, 'rules')}</button>
+        </header>
         <p role="status" data-attr:hidden="!$$status" data-text="$$status"></p>
         <local-access-help data-attr:blocked="$$blocked"></local-access-help>
         <p
@@ -324,27 +339,35 @@ rocket('regicide-table', {
           <button class="primary" data-text="$$hosting ? 'Criar mesa' : 'Entrar na mesa'"></button>
         </form>
 
-        <ul class="seats" aria-label="Lugares na mesa" data-attr:hidden="$$stage !== 'lobby'">
-          <template data-for="seat in $$seats">
-            <li data-class:taken="seat.name !== ''">
-              <strong>
-                <i class="link" role="img" data-attr:data-link="seat.link" data-attr:aria-label="seat.linkText"></i>
-                <b data-text="seat.name || 'Livre'"></b>
-              </strong>
-              <span class="note" data-text="seat.note"></span>
-              ${pingMark(html, 'seat')}
-            </li>
-          </template>
-        </ul>
-
-        <div class="invite" data-attr:hidden="!$$link || $$stage !== 'lobby'">
-          <qr-code label="QR code do convite para a mesa" data-attr:link="$$link"></qr-code>
-          <p data-text="$$couch ? 'Para jogar, aponte a câmera do celular para o código ou abra o link nele.' : 'Para entrar, aponte a câmera de outro celular ou mande o link.'"></p>
-          <copy-link data-attr:link="$$link"></copy-link>
+        <div class="waiting" data-attr:hidden="$$stage !== 'lobby'">
+          <ul class="seats" aria-label="Lugares na mesa">
+            <template data-for="seat in $$seats">
+              <li data-class:taken="seat.name !== ''" data-class:you="seat.you">
+                ${drawArtwork(html, BACK)}
+                <strong>
+                  <b data-text="seat.name || 'Livre'"></b>
+                  <em data-attr:hidden="!seat.you">você</em>
+                </strong>
+                <div>
+                  <i class="link" role="img" data-attr:data-link="seat.link" data-attr:aria-label="seat.linkText"></i>
+                  <span class="note" data-text="seat.note"></span>
+                  ${pingMark(html, 'seat')}
+                </div>
+              </li>
+            </template>
+          </ul>
+          <div class="invite" data-attr:hidden="!$$link">
+            <button type="button" aria-label="Ampliar o QR code" data-on:click="@openQr()">
+              <qr-code label="QR code do convite para a mesa" data-attr:link="$$link"></qr-code>
+            </button>
+            <p data-text="$$couch ? 'Aponte a câmera do celular para jogar.' : 'Aponte a câmera de outro celular ou mande o link.'"></p>
+            <copy-link data-attr:link="$$link"></copy-link>
+          </div>
         </div>
 
         <p
-          data-attr:hidden="$$stage !== 'lobby' || $$needs_name"
+          class="advice"
+          data-attr:hidden="!$$advice || $$stage !== 'lobby' || $$needs_name"
           data-text="$$advice"
         ></p>
         <p role="alert" data-attr:hidden="!$$notice" data-text="$$notice"></p>
@@ -353,19 +376,9 @@ rocket('regicide-table', {
             type="button"
             class="primary"
             data-attr:hidden="!$$leads || $$stage !== 'lobby'"
-            data-attr:disabled="$$seats.filter((seat) => seat.name !== '').length < 2"
+            data-attr:disabled="$$seats.filter((seat) => seat.name !== '').length < ${MIN_PLAYERS}"
             data-on:click="@start()"
           >Começar</button>
-          <button
-            type="button"
-            class="quiet"
-            data-attr:hidden="!$$hosting || $$stage !== 'lobby'"
-            data-on:click="@closeTable()"
-            data-on:blur="$$closing = false"
-            data-text="${CLOSE_LABEL}"
-          ></button>
-          ${rulesButton(html)}
-          <a class="button-link quiet" href="#">Outros jogos</a>
         </div>
       </section>
 
@@ -375,19 +388,28 @@ rocket('regicide-table', {
         ${rulesButton(html)}
         ${deviceControls(html)}
         ${giveUpButton(html, '@start()', '$$leads')}
-        <button
-          type="button"
-          class="quiet"
-          data-attr:hidden="!$$hosting"
-          data-on:click="@closeTable()"
-          data-on:blur="$$closing = false"
-        >
-          ${menuIcon(html, 'leave')}
-          <span data-text="${CLOSE_LABEL}"></span>
-        </button>
-        ${otherGamesLink(html)}
+        ${otherGamesLink(html, LEAVE)}
         ${helpHint(html)}
         ${historyPanel(html)}
+      </dialog>
+      <dialog class="menu leave-sheet" aria-label="Sair da mesa">
+        <h2>Sair da mesa?</h2>
+        <a class="button-link quiet" href="#">
+          Sair e guardar a mesa
+          <small>Os outros esperam você voltar, e o link continua o mesmo.</small>
+        </a>
+        <button type="button" class="quiet" data-attr:disabled="$$closing" data-on:click="@closeTable()">
+          Encerrar para todos
+          <small>A mesa acaba, e o link deixa de valer.</small>
+        </button>
+        <button type="button" class="primary" data-on:click="@stay()">Ficar</button>
+      </dialog>
+      <dialog class="menu qr-sheet" aria-label="QR code do convite">
+        <qr-code label="QR code do convite para a mesa" data-attr:link="$$link"></qr-code>
+        <div>
+          <p>Aponte a câmera de outro celular para entrar na mesa.</p>
+          <button type="button" class="primary" data-on:click="@closeQr()">Voltar</button>
+        </div>
       </dialog>
       ${unsavedNotice(html)}
       ${rulesSheet(html, howToPlay('friends'))}

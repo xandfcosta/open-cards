@@ -147,9 +147,12 @@ export const giveUpButton = (
   </button>
 `
 
-/** A última saída do menu: larga a tela, e a partida continua guardada. */
-export const otherGamesLink = (html: TaggedLiteral) => html`
-  <a class="button-link quiet" href="#">${menuIcon(html, 'games')}<span>Outros jogos</span></a>
+/**
+ * A última saída do menu: larga a tela, e a partida continua guardada. `onClick` é uma expressão, para
+ * quem precisa perguntar antes.
+ */
+export const otherGamesLink = (html: TaggedLiteral, onClick = 'true') => html`
+  <a class="button-link quiet" href="#" data-on:click="${onClick}">${menuIcon(html, 'games')}<span>Outros jogos</span></a>
 `
 
 /** Quem não sabe que as cartas se explicam não descobriria sozinho. */

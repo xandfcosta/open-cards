@@ -12,7 +12,7 @@ import {
 import { answerRequest, type RequestRejection } from './request'
 import { NOBODY, type SeatMatch, seenFrom } from './seat'
 
-const MIN_PLAYERS = 2
+export const MIN_PLAYERS = 2
 const MAX_NAME_LENGTH = 20
 
 export interface Seat {

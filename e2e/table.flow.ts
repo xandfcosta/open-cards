@@ -95,6 +95,9 @@ it('três pessoas jogam pelo link, uma recarrega, e a mesa recomeça para todos'
   await sit(host, 'Ana')
   const invite = await inviteOf(host)
   expect(await host.getAttribute('qr-code path', 'd')).toBe(qrShape(invite).path)
+  await host.click('.invite >> role=button[name="Ampliar o QR code"]')
+  expect(await host.getAttribute('.qr-sheet[open] path', 'd')).toBe(qrShape(invite).path)
+  await host.click('.qr-sheet >> text=Voltar')
   const link = new URL(invite).hash
   const guests = [await openPage(link, { viewport: DESKTOP }), await openPage(link)]
   for (const [index, guest] of guests.entries()) await sit(guest, NAMES[index + 1] ?? '')

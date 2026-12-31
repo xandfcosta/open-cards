@@ -30,77 +30,160 @@
   display: none;
 }
 
-/* Antes da partida: a mesa posta, com um lugar para cada um. */
+/* Antes da partida: a mesa posta, com uma carta grande para cada lugar. */
 .regicide .lobby {
   position: fixed;
   inset: 0;
   z-index: 1;
-  display: grid;
-  align-content: end;
-  gap: 1rem;
-  padding: 1.4rem 1.4rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: max(0.8rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   overflow-y: auto;
   background:
-    linear-gradient(#12030b33, #12030b 58%),
-    repeating-conic-gradient(from 3deg at 50% 26%, #7c2133 0 7.5deg, #6a1029 0 15deg);
+    linear-gradient(#12030b55, #12030bdd),
+    repeating-conic-gradient(from 3deg at 50% 45%, #7c2133 0 7.5deg, #6a1029 0 15deg);
 }
 
 .regicide .lobby[hidden] {
   display: none;
 }
 
-.regicide .lobby > * {
-  width: 100%;
-  max-width: 30rem;
+.lobby header {
+  display: grid;
+  grid-template-columns: 3rem 1fr 3rem;
+  align-items: center;
+  text-align: center;
 }
 
 .lobby h2 {
-  font-size: clamp(4rem, 19vw, 7rem);
+  font-size: 2.8rem;
+}
+
+.lobby .icon-button {
+  display: grid;
+  place-content: center;
+  aspect-ratio: 1;
+  border-radius: 0.3rem;
+  color: inherit;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--iron);
+}
+
+.lobby .menu-icon:not([hidden]) {
+  display: block;
+  width: 1.4rem;
+  fill: currentColor;
+}
+
+.lobby form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+/* O que se lê e o que se preenche não acompanha a largura de uma TV. */
+.regicide .lobby > :is(p, form, local-access-help) {
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+}
+
+.regicide .lobby > form {
+  margin-block: auto;
+}
+
+.lobby .advice {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lobby .waiting {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 0.8rem;
 }
 
 .lobby .seats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.5rem;
+  grid-template: repeat(2, minmax(7rem, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
   padding: 0;
   list-style: none;
 }
 
 .lobby .seats li {
+  position: relative;
   display: grid;
-  align-content: end;
-  gap: 0.2rem;
-  aspect-ratio: 5 / 7;
-  min-width: 0;
-  padding: 0.5rem;
-  border-radius: 0.4rem;
-  font-size: 0.875rem;
+  place-content: center;
+  gap: 0.35rem;
+  padding: 0.8rem;
+  border-radius: 0.6rem;
+  overflow: hidden;
+  color: #ffffff8c;
+  background: #12030b66;
   box-shadow: inset 0 0 0 2px #ffffff2b;
 }
 
 .lobby .seats .taken {
+  place-content: end stretch;
+  color: inherit;
   background: var(--back);
   box-shadow:
     inset 0 0 0 2px var(--crest),
-    0 0.3rem 0.8rem #0009;
+    0 0.4rem 1rem #0008;
 }
 
-.lobby .seats :is(strong, span) {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.lobby .seats .you {
+  background: #7a1830;
 }
 
-.lobby .seats span {
+.lobby .seats .crest {
+  inset: 7% 0 auto;
+  width: 100%;
+  height: 58%;
+  opacity: 0.3;
+}
+
+.lobby .seats li:not(.taken) :is(.crest, div) {
+  display: none;
+}
+
+.lobby .seats :is(strong, div) {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.lobby .seats div {
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.2rem;
   font-weight: 500;
 }
 
-.lobby .seats strong {
-  white-space: nowrap;
+.lobby .seats b {
+  font-size: 1.5rem;
+  line-height: 1;
+  overflow-wrap: anywhere;
 }
 
-.lobby .seats b {
-  font: inherit;
-  white-space: normal;
+.lobby .seats .taken b {
+  font-size: clamp(1.5rem, min(7.6vw, 7dvh), 2.1rem);
+}
+
+.lobby .seats em {
+  font-size: 0.875rem;
+  font-style: normal;
+  color: var(--fire);
+}
+
+.lobby .seats .note:empty {
+  display: none;
 }
 
 /* A ligação de cada jogador: cheio, vazado ou quadrado, para não depender só da cor. */
@@ -165,6 +248,16 @@
   display: none;
 }
 
+.lobby .seats .link {
+  margin: 0;
+}
+
+.regicide .seats .ping {
+  flex-wrap: nowrap;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
 @keyframes searching {
   to {
     opacity: 0.35;
@@ -191,12 +284,6 @@
 .lobby label {
   display: grid;
   gap: 0.4rem;
-}
-
-.lobby form,
-.lobby .invite {
-  display: grid;
-  gap: 0.6rem;
 }
 
 .lobby .modes {
@@ -247,69 +334,190 @@
 }
 
 .lobby .invite {
-  justify-items: center;
-  text-align: center;
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  align-content: center;
+  gap: 0.7rem 0.9rem;
+}
+
+/* O código fica pequeno para sobrar mesa: tocar nele o amplia. */
+.lobby .invite > button {
+  grid-row: 1 / 3;
+}
+
+.lobby .invite qr-code {
+  width: 100%;
+}
+
+.lobby .invite p {
+  align-self: end;
   text-wrap: balance;
 }
 
-.lobby copy-link {
-  width: 100%;
+.lobby .invite copy-link {
+  align-self: start;
+}
+
+.regicide .lobby copy-link button {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ink);
 }
 
 .lobby .actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.6rem;
 }
 
-/* Três botões cabem numa linha se cada um tiver a largura do próprio texto. */
-.regicide .lobby .actions > * {
-  flex: 1 0 auto;
-  width: auto;
-  padding-inline: 0.5rem;
+.lobby .actions .primary {
+  min-height: 3.4rem;
+  font-size: 1.15rem;
 }
 
+.regicide .leave-sheet h2 {
+  font-size: 2.4rem;
+}
+
+.regicide .leave-sheet .quiet {
+  gap: 0.3rem;
+  padding: 0.8rem 1rem;
+}
+
+.leave-sheet small {
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+/* Deitado e em telas largas, os quatro lado a lado. */
 @media (min-width: 700px) and (min-aspect-ratio: 1) {
   .regicide .lobby {
-    align-content: center;
-    padding-left: 8vw;
-    background:
-      linear-gradient(90deg, #12030b 30%, #12030b00),
-      repeating-conic-gradient(from 3deg at 74% 50%, #7c2133 0 7.5deg, #6a1029 0 15deg);
+    gap: 1.2rem;
+    padding-block: 1.4rem;
+    padding-inline: max(3vw, env(safe-area-inset-left));
   }
 
   .lobby h2 {
-    font-size: min(7rem, 18vh);
+    font-size: clamp(2.8rem, 9dvh, 5rem);
   }
 
-  /* Deitado falta altura: o código fica ao lado do link. */
+  .lobby .waiting {
+    align-items: center;
+    justify-items: center;
+  }
+
+  .lobby .seats {
+    grid-template: minmax(9rem, 1fr) / repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    width: 100%;
+    max-width: 80rem;
+    height: 100%;
+    max-height: 32rem;
+  }
+
+  .lobby .seats .taken b {
+    font-size: clamp(1.8rem, 3vw, 3.4rem);
+  }
+
+  .regicide .seats .ping,
+  .lobby .seats .note {
+    font-size: clamp(0.875rem, 1.2vw, 1.3rem);
+  }
+
   .lobby .invite {
-    grid-template-columns: auto 1fr;
-    justify-items: stretch;
-    column-gap: 1rem;
-    text-align: left;
+    grid-template-columns: 11rem minmax(0, 18rem);
   }
 
-  .lobby .invite p {
-    align-self: end;
+  .lobby .actions {
+    justify-content: center;
   }
 
-  .lobby copy-link {
-    align-self: start;
+  .lobby .actions .primary {
+    width: 20rem;
   }
 
-  .lobby qr-code {
-    grid-row: 1 / 3;
-    width: 10rem;
+  /* Lido do sofá, e não de perto: o código cresce, ao lado das cartas. */
+  castle-table[screen="tv"] ~ .lobby {
+    .waiting {
+      grid-template: 1fr / 1fr auto;
+      gap: 2rem;
+    }
+
+    .invite {
+      grid-template-columns: 15rem;
+      text-align: center;
+    }
+
+    .invite > button {
+      grid-row: auto;
+    }
+
+    :is(.invite p, .advice) {
+      max-width: none;
+      font-size: 1.5rem;
+    }
+  }
+}
+
+/* No celular deitado falta altura: o convite vai para o lado. */
+@media (max-height: 480px) and (min-aspect-ratio: 1) {
+  .regicide .lobby {
+    gap: 0.5rem;
+    padding-block: 0.5rem;
   }
 
-  /* Lido do sofá, e não de perto. */
-  castle-table[screen="tv"] ~ .lobby qr-code {
-    width: 15rem;
+  .lobby header {
+    grid-template-columns: 2.75rem 1fr 2.75rem;
+  }
+
+  .lobby h2 {
+    font-size: 2rem;
+  }
+
+  .lobby .modes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .regicide .lobby > form {
+    max-width: 44rem;
+  }
+
+  .lobby .waiting {
+    grid-template: 1fr / 1fr auto;
+  }
+
+  .lobby .seats {
+    gap: 0.5rem;
   }
 
   .lobby .seats li {
-    aspect-ratio: auto;
-    min-height: min(7rem, 20vh);
+    padding: 0.55rem;
+  }
+
+  .lobby .seats .taken b {
+    font-size: 1.5rem;
+  }
+
+  .lobby .invite {
+    grid-template-columns: 7.5rem;
+    gap: 0.4rem;
+  }
+
+  .lobby .invite > button {
+    grid-row: auto;
+  }
+
+  .lobby .invite p {
+    display: none;
+  }
+
+  .lobby .invite copy-link {
+    font-size: 0.875rem;
+  }
+
+  .regicide .lobby :is(.actions .primary, copy-link .quiet) {
+    min-height: 2.75rem;
   }
 }

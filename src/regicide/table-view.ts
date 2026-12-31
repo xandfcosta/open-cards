@@ -1,7 +1,13 @@
 import type { Connection, Connections, Path } from '../net/connection'
 import { MAX_PLAYERS, type Phase } from './engine'
 import { NOBODY, type SeatState } from './seat'
-import type { Leadership, TablePlayer, TableRejection, TableUpdate } from './table'
+import {
+  type Leadership,
+  MIN_PLAYERS,
+  type TablePlayer,
+  type TableRejection,
+  type TableUpdate,
+} from './table'
 import type { SessionStatus } from './table-session'
 import { countCards, nameAt } from './view'
 
@@ -80,6 +86,7 @@ const linkTextOf = (link: Link, { path, pathName, ping }: PingView): string => {
 export interface PlayerView extends PingView {
   readonly seat: number
   readonly name: string
+  readonly you: boolean
   readonly cards: string
   readonly link: Link
   /** A ligação em palavras, para quem não vê o sinal. */
@@ -101,7 +108,8 @@ export const lobbyPlayers = (
     const ping = link === 'online' ? pingFor(player.name) : NO_PING
     return {
       seat: index,
-      name: index === seat ? `${player.name} (você)` : player.name,
+      name: player.name,
+      you: index === seat,
       cards: '',
       link,
       linkText: linkTextOf(link, ping),
@@ -124,6 +132,7 @@ export const withoutHost = (
 export interface SeatView extends PingView {
   /** Vazio quando o lugar está livre. */
   readonly name: string
+  readonly you: boolean
   readonly note: string
   readonly link: Link | 'free'
   readonly linkText: string
@@ -133,6 +142,7 @@ export interface SeatView extends PingView {
 export const lobbySeats = (players: readonly PlayerView[]): SeatView[] =>
   Array.from({ length: MAX_PLAYERS }, (_, seat) => ({
     name: players[seat]?.name ?? '',
+    you: players[seat]?.you ?? false,
     note: players[seat]?.note ?? '',
     link: players[seat]?.link ?? 'free',
     linkText: players[seat]?.linkText ?? '',
@@ -150,7 +160,7 @@ export const matchPlayers = (
     const isCurrent = status === 'playing' && player.seat === current
     return {
       ...player,
-      name: player.seat === seat ? 'Você' : player.name,
+      name: player.you ? 'Você' : player.name,
       cards: countCards(seats[player.seat]?.cardCount ?? 0),
       current: isCurrent,
     }
@@ -169,17 +179,17 @@ export const cueOf = (
   return seat === current ? CUES[phase] : ''
 }
 
-/** O que dizer a quem já está na sala e espera a partida. */
+/** O que dizer a quem já está na sala e espera a partida. Vazio para quem só precisa começar. */
 export const adviceFor = (
-  { leads, leader }: Leadership,
+  { leads, leader, players }: Leadership & { readonly players: readonly TablePlayer[] },
   /** A tela que todos veem no modo sofá: ela pode começar, mas ninguém está perto dela. */
   isScreen: boolean,
 ): string => {
+  if (players.length < MIN_PLAYERS)
+    return `A partida precisa de ao menos ${MIN_PLAYERS} pessoas. Cabem ${MAX_PLAYERS}.`
   if (isScreen && leader)
-    return `${leader} começa pelo celular quando todos tiverem entrado. São de 2 a 4 jogadores.`
-  if (leads || !leader)
-    return 'Comece quando todos tiverem entrado. São de 2 a 4 jogadores.'
-  return `Você está na mesa. A partida começa quando ${leader} quiser.`
+    return `${leader} começa pelo celular quando todos tiverem entrado.`
+  return leads || !leader ? '' : `A partida começa quando ${leader} quiser.`
 }
 
 /** Por que esta pessoa está de fora. */

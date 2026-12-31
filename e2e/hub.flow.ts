@@ -76,8 +76,10 @@ describe('hub', () => {
     await expect.poll(() => page.textContent('.seats')).toContain('Ana')
 
     // Na sala de espera também dá para desistir da mesa.
-    await page.click('.lobby >> text=Encerrar mesa')
-    await page.click('.lobby >> text=Encerrar para todos?')
+    await page.click('.lobby header a')
+    await page.click('.leave-sheet >> text=Encerrar para todos')
+    await page.locator('.hero').waitFor()
+    await go(page, '#regicide-table')
     await page.locator('.lobby form').waitFor()
   })
 
@@ -87,12 +89,16 @@ describe('hub', () => {
     await page.click('.lobby form button')
     const link = await inviteOf(page)
     await page.evaluate(() => document.documentElement.setAttribute('kept', ''))
+    await page.click('.lobby header a')
+    await page.click('.leave-sheet >> text=Ficar')
+    expect(await page.isVisible('.seats')).toBe(true)
     for (let times = 0; times < 2; times++) {
-      await go(page, '')
+      await page.click('.lobby header a')
+      await page.click('.leave-sheet >> text=Sair e guardar a mesa')
       await page.locator('.hero').waitFor()
       await page.click('.hero .lead')
       expect(await inviteOf(page)).toBe(link)
-      await expect.poll(() => page.textContent('.seats')).toContain('Ana (você)')
+      await expect.poll(() => page.textContent('.seats .you')).toContain('Ana')
     }
     expect(await page.locator('html[kept]').count()).toBe(1)
   })

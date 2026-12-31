@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { seededRandom } from '../cards'
 import { type GameState, newGame } from './engine'
 import { NOBODY, seenFrom } from './seat'
-import { cueOf, lobbyPlayers, lobbySeats, withoutHost } from './table-view'
+import { adviceFor, cueOf, lobbyPlayers, lobbySeats, withoutHost } from './table-view'
 
 const journal = { id: 'partida', entries: [] }
 
@@ -83,5 +83,28 @@ describe('ligação de cada jogador', () => {
 
   it('quem perde de vista a mesa não vê mais quem a conduz como conectado', () => {
     expect(links(withoutHost(players, 'Ana'))[0]).toBe('away')
+  })
+})
+
+describe('o que se diz na sala de espera', () => {
+  const people = (...names: string[]) =>
+    names.map((name) => ({ name, online: true, bot: false }))
+
+  it('avisa que falta gente, seja quem for', () => {
+    for (const leads of [true, false])
+      expect(
+        adviceFor({ leads, leader: 'Ana', players: people('Ana') }, false),
+      ).toContain('ao menos 2 pessoas')
+  })
+
+  it('diz aos outros quem começa, e nada a quem só precisa começar', () => {
+    const players = people('Ana', 'Bia')
+    expect(adviceFor({ leads: true, leader: 'Ana', players }, false)).toBe('')
+    expect(adviceFor({ leads: false, leader: 'Ana', players }, false)).toContain(
+      'quando Ana quiser',
+    )
+    expect(adviceFor({ leads: true, leader: 'Ana', players }, true)).toContain(
+      'Ana começa pelo celular',
+    )
   })
 })

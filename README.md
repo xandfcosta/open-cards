@@ -71,8 +71,8 @@ O aplicativo instalável só existe no build. Para testá-lo em outro aparelho, 
 O WebRTC do Trystero exige HTTPS ou localhost. Para testar em outro aparelho, com o
 [Tailscale](https://tailscale.com/) instalado nos dois, rode `pnpm dev:tailscale` junto com o `pnpm dev`.
 
-A organização do código e as regras do projeto estão em [CLAUDE.md](CLAUDE.md), e o vocabulário, em
-[CONTEXT.md](CONTEXT.md).
+A organização do código e as regras do projeto estão em [CLAUDE.md](CLAUDE.md), o vocabulário, em
+[CONTEXT.md](CONTEXT.md), e o porquê das decisões de arquitetura, em [docs/adr](docs/adr/README.md).
 
 ## Créditos
 

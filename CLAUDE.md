@@ -180,4 +180,6 @@ pnpm e2e            # joga no Chromium: os dois jogos, a mesa com três pessoas,
 - Nenhum endereço pode partir da raiz (`/`): o site tem de funcionar em qualquer pasta.
 - Dependência nova precisa de motivo e de licença compatível com a AGPL 3.0, que é a do projeto. O build junta os avisos
   dos pacotes em `licenses.txt`. O que for copiado para `src/vendor` leva a licença ao lado e entra no build à parte.
+- Decisão cara de reverter ganha uma ADR em `docs/adr`, com o motivo e o que foi descartado. Leia a do assunto antes de
+  propor o contrário. A regra que sai dela fica aqui.
 - Diga o que não foi testado.

@@ -130,7 +130,7 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
   aberta. Todo jogador mostra a ligação dele no card.
 - O caminho e o tempo no card são da ligação daquele jogador com quem conduz a mesa, que a mede e a conta a todos os
   sentados, sem endereço nenhum. Vai em mensagem própria, que a versão anterior ignora. O navegador esconde
-  endereços: `connection.ts` só diz “Wi-Fi” ou “Internet” quando dá para concluir.
+  endereços: `connection.ts` só diz “LAN” ou “Internet” quando dá para concluir.
 - Cair não é sair: o lugar só passa a um bot depois de um tempo, e volta à pessoa assim que ela reaparece.
 - Recarregar a página não pode invalidar um link já enviado nem acabar com a partida.
 

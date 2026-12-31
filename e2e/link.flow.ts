@@ -21,7 +21,7 @@ const linkOf = (page: Page, name: string) =>
     .getAttribute('data-link')
 
 /** Os navegadores dos fluxos estão na mesma máquina. */
-const BY_WIFI = /^Conectado por Wi-Fi, \d+ ms$/
+const BY_LAN = /^Conectado por LAN, \d+ ms$/
 
 const linkTextOf = (page: Page, name: string) =>
   page
@@ -41,14 +41,14 @@ it('o card de cada jogador mostra se ele está conectado, por onde e em quanto t
   for (const page of [host, guest]) {
     const cardOf = (name: string) =>
       page.locator('.seats li', { hasText: name }).textContent()
-    await expect.poll(() => cardOf('Bia')).toMatch(/Wi-Fi\s*\d+ ms/)
+    await expect.poll(() => cardOf('Bia')).toMatch(/LAN\s*\d+ ms/)
     expect(await cardOf('Ana')).toMatch(/Anfitrião/)
   }
   await host.click('.lobby .actions .primary')
   await Promise.all([host, guest].map(inMatch))
   await expect.poll(() => linkOf(host, 'Bia')).toBe('online')
-  await expect.poll(() => linkTextOf(host, 'Bia')).toMatch(BY_WIFI)
-  await expect.poll(() => linkTextOf(guest, 'Você')).toMatch(BY_WIFI)
+  await expect.poll(() => linkTextOf(host, 'Bia')).toMatch(BY_LAN)
+  await expect.poll(() => linkTextOf(guest, 'Você')).toMatch(BY_LAN)
   expect(await linkTextOf(guest, 'Ana')).toBe('Conectado, anfitrião')
 
   const wakeGuest = await sleep(guest)

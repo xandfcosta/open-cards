@@ -37,6 +37,8 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 | `src/scoundrel/sharing.ts` | a transmissão: abrir, reabrir e encerrar a sala | tela |
 | `src/saved-match.ts` | a partida atual, guardada no navegador de quem a conduz | um jogo específico, tela |
 | `src/match-archive.ts` | as partidas passadas, no IndexedDB deste navegador | um jogo específico, tela |
+| `src/short-journal.ts` | a partida em poucos bytes, para caber numa imagem; `src/bits.ts` grava e lê os números | as regras do jogo: só os fatos gravados |
+| `src/<jogo>/short-match.ts` | quantos bits cada fato do jogo ocupa; tipo novo de fato vai no fim | regra do jogo, tela |
 | `src/<jogo>/past-game.ts` | o que se vê de uma partida passada, refeita do diário | tela, rede |
 | `src/past` | os números e as linhas do histórico de cada jogo, e a tela que revê uma partida | regra do jogo |
 | `src/hub` | o catálogo: o jogo em destaque, as fileiras, a página de cada jogo e as regras dele | regra do jogo |

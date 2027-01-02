@@ -3,19 +3,19 @@ import type { CardFace } from '../components/card-mat'
 import { type Journal, replay } from '../journal'
 import type { PastGame, PastPlay } from '../past/past-game'
 import { BACK, figureOf, lightOf, nameOf } from './art'
-import {
-  cardsInRoom,
-  type GameEvent,
-  type GameState,
-  MAX_HEALTH,
-  rules,
-  scoreOf,
-} from './engine'
+import { cardsInRoom, type GameEvent, type GameState, rules, scoreOf } from './engine'
+import { pointsText, scoundrelSummary } from './summary'
 import { type GameView, toView } from './view'
 
 const RESULT: Readonly<Record<GameState['status'], string>> = {
   won: 'Você saiu vivo',
   lost: 'Você morreu',
+  playing: 'Sem fim',
+}
+
+const HEADLINE: Readonly<Record<GameState['status'], string>> = {
+  won: 'Masmorra vencida',
+  lost: 'A masmorra venceu',
   playing: 'Sem fim',
 }
 
@@ -42,7 +42,7 @@ const labelOf = (events: readonly GameEvent[]): string => {
 const detailOf = (state: GameState): string =>
   state.status === 'playing'
     ? `Parou com ${state.health} de vida`
-    : `${String(scoreOf(state)).replace('-', '−')} pontos`
+    : `${pointsText(state)} pontos`
 
 export const pastScoundrel = (journal: Journal<GameEvent>): PastGame => {
   const moments = replay(rules, journal)
@@ -60,10 +60,11 @@ export const pastScoundrel = (journal: Journal<GameEvent>): PastGame => {
     status: end.status,
     result: gaveUp(journal.entries.at(-1)) ? 'Você desistiu' : RESULT[end.status],
     detail: detailOf(end),
+    headline: HEADLINE[end.status],
     score: scoreOf(end),
     company: '',
     cover: faceOf(cover),
-    curve: moments.map(({ state }) => state.health / MAX_HEALTH),
+    summary: scoundrelSummary(journal),
     plays: journal.entries.map(
       (events, step): PastPlay => ({
         cards: cardsFaced(events).map(faceOf),

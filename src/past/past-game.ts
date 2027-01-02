@@ -1,4 +1,5 @@
 import type { CardFace } from '../components/card-mat'
+import type { MatchSummary } from '../match-summary'
 
 /** O que se vê de uma jogada sem abrir a mesa. */
 export interface PastPlay {
@@ -18,14 +19,15 @@ export interface PastGame {
   readonly status: 'playing' | 'won' | 'lost'
   readonly result: string
   readonly detail: string
+  /** O resultado dito a quem não jogou. */
+  readonly headline: string
   /** Para comparar partidas do mesmo jogo: a maior é a melhor. */
   readonly score: number
   /** Com quem se jogou. */
   readonly company: string
   /** A carta que resume a partida. */
   readonly cover: CardFace
-  /** De 0 a 1, um valor por jogada: a vida, ou o que faz as vezes dela. */
-  readonly curve: readonly number[]
+  readonly summary: MatchSummary
   readonly plays: readonly PastPlay[]
   /** As mãos que se podem rever. Vazio quando só há a própria. */
   readonly hands: readonly PastHand[]

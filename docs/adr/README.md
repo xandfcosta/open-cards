@@ -10,6 +10,7 @@ descartado. As regras que valem no dia a dia ficam no [CLAUDE.md](../../CLAUDE.m
 | [0003](0003-partida-como-eventos.md) | Guardar a partida como eventos e separar escrita de leitura | aceita |
 | [0004](0004-telas-em-datastar-e-rocket.md) | Fazer as telas em Datastar com Rocket, copiados no repositório | aceita |
 | [0005](0005-dominio-so-do-projeto.md) | Publicar num domínio só deste projeto | aceita |
+| [0006](0006-partida-compartilhada-em-imagem.md) | Compartilhar uma partida dentro de uma imagem | aceita |
 
 As cinco primeiras foram escritas em 31 de dezembro de 2026, a partir dos commits e das conversas da época. A data de cada
 uma é a da decisão.

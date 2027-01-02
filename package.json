@@ -28,6 +28,7 @@
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "^6.0.1",
     "@fontsource/big-shoulders-display": "^6.0.1",
+    "jsqr": "^1.4.0",
     "trystero": "^0.27.0",
     "uqr": "^0.1.3"
   }

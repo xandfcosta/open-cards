@@ -11,6 +11,7 @@ import { menuIcon } from '../components/menu-icon'
 import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
+import { NO_SUMMARY } from '../match-summary'
 import { canConnect, type HostStatus, unlessOffline } from '../net/host-room'
 import { watchBroadcast } from '../net/mirror'
 import { rocket } from '../vendor/datastar-rocket.js'
@@ -51,6 +52,8 @@ rocket('scoundrel-mirror', {
 
     const show = (view: GameView) => {
       $$.view = view
+      // A versão anterior do app não manda a conta do fim.
+      screen.summarize(view.summary ?? NO_SUMMARY)
       $$.has_view = true
     }
 

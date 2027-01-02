@@ -3,6 +3,8 @@ import '@fontsource-variable/schibsted-grotesk'
 import './game-screen.css'
 import { changeScreen } from '../effects/screen-change'
 import { isMuted, toggleMuted } from '../effects/sound'
+import type { PastMatch } from '../match-archive'
+import { type MatchSummary, NO_SUMMARY } from '../match-summary'
 import { onUnsaved } from '../unsaved'
 import type {
   InferProps,
@@ -12,6 +14,7 @@ import type {
 } from '../vendor/datastar-rocket.js'
 import type { Artwork } from './artwork'
 import { menuIcon } from './menu-icon'
+import './match-summary'
 
 type ScreenContext = Pick<
   SetupContext<InferProps<PropDefs>>,
@@ -20,6 +23,8 @@ type ScreenContext = Pick<
 
 export interface GameScreen {
   closeMenu(): void
+  /** O que a tela de fim conta. Ela só aparece depois, quando a mesa avisa que acabou. */
+  summarize(summary: MatchSummary, match?: Omit<PastMatch, 'playedAt'>): void
   /** Troca a partida por outra, com a animação de quem sai do fim ou do meio do jogo. */
   renew(begin: () => void): void
 }
@@ -49,11 +54,14 @@ export const setupGameScreen = ({
   cleanup,
   host,
 }: ScreenContext): GameScreen => {
-  const menu = () => host.querySelector<HTMLDialogElement>('dialog.menu')
+  // Só os que são da tela: os botões do fim trazem uma janela com o mesmo estilo.
+  const menu = () => host.querySelector<HTMLDialogElement>('main > dialog.menu')
   const rules = () => host.querySelector<HTMLDialogElement>('dialog.rules')
   const closeMenu = () => menu()?.close()
 
   $$.ended = false
+  $$.summary = NO_SUMMARY
+  $$.finished = ''
   $$.paused = false
   $$.giving_up = false
   $$.muted = isMuted()
@@ -95,6 +103,12 @@ export const setupGameScreen = ({
   })
   return {
     closeMenu,
+    summarize: (summary, match) => {
+      $$.summary = summary
+      // Em texto: o diário tem `null`, e num signal o Datastar tiraria a chave. E sem a hora: a mesa
+      // se redesenha quando alguém sai, e um texto novo fecharia o cartaz de quem compartilha.
+      $$.finished = match ? JSON.stringify({ ...match, playedAt: 0 }) : ''
+    },
     renew: (begin) => {
       closeMenu()
       changeScreen($$.ended ? 'lift' : 'renew', () => {
@@ -176,8 +190,11 @@ export const endingScreen = (html: TaggedLiteral, actions: unknown = '') => html
     data-attr:hidden="!$$ended"
     data-class:won="$$view.status === 'won'"
   >
-    <h2 data-text="$$view.ending.title"></h2>
-    <p data-text="$$view.ending.text"></p>
-    ${actions}
+    <div class="outcome">
+      <h2 data-text="$$view.ending.title"></h2>
+      <p data-text="$$view.ending.text"></p>
+    </div>
+    <match-summary data-attr:summary="$$summary"></match-summary>
+    <div class="next">${actions}</div>
   </section>
 `

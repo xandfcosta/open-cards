@@ -234,14 +234,16 @@
 
 /* Fim */
 .game-screen .ending {
+  --glow: var(--fire);
+
   position: fixed;
   inset: 0;
   z-index: 1;
   display: grid;
-  align-content: end;
-  justify-content: stretch;
-  gap: 1rem;
+  align-content: safe end;
+  gap: 1.2rem;
   padding: 1.4rem 1.4rem 2rem;
+  overflow-y: auto;
   background: var(--ink);
 }
 
@@ -250,12 +252,19 @@
 }
 
 .game-screen .ending.won {
+  --glow: var(--ink);
+
   color: var(--ink);
   background: var(--fire);
 }
 
 .ending h2 {
   font-size: clamp(4rem, 19vw, 9rem);
+}
+
+.ending :is(.outcome, .next) {
+  display: grid;
+  gap: 0.8rem;
 }
 
 .game-screen .ending p {
@@ -266,11 +275,12 @@
 
 .ending .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   max-width: 28rem;
 }
 
-/* Três botões cabem numa linha se cada um tiver a largura do próprio texto. */
+/* Cada botão tem a largura do próprio texto, e o que não couber desce. */
 .game-screen .ending .actions > * {
   flex: 1 0 auto;
   width: auto;
@@ -282,7 +292,33 @@
   background: var(--ink);
 }
 
+/* Deitado, os números ficam ao lado do resultado. */
+@media (min-width: 640px) and (min-aspect-ratio: 1) {
+  .game-screen .ending {
+    grid-template: 1fr auto / minmax(0, 1fr) minmax(0, 1fr);
+    align-content: stretch;
+    column-gap: 3rem;
+  }
+
+  .ending .outcome {
+    align-self: end;
+  }
+
+  .ending match-summary {
+    grid-area: 1 / 2 / 3;
+    align-self: end;
+  }
+
+  .ending h2 {
+    font-size: clamp(4rem, 10vw, 9rem);
+  }
+}
+
 @media (max-height: 500px) {
+  .game-screen .ending {
+    padding-block: 1rem;
+  }
+
   .ending h2 {
     font-size: 4rem;
   }

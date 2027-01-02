@@ -1,5 +1,6 @@
 import './castle-table'
 import './regicide.css'
+import '../past/share-match'
 import '../components/copy-link'
 import '../components/local-access-help'
 import '../components/qr-code'
@@ -19,6 +20,7 @@ import { rulesButton, rulesSheet } from '../components/rules-sheet'
 import { stayAwake } from '../effects/stay-awake'
 import { historyPanel } from '../history'
 import { inspectReceived } from '../inspection'
+import { NO_SUMMARY } from '../match-summary'
 import type { Connections } from '../net/connection'
 import { canConnect, whenOnline } from '../net/host-room'
 import { linkTo } from '../net/room-link'
@@ -30,6 +32,7 @@ import { howToPlay } from './how-to-play'
 import { pingMark } from './ping-mark'
 import { NOBODY } from './seat'
 import { commandFor } from './selection'
+import { regicideSummary } from './summary'
 import {
   MIN_PLAYERS,
   type TablePlayer,
@@ -118,7 +121,7 @@ rocket('regicide-table', {
     }
 
     const draw = () => {
-      const { stage, lobby, match, players, selected, cue, cueIsNew } = table
+      const { stage, lobby, match, players, journal, selected, cue, cueIsNew } = table
       $$.couch = table.couch
       $$.leads = table.leads
       $$.leader = table.leader
@@ -129,6 +132,15 @@ rocket('regicide-table', {
         const names = players.map(({ name }) => name)
         $$.view = toView(match, selected, { names, cue, cueIsNew })
         $$.needs_name = false
+        if (journal)
+          screen.summarize(regicideSummary(journal), {
+            game: 'regicide',
+            players: names,
+            seat: match.state.seat,
+            journal,
+          })
+        // A versão anterior do app não manda a partida no fim.
+        else screen.summarize(NO_SUMMARY)
       }
       if (lobby) {
         $$.advice = adviceFor(lobby, hosting && lobby.couch)
@@ -294,6 +306,7 @@ rocket('regicide-table', {
               data-attr:hidden="!$$leads"
               data-on:click="@start()"
             >Jogar de novo</button>
+            <share-match data-attr:match="$$finished"></share-match>
             <a class="button-link quiet" href="#" data-on:click="${LEAVE}">Outros jogos</a>
           </div>
           <p

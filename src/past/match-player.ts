@@ -4,12 +4,13 @@ import '../regicide/regicide.css'
 import '../scoundrel/dungeon-table'
 import '../scoundrel/scoundrel.css'
 import type { CardFace } from '../components/card-mat'
+import './share-match'
 import { calm } from '../effects/calm'
 import { eraseMatches, type PastMatch } from '../match-archive'
 import { rocket, type TaggedLiteral } from '../vendor/datastar-rocket.js'
 import { linkToDetails } from './link'
 import { openPast } from './open-past'
-import type { PastPlay } from './past-game'
+import type { PastGame, PastPlay } from './past-game'
 import { GAME_NAMES, whenText } from './view'
 
 /** Tempo para ver uma jogada antes da seguinte. */
@@ -55,17 +56,24 @@ const tableOf = (html: TaggedLiteral, { game, players }: PastMatch) =>
 /** Quem cria este elemento já conferiu que a partida abre. */
 const shownMatch = ({ match }: { readonly match: unknown }) => match as PastMatch
 
-/** Revê uma partida, jogada por jogada, na mesma mesa em que ela foi jogada. */
+/** Quem recebeu a partida não tem a própria mão: começa pela primeira que puder ver. */
+const firstHand = ({ hands }: PastGame, { seat }: PastMatch): number =>
+  hands.some((hand) => hand.seat === seat) ? seat : (hands[0]?.seat ?? seat)
+
+/**
+ * Revê uma partida, jogada por jogada, na mesma mesa em que ela foi jogada. A `received` veio de
+ * outra pessoa e não está guardada aqui, então não há o que apagar.
+ */
 rocket('match-player', {
   mode: 'light',
-  props: ({ json }) => ({ match: json }),
+  props: ({ json, bool }) => ({ match: json, received: bool }),
   setup: ({ $$, props, action, cleanup }) => {
     const match = shownMatch(props)
     const past = openPast(match)
     const last = past.plays.length - 1
     let timer: ReturnType<typeof setTimeout> | undefined
 
-    $$.hand_seat = match.seat
+    $$.hand_seat = firstHand(past, match)
     $$.running = false
     $$.erasing = false
 
@@ -133,24 +141,31 @@ rocket('match-player', {
   },
   render: ({ html, props }) => {
     const match = shownMatch(props)
-    const { plays, curve, hands, result } = openPast(match)
+    const past = openPast(match)
+    const { plays, hands, status, summary } = past
+    const first = firstHand(past, match)
+    const title = props.received
+      ? `Partida recebida, ${past.headline}`
+      : `${past.result}, ${whenText(match.playedAt, new Date())}`
     const last = plays.length - 1
     return html`
       <main class="${`${match.game} game-screen review`}" data-game="${match.game}">
-        <h1 class="sr-only">${GAME_NAMES[match.game]}: ${result}, ${whenText(match.playedAt, new Date())}</h1>
+        <h1 class="sr-only">${GAME_NAMES[match.game]}: ${title}</h1>
         ${tableOf(html, match)}
         <section class="deck" aria-label="Rever a partida">
-          <a class="back" href="${linkToDetails(match.game)}">Partidas</a>
+          <a class="back" href="${props.received ? '#' : linkToDetails(match.game)}">${props.received ? 'Início' : 'Partidas'}</a>
           <p class="play-text" role="status" data-text="$$text"></p>
           <button
             type="button"
             class="erase"
+            hidden="${props.received}"
             data-on:click="@erase()"
             data-on:blur="$$erasing = false"
             data-text="$$erasing ? 'Apagar mesmo?' : 'Apagar'"
           ></button>
+          ${status === 'playing' ? '' : html`<share-match match="${JSON.stringify(match)}"></share-match>`}
           <div class="overview">
-            <match-curve values="${JSON.stringify(curve)}"></match-curve>
+            <match-curve values="${JSON.stringify(summary.curve)}"></match-curve>
             <i data-style:translate="${`$$step / ${Math.max(1, last)} * 100 + '%'`}"></i>
             <input
               type="range"
@@ -184,7 +199,7 @@ rocket('match-player', {
             >
               ${hands.map(
                 ({ seat, name }) =>
-                  html`<option value="${seat}" selected="${seat === match.seat}">${name}</option>`,
+                  html`<option value="${seat}" selected="${seat === first}">${name}</option>`,
               )}
             </select>
             <span class="count" data-text="${`$$step + ' de ${last}'`}"></span>

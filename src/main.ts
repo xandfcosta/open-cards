@@ -13,6 +13,7 @@ import { keepOffline } from './app/updates'
 import { changeScreen, type SharedPiece } from './effects/screen-change'
 import { roomIn } from './net/room-link'
 import { detailsIn, matchIn } from './past/link'
+import { RECEIVED_LINK, receivedMatch } from './past/received'
 import { GAME_NAMES } from './past/view'
 
 const open = (tag: string, title: string): HTMLElement => {
@@ -44,6 +45,13 @@ const screenFor = (hash: string): HTMLElement => {
     const past = open('past-match', 'Rever a partida')
     past.setAttribute('match', match)
     return past
+  }
+  const received = hash === RECEIVED_LINK ? receivedMatch() : null
+  if (received) {
+    const player = open('match-player', 'Partida recebida')
+    player.setAttribute('match', JSON.stringify(received))
+    player.toggleAttribute('received', true)
+    return player
   }
   const game = detailsIn(hash)
   if (game) {
@@ -103,7 +111,7 @@ addEventListener(
 const depthOf = (hash: string): number => {
   if (isHub(hash)) return 0
   if (detailsIn(hash)) return 1
-  return matchIn(hash) ? 3 : 2
+  return matchIn(hash) || hash === RECEIVED_LINK ? 3 : 2
 }
 
 const changeBetween = (from: string, to: string): Change | null => {

@@ -32,6 +32,11 @@ const SUITS: Readonly<Record<Suit | 'jester', Artwork>> = {
     html`<svg class="suit" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3 7 7.500.6-5.700 4.900 1.800 7.300L12 17.300l-6.600 4 1.800-7.300L1.500 9.100l7.500-.6z" /></svg>`,
 }
 
+export const drawSuit: (html: TaggedLiteral, suit: string) => DocumentFragment = (
+  html,
+  suit,
+) => SUITS[suit as keyof typeof SUITS](html)
+
 const choiceButton = (
   html: TaggedLiteral,
   { id, label, value, name }: CardChoice,

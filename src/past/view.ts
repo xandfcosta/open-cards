@@ -1,11 +1,13 @@
 import type { CardFace } from '../components/card-mat'
 import type { PastMatch } from '../match-archive'
+import type { Fact } from '../match-summary'
 import { linkToMatch } from './link'
 import { openPast } from './open-past'
 import type { PastGame } from './past-game'
 
 /** Uma linha do histórico de um jogo. */
 export interface PastRow {
+  readonly id: string
   readonly game: string
   readonly href: string
   readonly when: string
@@ -15,11 +17,8 @@ export interface PastRow {
   readonly note: string
   readonly cover: CardFace
   readonly curve: readonly number[]
-}
-
-export interface Fact {
-  readonly name: string
-  readonly value: string
+  /** Uma partida sem fim ainda guarda segredos, e não se compartilha. */
+  readonly shareable: boolean
 }
 
 /** A ficha de um jogo no hub e o histórico que ela abre. */
@@ -83,6 +82,7 @@ const factsOf = (opened: readonly Opened[]): Fact[] => {
 const toRow = ({ match, past }: Opened, now: Date): PastRow => {
   const plays = past.plays.length - 1
   return {
+    id: match.journal.id,
     game: match.game,
     href: linkToMatch(match.journal.id),
     when: whenText(match.playedAt, now),
@@ -90,7 +90,8 @@ const toRow = ({ match, past }: Opened, now: Date): PastRow => {
     detail: past.detail,
     note: past.company || (plays === 1 ? '1 jogada' : `${plays} jogadas`),
     cover: past.cover,
-    curve: past.curve,
+    curve: past.summary.curve,
+    shareable: past.status !== 'playing',
   }
 }
 

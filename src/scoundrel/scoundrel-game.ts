@@ -1,5 +1,6 @@
 import './dungeon-table'
 import './scoundrel.css'
+import '../past/share-match'
 import {
   deviceControls,
   endingScreen,
@@ -33,6 +34,13 @@ rocket('scoundrel-game', {
     const show = () => {
       const view = toView(match.moment, match.journal)
       $$.view = view
+      if (view.status !== 'playing')
+        screen.summarize(view.summary, {
+          game: 'scoundrel',
+          players: [],
+          seat: 0,
+          journal: match.journal,
+        })
       sharing.publish(view)
     }
 
@@ -79,6 +87,7 @@ rocket('scoundrel-game', {
         html`<div class="actions">
           <button type="button" class="primary" data-on:click="@restart()">Jogar de novo</button>
           <a class="button-link quiet" data-attr:href="$$past_link">Rever</a>
+          <share-match data-attr:match="$$finished"></share-match>
           <a class="button-link quiet" href="#">Outros jogos</a>
         </div>`,
       )}

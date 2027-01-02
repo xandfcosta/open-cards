@@ -1,12 +1,17 @@
 import { type Journal, replay } from '../journal'
 import type { PastGame, PastPlay } from '../past/past-game'
 import { faceOf } from './art'
-import { type GameEvent, type GameState, rulesFor, SETUP } from './engine'
-import { seenFrom } from './seat'
+import { type GameEvent, type GameState, rulesFor } from './engine'
+import { NOBODY, seenFrom } from './seat'
+import { fallenNobles, NOBLES, regicideSummary } from './summary'
 import { matchPlayers } from './table-view'
 import { cardView, toView } from './view'
 
-const NOBLES = 12
+const HEADLINE: Readonly<Record<GameState['status'], string>> = {
+  won: 'Castelo tomado',
+  lost: 'O castelo resistiu',
+  playing: 'Sem fim',
+}
 
 const cardsPlayed = (events: readonly GameEvent[]) =>
   events.flatMap((event) => (event.type === 'cards-played' ? event.cards : []))
@@ -44,14 +49,10 @@ const resultOf = (
   return alone ? 'Você caiu' : 'Vocês caíram'
 }
 
-/** Quantos nobres já caíram. Enquanto a partida dura, um deles ainda está de pé. */
-const defeated = ({ status, castle }: GameState): number =>
-  status === 'won' ? NOBLES : NOBLES - castle.length - 1
-
-/** No Regicide a vida é a mão: quem não tem cartas não cobre o ataque. */
-const strengthLeft = ({ players }: GameState): number => {
-  const full = (SETUP[players.length]?.handSize ?? 1) * players.length
-  return players.reduce((total, { hand }) => total + hand.length, 0) / full
+/** Quem só assiste não tem a própria, então o nome sozinho já diz de quem é a mão. */
+const handName = (name: string, index: number, seat: number): string => {
+  if (seat === NOBODY) return name
+  return index === seat ? 'Sua mão' : `Mão de ${name}`
 }
 
 /**
@@ -83,19 +84,20 @@ export const pastRegicide = (
       ? []
       : names.map((name, index) => ({
           seat: index,
-          name: index === seat ? 'Sua mão' : `Mão de ${name}`,
+          name: handName(name, index, seat),
         }))
   const others = names.filter((_, index) => index !== seat)
   return {
     status: end.status,
     result: resultOf(end.status, alone, journal.entries.at(-1)),
-    detail: `${defeated(end)} de ${NOBLES} nobres`,
-    score: defeated(end),
+    detail: `${fallenNobles(end)} de ${NOBLES} nobres`,
+    headline: HEADLINE[end.status],
+    score: fallenNobles(end),
     company: alone
       ? 'Sozinho'
       : `Com ${new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(others)}`,
     cover: faceOf(cardView(end.enemy.card)),
-    curve: moments.map(({ state }) => strengthLeft(state)),
+    summary: regicideSummary(journal),
     plays: journal.entries.map(
       (events, step): PastPlay => ({
         cards: cardsPlayed(events).map((card) => faceOf(cardView(card))),

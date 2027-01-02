@@ -1,0 +1,92 @@
+share-match {
+  display: block;
+}
+
+share-match > button {
+  height: 100%;
+  padding-inline: 0.6rem;
+}
+
+/* Ao rever só cabe o ícone. O texto continua para quem ouve a tela. */
+.deck share-match {
+  grid-area: share;
+}
+
+.deck share-match > .quiet {
+  place-items: center;
+  width: 2.75rem;
+  min-height: 0;
+  padding: 0;
+}
+
+.deck share-match > button .menu-icon {
+  display: block;
+  width: 1.3rem;
+  fill: currentColor;
+}
+
+.deck share-match > button > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Os botões do fim têm margem interna, e aqui quem a tem é o botão de dentro. */
+.game-screen .ending .actions > share-match {
+  padding: 0;
+}
+
+.game-screen .share-sheet {
+  width: min(24rem, 92vw);
+}
+
+.game-screen .share-sheet[open] {
+  gap: 1rem;
+}
+
+/* O lugar da imagem já tem o tamanho dela: nada pula quando ela chega. */
+.share-sheet .preview {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  aspect-ratio: 4 / 5;
+  width: min(100%, 42dvh);
+  border-radius: 0.3rem;
+  overflow: hidden;
+  background: var(--well);
+}
+
+.share-sheet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.share-sheet .about {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.game-screen .share-sheet p {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Deitado falta altura: o texto e os botões ficam ao lado da imagem. */
+@media (max-height: 500px) {
+  .game-screen .share-sheet {
+    width: min(42rem, 94vw);
+  }
+
+  .game-screen .share-sheet[open] {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .share-sheet .preview {
+    width: 62dvh;
+  }
+}

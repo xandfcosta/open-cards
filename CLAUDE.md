@@ -40,7 +40,11 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 | `src/short-journal.ts` | a partida em poucos bytes, para caber numa imagem; `src/bits.ts` grava e lê os números | as regras do jogo: só os fatos gravados |
 | `src/<jogo>/short-match.ts` | quantos bits cada fato do jogo ocupa; tipo novo de fato vai no fim | regra do jogo, tela |
 | `src/<jogo>/past-game.ts` | o que se vê de uma partida passada, refeita do diário | tela, rede |
+| `src/<jogo>/summary.ts` | as estatísticas e a curva de uma partida encerrada, sem nome de ninguém; o formato está em `src/match-summary.ts` | tela, rede |
 | `src/past` | os números e as linhas do histórico de cada jogo, e a tela que revê uma partida | regra do jogo |
+| `src/past/shared-match.ts` | a partida em bytes para compartilhar, e a que chega conferida antes de abrir | tela |
+| `src/past/match-image.ts` | o cartaz da partida, com o código dela | regra ou texto de um jogo |
+| `src/image-code.ts` | gravar e ler um código numa imagem | o que os bytes querem dizer |
 | `src/hub` | o catálogo: a barra do topo, o jogo em destaque, as fileiras, a página de cada jogo e as regras dele | regra do jogo |
 | `src/app` | o site como aplicativo: guardar para abrir sem internet, instalar e trocar de versão | um jogo específico |
 | `offline-files.ts` | no build, a lista de arquivos e a versão que o service worker guarda | – |
@@ -83,6 +87,7 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 - Rever uma partida sem fim mostra só a própria mão, mesmo a quem conduz a mesa.
 - No Scoundrel, a view leva em `moves` os fatos que se veem na mesa, para quem assiste também ver as
   cartas andarem. `game-started` fica de fora, porque revela o baralho.
+- Partida compartilhada por imagem já acabou e vai sem nomes. Quem a abre só assiste: nada é guardado.
 - Evento novo que revele segredo entra no filtro de `seat.ts` e no teste de sigilo.
 - No Regicide, pedido da rede só chega ao motor por `answerRequest`. O jogador é o dono da conexão, e nunca
   quem a mensagem diz ser. A recusa volta com o motivo.

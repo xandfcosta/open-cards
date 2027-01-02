@@ -7,6 +7,43 @@ match-list ul {
   list-style: none;
 }
 
+match-list [hidden] {
+  display: none;
+}
+
+match-list [role="alert"] {
+  margin-bottom: 1rem;
+  color: #ffb3a5;
+}
+
+match-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+match-list li > button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 0.3rem;
+  color: inherit;
+  background: #24222b;
+}
+
+match-list li > button[hidden] {
+  display: none;
+}
+
+match-list .menu-icon {
+  display: block;
+  width: 1.3rem;
+  fill: currentColor;
+}
+
 /* A carta à esquerda; o resultado, a curva e o placar ao lado dela. */
 match-list a {
   display: grid;
@@ -37,7 +74,7 @@ match-list table-card {
 
 match-list strong {
   font:
-    900 1.7rem / 1 "Big Shoulders Display",
+    900 1.35rem / 1 "Big Shoulders Display",
     sans-serif;
   color: var(--glow);
 }

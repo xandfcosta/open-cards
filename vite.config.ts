@@ -20,6 +20,8 @@ export default defineConfig({
   plugins: [datastarLicense(), offlineFiles()],
   // O texto das licenças de terceiros precisa acompanhar o código e as fontes deles no site.
   build: { license: { fileName: 'licenses.txt' } },
+  // O leitor de código só é pedido ao usar. Descoberto nessa hora, o Vite recarregaria a página.
+  optimizeDeps: { include: ['jsqr'] },
   server: {
     host: '127.0.0.1',
     port: 5173,

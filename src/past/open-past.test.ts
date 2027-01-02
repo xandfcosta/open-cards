@@ -60,8 +60,8 @@ describe('partida revista', () => {
       const game = openPast(past('scoundrel', journal))
       expect(views.map((_, step) => game.viewAt(step, 0))).toEqual(views)
       expect(game.plays).toHaveLength(views.length)
-      expect(game.curve).toHaveLength(views.length)
-      expect(game.curve.every((value) => value >= 0 && value <= 1)).toBe(true)
+      expect(game.summary.curve).toHaveLength(views.length)
+      expect(game.summary.curve.every((value) => value >= 0 && value <= 1)).toBe(true)
     }
   })
 
@@ -71,7 +71,7 @@ describe('partida revista', () => {
         const journal = castle(seed, Math.max(1, names.length))
         const game = openPast(past('regicide', journal, names, names.length ? 1 : 0))
         expect(game.plays.every(({ text }) => text !== '')).toBe(true)
-        expect(game.curve.every((value) => value >= 0 && value <= 1)).toBe(true)
+        expect(game.summary.curve.every((value) => value >= 0 && value <= 1)).toBe(true)
         for (const step of game.plays.keys())
           expect(JSON.stringify(game.viewAt(step, 0))).not.toContain('null')
       }

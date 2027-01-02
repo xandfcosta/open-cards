@@ -98,6 +98,14 @@ interface SavedTable {
 /** Chega a um convidado com a versão anterior do app como partida que começou sem ele. */
 const ENDED: TableUpdate = { stage: 'closed', waiting: false, ended: true }
 
+/** O diário veio de outro aparelho: o que não conta a partida que este jogador viu fica de fora. */
+const withTrueJournal = (update: TableUpdate): TableUpdate => {
+  if (update.stage !== 'playing' || isRevealed(update.journal, update.match))
+    return update
+  const { journal: _untrue, ...rest } = update
+  return rest
+}
+
 const NO_ANSWER = { ok: false, reason: 'no-answer' } as const
 
 /** As mesas de Regicide que este navegador conduz ou de que participa. */
@@ -333,9 +341,8 @@ export const createTables = ({
         // Só chega aqui o que veio de quem conduz a mesa.
         onUpdate: (received) => {
           if (left) return
-          const update = received as TableUpdate
-          if (update.stage === 'playing' && isRevealed(update.journal, update.match))
-            keep(update, update.journal)
+          const update = withTrueJournal(received as TableUpdate)
+          if (update.stage === 'playing' && update.journal) keep(update, update.journal)
           onUpdate(update)
           // A sala fecha em seguida, e isso não é uma queda de quem a conduzia.
           if (update.stage === 'closed' && update.ended) leave()

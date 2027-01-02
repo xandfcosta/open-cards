@@ -51,6 +51,11 @@
   display: none;
 }
 
+/* “Jogador 1” cortado ficaria igual a “Jogador 2”: com quatro na mesa, o número desce. */
+[received] castle-table .players strong {
+  white-space: normal;
+}
+
 /* Sem os botões e os avisos, a mesa do Regicide cabe no que sobra da tela. */
 .review castle-table .board {
   grid-template:
@@ -106,10 +111,10 @@
   z-index: 3;
   display: grid;
   grid-template:
-    "back text erase" 2.4rem
-    "overview overview overview" minmax(0, 1fr)
-    "strip strip strip" 3.4rem
-    "keys keys keys" 2.9rem / auto minmax(0, 1fr) auto;
+    "back text share erase" 2.4rem
+    "overview overview overview overview" minmax(0, 1fr)
+    "strip strip strip strip" 3.4rem
+    "keys keys keys keys" 2.9rem / auto minmax(0, 1fr) auto auto;
   gap: 0.45rem 0.8rem;
   height: var(--deck);
   padding: 0.5rem max(1rem, calc(50vw - 30rem)) 0.7rem;
@@ -245,8 +250,9 @@
   align-items: center;
 }
 
-.keys button {
+.keys > button {
   display: grid;
+  flex: none;
   place-items: center;
   width: 3rem;
   height: 2.9rem;
@@ -254,7 +260,7 @@
   box-shadow: inset 0 0 0 2px var(--iron);
 }
 
-.keys button:disabled {
+.keys > button:disabled {
   opacity: 0.35;
 }
 
@@ -265,7 +271,7 @@
   box-shadow: none;
 }
 
-.keys svg {
+.keys > button svg {
   width: 1.5rem;
   fill: currentColor;
 }
@@ -276,6 +282,7 @@
 }
 
 .keys select {
+  flex: 0 1 auto;
   min-width: 0;
   min-height: 2.9rem;
   margin-left: 0.2rem;
@@ -301,8 +308,9 @@
 
   .review .deck {
     grid-template:
-      "back text erase overview" 2.4rem
-      "keys keys keys strip" minmax(0, 1fr) / auto minmax(0, 1fr) auto minmax(0, 1.2fr);
+      "back text share erase overview" 2.4rem
+      "keys keys keys keys strip" minmax(0, 1fr) /
+      auto minmax(0, 1fr) auto auto minmax(0, 1.2fr);
     padding-inline: 1rem;
   }
 

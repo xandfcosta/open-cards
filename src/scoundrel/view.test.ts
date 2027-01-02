@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { type Card, card, seededRandom } from '../cards'
 import { startMatch } from '../journal'
+import { NO_SUMMARY } from '../match-summary'
 import {
   applyCommand,
   type Command,
@@ -20,8 +21,11 @@ const table = (changes: Partial<GameState>): GameState => ({
   ...changes,
 })
 
-const viewOf = (state: GameState, events: readonly GameEvent[] = []) =>
-  toView({ state, events }, { id: 'partida', entries: [events] })
+const viewOf = (
+  state: GameState,
+  events: readonly GameEvent[] = [],
+  entries = [events],
+) => toView({ state, events }, { id: 'partida', entries })
 
 const choicesOf = (state: GameState, c: Card) =>
   viewOf(state).room.find((slot) => slot.card.id === c.id)?.choices ?? []
@@ -29,7 +33,8 @@ const choicesOf = (state: GameState, c: Card) =>
 const play = (state: GameState, command: Command) => {
   const result = applyCommand(state, command)
   if (!result.ok) throw new Error(`comando recusado: ${result.reason}`)
-  return viewOf(result.state, result.events)
+  const start = rules.start(seededRandom(1)).events
+  return viewOf(result.state, result.events, [start, result.events])
 }
 
 describe('o que cada escolha promete', () => {
@@ -122,14 +127,16 @@ describe('o que se vê acontecer', () => {
 })
 
 describe('o fim', () => {
-  it('conta os pontos de quem morreu com o sinal de menos da tela', () => {
+  it('só quem acabou a partida tem a conta dela', () => {
     const state = table({ health: 3, room: [C(9), null, null, null], dungeon: [C(10)] })
-    const { ending, status } = play(state, { type: 'take', cardId: C(9).id })
+    const { ending, status, summary } = play(state, { type: 'take', cardId: C(9).id })
 
+    expect(viewOf(state).summary).toEqual(NO_SUMMARY)
+    expect(summary.curveEnd).toBe('Ceifador de 9 deu o último golpe.')
     expect(status).toBe('lost')
     expect(ending).toEqual({
       title: 'Você morreu',
-      text: 'Os monstros que restaram contam contra você. Pontos: −10.',
+      text: 'Os monstros que restaram contam contra você.',
     })
   })
 })

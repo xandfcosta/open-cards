@@ -1,5 +1,6 @@
 import './castle-table'
 import './regicide.css'
+import '../past/share-match'
 import {
   deviceControls,
   endingScreen,
@@ -21,6 +22,7 @@ import { previewAttack } from './preview'
 import { seenFrom } from './seat'
 import { commandFor, toggleCard } from './selection'
 import { soloMatches } from './solo-matches'
+import { regicideSummary } from './summary'
 import { toView } from './view'
 
 /** O jogo solo tem um lugar só. */
@@ -40,6 +42,14 @@ rocket('regicide-game', {
       $$.view = toView(seen(), selected, {
         forecast: previewAttack(match.moment.state, selected),
       })
+      const { journal } = match
+      if (match.moment.state.status !== 'playing')
+        screen.summarize(regicideSummary(journal), {
+          game: 'regicide',
+          players: [],
+          seat: SEAT,
+          journal,
+        })
     }
 
     const begin = () => {
@@ -92,6 +102,7 @@ rocket('regicide-game', {
         html`<div class="actions">
           <button type="button" class="primary" data-on:click="@restart()">Jogar de novo</button>
           <a class="button-link quiet" data-attr:href="$$past_link">Rever</a>
+          <share-match data-attr:match="$$finished"></share-match>
           <a class="button-link quiet" href="#">Outros jogos</a>
         </div>`,
       )}

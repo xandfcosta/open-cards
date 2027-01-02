@@ -89,6 +89,7 @@ O que é de terceiros mantém a própria licença:
 
 - o Datastar, em `src/vendor`: [MIT](src/vendor/datastar-LICENSE.txt)
 - o Trystero e o uqr: MIT
+- o jsQR, que lê o código das imagens: Apache 2.0
 - as fontes Big Shoulders Display e Schibsted Grotesk: OFL 1.1
 
 No site publicado, os textos completos estão em [licenses.txt](https://open-cards.github.io/licenses.txt) e

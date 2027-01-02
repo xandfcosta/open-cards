@@ -1,0 +1,137 @@
+match-summary {
+  display: grid;
+  gap: 1rem;
+}
+
+match-summary:empty {
+  display: none;
+}
+
+match-summary :is(figure, dl, ol) {
+  margin: 0;
+  padding: 0;
+}
+
+match-summary .foes {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 2.6rem));
+  gap: 0.25rem;
+  list-style: none;
+}
+
+match-summary .foes li {
+  display: grid;
+  gap: 0.15rem;
+  justify-items: center;
+  padding-block: 0.3rem 0.35rem;
+  border-radius: 0.2rem;
+  color: #0b0a10;
+  background: var(--light);
+}
+
+/* Quem ficou de pé não perde o contorno: a fileira mostra quanto faltou. */
+match-summary .foes .standing {
+  color: inherit;
+  background: none;
+  box-shadow: inset 0 0 0 2px currentColor;
+  opacity: 0.5;
+}
+
+/* Na vitória o fundo é da cor de um dos naipes. */
+.won match-summary .foes li {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+match-summary .foes b {
+  font-size: 1.25rem;
+}
+
+match-summary .suit {
+  width: 0.8rem;
+  fill: currentColor;
+}
+
+match-summary figcaption {
+  margin-bottom: 0.4rem;
+  font-size: 0.94rem;
+  font-weight: 500;
+}
+
+match-summary .course {
+  display: grid;
+  grid-template: 1fr 1fr / auto minmax(0, 1fr);
+  column-gap: 0.5rem;
+  height: clamp(4.5rem, 13dvh, 9rem);
+  font-size: 0.875rem;
+  line-height: 1;
+  text-align: right;
+}
+
+match-summary .course span:last-child {
+  grid-area: 2 / 1;
+  align-self: end;
+}
+
+match-summary match-curve {
+  grid-area: 1 / 2 / 3;
+  height: 100%;
+  box-shadow: 0 2px 0 currentColor;
+}
+
+match-summary dl {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 0.8rem 1rem;
+  justify-content: space-between;
+}
+
+match-summary dl div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+match-summary dt {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+match-summary dd {
+  margin: 0;
+  font:
+    900 2rem / 1 "Big Shoulders Display",
+    sans-serif;
+  white-space: nowrap;
+}
+
+/* Num celular pequeno em pé, os botões precisam caber junto com os números. */
+@media (max-height: 640px) and (max-aspect-ratio: 1) {
+  .game-screen .ending {
+    gap: 0.8rem;
+    padding-block: 1rem;
+  }
+
+  .ending .outcome h2 {
+    font-size: 3.2rem;
+  }
+
+  .game-screen .ending p {
+    font-size: 1rem;
+  }
+
+  match-summary {
+    gap: 0.7rem;
+  }
+
+  match-summary .course {
+    height: 3.6rem;
+  }
+
+  match-summary dl {
+    gap: 0.5rem 0.8rem;
+  }
+
+  match-summary dd {
+    font-size: 1.6rem;
+  }
+}

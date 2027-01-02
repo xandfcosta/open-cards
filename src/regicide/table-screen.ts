@@ -1,3 +1,5 @@
+import type { Journal } from '../journal'
+import type { GameEvent } from './engine'
 import { NOBODY, type SeatMatch, type SeatState } from './seat'
 import { toggleCard } from './selection'
 import type { Leadership, TablePlayer, TableUpdate } from './table'
@@ -14,6 +16,8 @@ export interface TableScreen extends Leadership {
   readonly closedText: string
   readonly match: SeatMatch | null
   readonly players: readonly TablePlayer[]
+  /** A partida inteira, que só se recebe depois do fim. */
+  readonly journal: Journal<GameEvent> | null
   /** As cartas escolhidas para a próxima jogada. */
   readonly selected: readonly string[]
   /** O que a partida espera agora, e se é hora de chamar a atenção para isso. */
@@ -26,6 +30,7 @@ const OUT_OF_MATCH = {
   lobby: null,
   match: null,
   players: [],
+  journal: null,
   selected: [],
   cue: '',
   cueIsNew: false,
@@ -52,7 +57,7 @@ const cueFor = (state: SeatState, players: readonly TablePlayer[]) =>
 
 const enterMatch = (
   screen: TableScreen,
-  { match, players, leads }: Extract<TableUpdate, { stage: 'playing' }>,
+  { match, players, leads, journal }: Extract<TableUpdate, { stage: 'playing' }>,
 ): TableScreen => {
   const before = screen.match
   const same = before?.id === match.id
@@ -63,6 +68,7 @@ const enterMatch = (
     lobby: null,
     match,
     players,
+    journal: journal ?? null,
     cue,
   } as const
   // Alguém pode só ter saído ou voltado: a escolha em andamento continua.

@@ -258,9 +258,10 @@ const endingOf = (state: SeatState): EndingView => {
       text: medal ? MEDAL_TEXT[medal] : 'Os doze nobres caíram, e o castelo é de vocês.',
     }
   if (state.status !== 'lost') return { title: '', text: '' }
+  const left = CASTLE_RANKS.length - defeatedCount(state)
   return {
     title: state.players.length > 1 ? 'Vocês caíram' : 'Você caiu',
-    text: `Nobres derrotados: ${defeatedCount(state)} de ${CASTLE_RANKS.length}.`,
+    text: `${left === 1 ? 'Faltou 1 nobre' : `Faltaram ${left} nobres`} para tomar o castelo.`,
   }
 }
 

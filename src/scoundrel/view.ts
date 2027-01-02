@@ -1,6 +1,7 @@
 import { type Card, rankOf, type Suit } from '../cards'
 import { type HistoryLine, historyOf } from '../history'
 import type { Journal, Moment } from '../journal'
+import { type MatchSummary, NO_SUMMARY } from '../match-summary'
 import {
   CARDS_PER_TURN,
   canAvoid,
@@ -12,8 +13,8 @@ import {
   type GameState,
   kindOf,
   MAX_HEALTH,
-  scoreOf,
 } from './engine'
+import { scoundrelSummary } from './summary'
 
 export interface CardView {
   readonly id: string
@@ -81,6 +82,8 @@ export interface GameView {
   readonly message: string
   readonly history: readonly HistoryLine[]
   readonly ending: EndingView
+  /** Vazio até o fim. Quem assiste não tem o diário, então recebe a conta pronta. */
+  readonly summary: MatchSummary
 }
 
 /** Quantas cartas do descarte ficam à vista. */
@@ -218,19 +221,18 @@ const describeEvents = (events: readonly GameEvent[]): string =>
   events.map(describeEvent).filter(Boolean).join(' ')
 
 const endingOf = (state: GameState): EndingView => {
-  const points = String(scoreOf(state)).replace('-', '−')
   switch (state.status) {
     case 'playing':
       return { title: '', text: '' }
     case 'won':
       return {
         title: 'Você saiu vivo',
-        text: `A masmorra ficou para trás. Pontos: ${points}.`,
+        text: 'A masmorra ficou para trás.',
       }
     case 'lost':
       return {
         title: 'Você morreu',
-        text: `Os monstros que restaram contam contra você. Pontos: ${points}.`,
+        text: 'Os monstros que restaram contam contra você.',
       }
   }
 }
@@ -239,10 +241,10 @@ const isVisible = (event: GameEvent): event is Move => event.type !== 'game-star
 
 export const toView = (
   { state, events }: Moment<GameState, GameEvent>,
-  { id, entries }: Journal<GameEvent>,
+  journal: Journal<GameEvent>,
 ): GameView => ({
-  match: id,
-  step: entries.length - 1,
+  match: journal.id,
+  step: journal.entries.length - 1,
   moves: events.filter(isVisible),
   status: state.status,
   health: state.health,
@@ -262,6 +264,7 @@ export const toView = (
   turnHint: turnHint(state),
   facedThisTurn: state.facedThisTurn,
   message: describeEvents(events),
-  history: historyOf(entries, describeEvents),
+  history: historyOf(journal.entries, describeEvents),
   ending: endingOf(state),
+  summary: state.status === 'playing' ? NO_SUMMARY : scoundrelSummary(journal),
 })

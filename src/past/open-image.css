@@ -1,0 +1,28 @@
+open-image [hidden] {
+  display: none;
+}
+
+open-image label {
+  position: relative;
+  cursor: pointer;
+}
+
+/* O campo de verdade cobre o botão, invisível: o teclado e o leitor de tela falam com ele. */
+open-image input {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+open-image label:focus-within {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+open-image [role="alert"] {
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.35rem;
+  background: #5c1620;
+}

@@ -69,7 +69,7 @@ describe('hub', () => {
     await expect.poll(() => inView('#matches')).toBe(true)
     await page.click('.top-bar h1 a')
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
-    expect(await page.locator('.top-bar nav').isVisible()).toBe(true)
+    expect(await page.locator('.top-bar .load').isVisible()).toBe(true)
   })
 
   it('leva às regras e de volta, e continua a partida que ficou pela metade', async () => {

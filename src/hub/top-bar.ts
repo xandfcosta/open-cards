@@ -1,4 +1,5 @@
 import '../app/app-notices'
+import '../past/open-image'
 import './top-bar.css'
 import type { TaggedLiteral } from '../vendor/datastar-rocket.js'
 import { GAMES_LINK, MATCHES_LINK } from './sections'
@@ -11,6 +12,7 @@ export const topBar = (html: TaggedLiteral, home: unknown) => html`
       <a href="${GAMES_LINK}">Jogos</a>
       <a href="${MATCHES_LINK}">Partidas</a>
     </nav>
+    <open-image></open-image>
     <app-notices></app-notices>
   </header>
 `

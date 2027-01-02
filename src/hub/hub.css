@@ -52,12 +52,6 @@
   outline-offset: 3px;
 }
 
-.catalog > h1 {
-  position: absolute;
-  z-index: 1;
-  padding: 1.1rem var(--side);
-}
-
 .icon {
   flex: none;
   width: 1.15em;
@@ -213,8 +207,17 @@
   view-transition-name: about;
 }
 
-[data-change="grow"] :is(.back, .catalog > h1) {
+[data-change="grow"] .top-bar {
   view-transition-name: top;
+}
+
+/* A barra é a mesma nas duas páginas, e não pisca na troca. */
+[data-change="grow"]::view-transition-old(top) {
+  display: none;
+}
+
+[data-change="grow"]::view-transition-new(top) {
+  animation: none;
 }
 
 [data-change="grow"]::view-transition-group(about),
@@ -227,17 +230,12 @@
   animation-duration: 240ms;
 }
 
-[data-change="grow"]::view-transition-old(about),
-[data-change="grow"]::view-transition-old(top) {
+[data-change="grow"]::view-transition-old(about) {
   animation: vanish 100ms both;
 }
 
 [data-change="grow"]::view-transition-new(about) {
   animation: surface 340ms 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-[data-change="grow"]::view-transition-new(top) {
-  animation: vanish 200ms 120ms reverse both;
 }
 
 @keyframes vanish {
@@ -394,27 +392,6 @@
 .details .scene {
   bottom: auto;
   height: min(30rem, 56dvh);
-}
-
-.details .back {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  gap: 0.4rem;
-  align-items: center;
-  justify-self: start;
-  min-height: 2.75rem;
-  margin: 0.8rem var(--side);
-  padding: 0 1rem 0 0.7rem;
-  border-radius: 2rem;
-  font-weight: 700;
-  background: #0b0a10cc;
-}
-
-.back .icon {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
 }
 
 .details .about {

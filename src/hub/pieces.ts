@@ -4,6 +4,11 @@ import type { GameEntry, GameLink } from './view'
 
 /** O que o hub e a página do jogo desenham igual. Quem usa `playLink` tem a ação `follow`. */
 
+export const NO_MATCHES =
+  'As partidas que você jogar aparecem aqui, e dá para rever cada jogada.'
+export const UNREADABLE_MATCHES =
+  'O navegador não deixou abrir as partidas guardadas. Se esta é uma janela anônima, tente numa comum.'
+
 const COVERS = { scoundrel: scoundrelCover, regicide: regicideCover }
 
 export const coverOf = (html: TaggedLiteral, { id }: GameEntry) => COVERS[id](html)

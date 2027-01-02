@@ -1,6 +1,5 @@
 import '@fontsource/big-shoulders-display/900.css'
 import '@fontsource-variable/schibsted-grotesk'
-import '../app/app-notices'
 import '../past/match-list'
 import './hub.css'
 import { loadMatches } from '../past/load'
@@ -8,7 +7,16 @@ import { GAME_NAMES, recentRows } from '../past/view'
 import { rocket, type TaggedLiteral } from '../vendor/datastar-rocket.js'
 import { followLink, loadGames } from './games'
 import { lastGame } from './last-game'
-import { coverOf, playIcon, playLink, progressBar } from './pieces'
+import {
+  coverOf,
+  NO_MATCHES,
+  playIcon,
+  playLink,
+  progressBar,
+  UNREADABLE_MATCHES,
+} from './pieces'
+import { MATCHES_LINK, showSection } from './sections'
+import { topBar } from './top-bar'
 import { firstChoice, type GameEntry } from './view'
 
 const feature = (html: TaggedLiteral, game: GameEntry) => html`
@@ -54,6 +62,7 @@ rocket('game-menu', {
   setup: ({ $$, action }) => {
     const games = loadGames()
     $$.rows = []
+    $$.notice = ''
     $$.confirming = ''
     action('follow', (_context, id: GameEntry['id'], index: number) => {
       const game = games.find((entry) => entry.id === id)
@@ -62,8 +71,16 @@ rocket('game-menu', {
     loadMatches()
       .then((matches) => {
         $$.rows = recentRows(matches, new Date())
+        if (matches.length === 0) $$.notice = NO_MATCHES
       })
-      .catch((error) => console.error('Falha ao ler as partidas', error))
+      .catch((error) => {
+        console.error('Falha ao ler as partidas', error)
+        $$.notice = UNREADABLE_MATCHES
+      })
+      // A lista chega depois da tela, e só com ela a página tem altura para rolar até lá.
+      .then(() => {
+        if (location.hash === MATCHES_LINK) requestAnimationFrame(showSection)
+      })
   },
   render: ({ html }) => {
     const games = loadGames()
@@ -71,19 +88,19 @@ rocket('game-menu', {
     const others = games.filter((game) => game !== featured && game.progress !== '')
     return html`
       <main class="catalog">
-        <h1>Open Cards</h1>
-        <app-notices></app-notices>
+        ${topBar(html, html`<h1><a href="#">Open Cards</a></h1>`)}
         ${featured ? feature(html, featured) : ''}
         <section class="shelf" hidden="${others.length === 0}">
           <h2>Continue jogando</h2>
           <div class="lane">${others.map((game) => unfinished(html, game))}</div>
         </section>
-        <section class="shelf">
+        <section class="shelf" id="games">
           <h2>Jogos</h2>
           <div class="lane">${games.map((game) => poster(html, game))}</div>
         </section>
-        <section class="shelf" data-attr:hidden="$$rows.length === 0">
+        <section class="shelf" id="matches">
           <h2>Partidas recentes</h2>
+          <p role="status" data-attr:hidden="!$$notice" data-text="$$notice"></p>
           <match-list data-attr:rows="$$rows"></match-list>
         </section>
         <footer class="credits">

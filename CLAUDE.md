@@ -41,7 +41,7 @@ mostra a mesa sem jogar, e cada celular mostra só a mão e as ações.
 | `src/<jogo>/short-match.ts` | quantos bits cada fato do jogo ocupa; tipo novo de fato vai no fim | regra do jogo, tela |
 | `src/<jogo>/past-game.ts` | o que se vê de uma partida passada, refeita do diário | tela, rede |
 | `src/past` | os números e as linhas do histórico de cada jogo, e a tela que revê uma partida | regra do jogo |
-| `src/hub` | o catálogo: o jogo em destaque, as fileiras, a página de cada jogo e as regras dele | regra do jogo |
+| `src/hub` | o catálogo: a barra do topo, o jogo em destaque, as fileiras, a página de cada jogo e as regras dele | regra do jogo |
 | `src/app` | o site como aplicativo: guardar para abrir sem internet, instalar e trocar de versão | um jogo específico |
 | `offline-files.ts` | no build, a lista de arquivos e a versão que o service worker guarda | – |
 | `src/net` | conexão entre navegadores | regra do jogo |

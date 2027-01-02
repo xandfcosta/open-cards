@@ -1,0 +1,149 @@
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: center;
+  padding: 0.5rem var(--side);
+  background: var(--dark);
+}
+
+/* A seção aberta por um atalho para abaixo da barra, e não atrás dela. */
+html:has(.top-bar) {
+  scroll-padding-top: 3.75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.top-bar) {
+    scroll-behavior: smooth;
+  }
+}
+
+.top-bar :is(a, .install) {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  font-weight: 700;
+}
+
+.top-bar nav {
+  display: flex;
+  flex: 1;
+  gap: 1.5rem;
+  padding-left: 1rem;
+}
+
+.top-bar .back .icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+
+/* O botão e os avisos dele são peças da barra. */
+.top-bar app-notices {
+  display: contents;
+}
+
+.top-bar .install {
+  padding: 0 1rem;
+  border-radius: 0.35rem;
+  color: inherit;
+  background: #2b2933;
+}
+
+.top-bar .install:hover {
+  background: #45434c;
+}
+
+.top-bar .menu-icon {
+  display: block;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+
+/* A janela que o botão da barra abre. */
+.top-bar dialog {
+  max-width: min(26rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.4rem;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0.6rem;
+  color: var(--bone);
+  background: #24222b;
+}
+
+.top-bar dialog[open] {
+  display: grid;
+  gap: 1rem;
+}
+
+.top-bar dialog::backdrop {
+  background: #000b;
+}
+
+.top-bar ol {
+  display: grid;
+  gap: 0.6rem;
+  padding-left: 1.3rem;
+}
+
+.top-bar dialog button {
+  display: grid;
+  place-items: center;
+  min-height: 2.9rem;
+  padding: 0 1rem;
+  border-radius: 0.35rem;
+  font-weight: 700;
+  color: var(--dark);
+  background: var(--bone);
+}
+
+.top-bar [hidden] {
+  display: none;
+}
+
+/* No celular em pé os atalhos ficam numa segunda linha. */
+@media (max-width: 40rem) {
+  html:has(.top-bar) {
+    scroll-padding-top: 6rem;
+  }
+
+  .top-bar {
+    padding-bottom: 0;
+  }
+
+  .top-bar > :is(h1, .back) {
+    margin-right: auto;
+  }
+
+  .top-bar h1 {
+    font-size: 1.5rem;
+  }
+
+  .top-bar nav {
+    flex-basis: 100%;
+    order: 1;
+    padding-left: 0;
+  }
+
+  .top-bar .install {
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .top-bar .install span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

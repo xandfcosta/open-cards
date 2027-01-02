@@ -2,6 +2,7 @@ import './styles.css'
 import './hub/game-details'
 import './hub/game-menu'
 import './hub/rules-page'
+import { isHub, isSection, showSection } from './hub/sections'
 import './past/past-match'
 import './regicide/regicide-game'
 import './regicide/regicide-table'
@@ -100,7 +101,7 @@ addEventListener(
 
 /** Quão longe do hub a tela está: ir mais fundo avança, e o contrário volta. */
 const depthOf = (hash: string): number => {
-  if (hash === '' || hash === '#') return 0
+  if (isHub(hash)) return 0
   if (detailsIn(hash)) return 1
   return matchIn(hash) ? 3 : 2
 }
@@ -116,8 +117,8 @@ const changeBetween = (from: string, to: string): Change | null => {
   const left = EMBLEMS[from]
   if (left && after === 0)
     return { kind: 'leave', piece: { from: left.pile, to: left.cover } }
-  // Do hub à página de um jogo e de volta, a capa é a mesma cena.
-  if (before + after === 1)
+  // Do topo do hub à página de um jogo e de volta, a capa é a mesma cena.
+  if (before + after === 1 && !isSection(to))
     return {
       kind: 'grow',
       piece: { from: touched ?? '.scene', to: '.scene', quick: true },
@@ -133,7 +134,10 @@ const settled = async () => {
 
 // Trocar de tela só muda o hash.
 addEventListener('hashchange', ({ oldURL }) => {
-  const change = changeBetween(new URL(oldURL).hash, location.hash)
+  const from = new URL(oldURL).hash
+  // De uma seção a outra do hub, o navegador já rola a página.
+  if (isHub(from) && isHub(location.hash)) return
+  const change = changeBetween(from, location.hash)
   if (!change) {
     location.reload()
     return
@@ -142,7 +146,7 @@ addEventListener('hashchange', ({ oldURL }) => {
     change.kind,
     () => {
       document.body.replaceChildren(screenFor(location.hash))
-      scrollTo(0, 0)
+      showSection()
       return settled()
     },
     change.piece,

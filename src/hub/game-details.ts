@@ -9,12 +9,9 @@ import { GAME_NAMES, recordOf } from '../past/view'
 import { rocket } from '../vendor/datastar-rocket.js'
 import { followLink, loadGames } from './games'
 import { rememberGame } from './last-game'
-import { coverOf, playLink } from './pieces'
+import { coverOf, NO_MATCHES, playLink, UNREADABLE_MATCHES } from './pieces'
+import { topBar } from './top-bar'
 import type { GameEntry } from './view'
-
-const EMPTY = 'As partidas que você jogar aparecem aqui, e dá para rever cada jogada.'
-const UNREADABLE =
-  'O navegador não deixou abrir as partidas guardadas. Se esta é uma janela anônima, tente numa comum.'
 
 const gameOf = (id: GameEntry['id']): GameEntry => {
   const game = loadGames().find((entry) => entry.id === id)
@@ -44,10 +41,10 @@ rocket('game-details', {
         const { rows, facts } = recordOf(game.id, matches, new Date())
         $$.rows = rows
         $$.facts = facts
-        $$.notice = rows.length === 0 ? EMPTY : ''
+        $$.notice = rows.length === 0 ? NO_MATCHES : ''
       } catch (error) {
         console.error('Falha ao ler as partidas', error)
-        $$.notice = UNREADABLE
+        $$.notice = UNREADABLE_MATCHES
       }
     }
 
@@ -74,12 +71,15 @@ rocket('game-details', {
     const name = GAME_NAMES[game.id]
     return html`
       <main class="catalog details" data-game="${game.id}">
+        ${topBar(
+          html,
+          html`<a class="back" href="#">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4l-8 8 8 8" /></svg>
+            Início
+          </a>`,
+        )}
         <div class="intro">
           <div class="scene">${coverOf(html, game)}</div>
-          <a class="back" href="#">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4l-8 8 8 8" /></svg>
-            Todos os jogos
-          </a>
           <section class="about">
             <h1>${name}</h1>
             <p><strong>${game.players}.</strong> ${game.progress}</p>

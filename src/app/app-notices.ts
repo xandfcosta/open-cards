@@ -5,7 +5,7 @@ import { rocket } from '../vendor/datastar-rocket.js'
 import { type InstallWay, install, onInstallable } from './install'
 import { applyNewVersion, onNewVersion } from './updates'
 
-/** Instalar o aplicativo e trocar de versão. Mora no hub, onde nunca há partida em andamento. */
+/** Instalar o aplicativo e trocar de versão. Mora no catálogo, onde nunca há partida em andamento. */
 rocket('app-notices', {
   mode: 'light',
   setup: ({ $$, action, cleanup, host }) => {

@@ -47,6 +47,31 @@ describe('hub', () => {
     },
   )
 
+  it('a barra leva às seções de qualquer página do catálogo, e continua à vista', async () => {
+    const page = await openPage('#scoundrel', { viewport: PHONE })
+    await playBest(page)
+    await go(page, '#regicide-details')
+    /** O título da seção está inteiro na tela, e não atrás da barra. */
+    const inView = (section: string) =>
+      page.locator(`${section} h2`).evaluate((title) => {
+        const { top, bottom } = title.getBoundingClientRect()
+        const bar = document.querySelector('.top-bar')?.getBoundingClientRect()
+        return top >= (bar?.bottom ?? 0) && bottom <= innerHeight
+      })
+    await page.click('.top-bar >> text=Jogos')
+    await expect.poll(() => inView('#games')).toBe(true)
+    await page.click('.top-bar >> text=Partidas')
+    await expect.poll(() => inView('#matches')).toBe(true)
+    await go(page, '#regicide-details')
+    await page.locator('.details').waitFor()
+    await page.click('.top-bar >> text=Partidas')
+    await page.locator('.hero').waitFor()
+    await expect.poll(() => inView('#matches')).toBe(true)
+    await page.click('.top-bar h1 a')
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+    expect(await page.locator('.top-bar nav').isVisible()).toBe(true)
+  })
+
   it('leva às regras e de volta, e continua a partida que ficou pela metade', async () => {
     const page = await openPage()
     await page.click('.poster[data-game="regicide"]')

@@ -1,4 +1,4 @@
-app-notices button {
+app-notices .new-version button {
   display: flex;
   gap: 0.45rem;
   align-items: center;
@@ -9,27 +9,6 @@ app-notices button {
   font-weight: 700;
   color: var(--dark);
   background: var(--bone);
-}
-
-app-notices .install {
-  position: absolute;
-  top: 0.55rem;
-  right: var(--side);
-  z-index: 1;
-  border-radius: 2rem;
-  color: inherit;
-  background: #0b0a10cc;
-}
-
-app-notices .install:hover:not(:disabled) {
-  background: #45434c;
-}
-
-app-notices .menu-icon {
-  display: block;
-  width: 1.15em;
-  height: 1.15em;
-  fill: currentColor;
 }
 
 app-notices .new-version {
@@ -47,31 +26,6 @@ app-notices .new-version {
   font-weight: 700;
   background: #45434c;
   box-shadow: 0 0.5rem 1.5rem #000c;
-}
-
-app-notices .install-help {
-  max-width: min(24rem, calc(100vw - 2rem));
-  margin: auto;
-  padding: 1.4rem;
-  border: 0;
-  border-radius: 0.6rem;
-  color: var(--bone);
-  background: #24222b;
-}
-
-app-notices .install-help[open] {
-  display: grid;
-  gap: 1rem;
-}
-
-app-notices .install-help::backdrop {
-  background: #000b;
-}
-
-app-notices ol {
-  display: grid;
-  gap: 0.6rem;
-  padding-left: 1.3rem;
 }
 
 /* O aviso fica por cima do fim do hub: sobra espaço para rolar até ele. */
